@@ -7,11 +7,10 @@ import 'package:albert/features/progress/presentation/getx/progress_controller.d
 import 'package:albert/features/workouts/presentation/getx/workouts_controller.dart';
 import 'package:albert/features/workouts/presentation/controllers/workout_controller.dart';
 import 'package:albert/features/workouts/domain/usecases/get_workouts.dart';
+import 'package:albert/features/login/domain/usecases/sign_in_with_google.dart';
 import 'package:albert/core/usecases/usecase.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_sign_in/google_sign_in.dart';
 
 class LoginController extends GetxController {
   static LoginController get to => Get.find();
@@ -24,73 +23,70 @@ class LoginController extends GetxController {
     bool success = false;
 
     try {
-      // 1. Trigger the native Google Sign-In flow.
-      final googleUser = await GoogleSignIn.instance.authenticate();
+      final signInUseCase = Get.find<SignInWithGoogle>();
+      final result = await signInUseCase(NoParams());
 
-      // 2. Obtain the auth details (synchronous in v7.0.0+).
-      final GoogleSignInAuthentication googleAuth = googleUser.authentication;
+      await result.fold(
+        (failure) async {
+          throw Exception(failure.message);
+        },
+        (user) async {
+          final profileRepo = Get.find<ProfileRepository>();
+          final existing = await profileRepo.getProfile();
 
-      // 3. Create a new credential using only the ID token.
-      final OAuthCredential credential = GoogleAuthProvider.credential(
-        idToken: googleAuth.idToken,
-      );
+          final profile = UserProfile(
+            uid: user.uid,
+            email: user.email.isNotEmpty ? user.email : (existing?.email ?? ''),
+            displayName: user.displayName.isNotEmpty
+                ? user.displayName
+                : (existing?.displayName ?? 'Athlete'),
+            photoUrl:
+                user.photoUrl.isNotEmpty ? user.photoUrl : (existing?.photoUrl ?? ''),
+            avatar: existing?.avatar ?? '💪',
+            heightCm: existing?.heightCm ?? 180.0,
+            weightKg: existing?.weightKg ?? 75.0,
+            dateOfBirth: existing?.dateOfBirth ?? DateTime(1998, 10, 24),
+          );
+          await profileRepo.saveProfile(profile);
 
-      // 4. Sign in to Firebase with the Google credentials.
-      final UserCredential userCredential =
-          await FirebaseAuth.instance.signInWithCredential(credential);
-      final user = userCredential.user;
-      if (user != null) {
-        final profileRepo = Get.find<ProfileRepository>();
-        final existing = await profileRepo.getProfile();
-
-        final profile = UserProfile(
-          uid: user.uid,
-          email: user.email ?? existing?.email ?? '',
-          displayName: user.displayName ?? existing?.displayName ?? 'Athlete',
-          photoUrl: user.photoURL ?? existing?.photoUrl ?? '',
-          avatar: existing?.avatar ?? '💪',
-          heightCm: existing?.heightCm ?? 180.0,
-          weightKg: existing?.weightKg ?? 75.0,
-          dateOfBirth: existing?.dateOfBirth ?? DateTime(1998, 10, 24),
-        );
-        await profileRepo.saveProfile(profile);
-
-        if (Get.isRegistered<ProfileController>()) {
-          ProfileController.to.loadUserFromStorage();
-        }
-
-        // Hydrate stored Routines from Firestore
-        if (Get.isRegistered<WorkoutsController>()) {
-          WorkoutsController.to.refreshRoutines();
-        }
-
-        // Hydrate stored Workouts from Firestore
-        if (Get.isRegistered<GetWorkouts>()) {
-          try {
-            final workoutsResult =
-                await Get.find<GetWorkouts>().call(NoParams());
-            workoutsResult.fold(
-              (failure) => debugPrint(
-                  'Error hydrating workouts from Firestore: ${failure.message}'),
-              (list) => debugPrint(
-                  'Successfully hydrated ${list.length} workouts from Firestore'),
-            );
-          } catch (e) {
-            debugPrint('Error during workout hydration: $e');
+          if (Get.isRegistered<ProfileController>()) {
+            ProfileController.to.loadUserFromStorage();
           }
-        }
 
-        if (Get.isRegistered<WorkoutController>()) {
-          Get.find<WorkoutController>().loadWorkouts();
-        }
+          // Hydrate stored Routines from Firestore
+          if (Get.isRegistered<WorkoutsController>()) {
+            WorkoutsController.to.refreshRoutines();
+          }
 
-        // Hydrate stored Progress stats from Firestore
-        if (Get.isRegistered<ProgressController>()) {
-          await ProgressController.to.fetchProgressFromRemote();
-        }
-      }
-      debugPrint('User logged in with Google: ${user?.displayName}');
-      success = true;
+          // Hydrate stored Workouts from Firestore
+          if (Get.isRegistered<GetWorkouts>()) {
+            try {
+              final workoutsResult =
+                  await Get.find<GetWorkouts>().call(NoParams());
+              workoutsResult.fold(
+                (failure) => debugPrint(
+                    'Error hydrating workouts from Firestore: ${failure.message}'),
+                (list) => debugPrint(
+                    'Successfully hydrated ${list.length} workouts from Firestore'),
+              );
+            } catch (e) {
+              debugPrint('Error during workout hydration: $e');
+            }
+          }
+
+          if (Get.isRegistered<WorkoutController>()) {
+            Get.find<WorkoutController>().loadWorkouts();
+          }
+
+          // Hydrate stored Progress stats from Firestore
+          if (Get.isRegistered<ProgressController>()) {
+            await ProgressController.to.fetchProgressFromRemote();
+          }
+
+          debugPrint('User logged in with Google: ${user.displayName}');
+          success = true;
+        },
+      );
     } catch (e) {
       debugPrint('Error during Google Sign-In: $e');
       Get.snackbar(

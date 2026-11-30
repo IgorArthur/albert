@@ -1,3 +1,7 @@
+import 'package:albert/core/usecases/usecase.dart';
+import 'package:albert/features/progress/domain/entities/progress_stats.dart';
+import 'package:albert/features/progress/domain/repositories/progress_repository.dart';
+import 'package:albert/features/progress/domain/usecases/get_progress_stats.dart';
 import 'package:albert/features/utils/hive/files/boxes.dart';
 import 'package:albert/features/workouts/data/hive/exercise.dart';
 import 'package:albert/features/workouts/data/hive/workout_session.dart';
@@ -348,52 +352,49 @@ class ProgressController extends GetxController {
 
   /// Sync calculated progress stats to Firestore under `users/{uid}/progress/stats`.
   Future<void> syncProgressToFirestore() async {
-    final doc = _progressDoc;
-    if (doc == null) return;
+    if (!Get.isRegistered<ProgressRepository>()) return;
 
-    final data = {
-      'level': level.value,
-      'currentXp': currentXp.value,
-      'xpToNextLevel': xpToNextLevel.value,
-      'streakDays': streakDays.value,
-      'totalSessions': totalSessions.value,
-      'totalSets': totalSets.value,
-      'totalVolume': totalVolume.value,
-      'totalTimeSeconds': totalTimeSeconds.value,
-      'updatedAt': FieldValue.serverTimestamp(),
-    };
+    final stats = ProgressStats(
+      level: level.value,
+      currentXp: currentXp.value,
+      xpToNextLevel: xpToNextLevel.value,
+      streakDays: streakDays.value,
+      totalSessions: totalSessions.value,
+      totalSets: totalSets.value,
+      totalVolume: totalVolume.value,
+      totalTimeSeconds: totalTimeSeconds.value,
+    );
 
-    try {
-      await doc.set(data, SetOptions(merge: true));
-      debugPrint('User progress stats synced to Firestore: users/$_userId/progress/stats');
-    } catch (e) {
-      debugPrint('Error syncing progress stats to Firestore: $e');
-      _showLocalOnlyNotice();
-    }
+    final result = await Get.find<ProgressRepository>().syncStats(stats);
+    result.fold(
+      (failure) {
+        debugPrint('Error syncing progress stats to Firestore: ${failure.message}');
+        _showLocalOnlyNotice();
+      },
+      (_) => debugPrint('User progress stats synced to Firestore'),
+    );
   }
 
   /// Hydrate user progress stats from Firestore.
   Future<void> fetchProgressFromRemote() async {
-    final doc = _progressDoc;
-    if (doc == null) return;
+    if (!Get.isRegistered<GetProgressStats>()) return;
 
-    try {
-      final snapshot = await doc.get();
-      if (snapshot.exists && snapshot.data() != null) {
-        final data = snapshot.data()!;
-        level.value = data['level'] as int? ?? level.value;
-        currentXp.value = data['currentXp'] as int? ?? currentXp.value;
-        xpToNextLevel.value = data['xpToNextLevel'] as int? ?? xpToNextLevel.value;
-        streakDays.value = data['streakDays'] as int? ?? streakDays.value;
-        totalSessions.value = data['totalSessions'] as int? ?? totalSessions.value;
-        totalSets.value = data['totalSets'] as int? ?? totalSets.value;
-        totalVolume.value = data['totalVolume'] as int? ?? totalVolume.value;
-        totalTimeSeconds.value = data['totalTimeSeconds'] as int? ?? totalTimeSeconds.value;
-        debugPrint('Successfully fetched user progress stats from Firestore for $_userId');
-      }
-    } catch (e) {
-      debugPrint('Error loading progress stats from Firestore: $e');
-    }
+    final result = await Get.find<GetProgressStats>().call(NoParams());
+    result.fold(
+      (failure) =>
+          debugPrint('Error loading progress stats from Firestore: ${failure.message}'),
+      (stats) {
+        level.value = stats.level;
+        currentXp.value = stats.currentXp;
+        xpToNextLevel.value = stats.xpToNextLevel;
+        streakDays.value = stats.streakDays;
+        totalSessions.value = stats.totalSessions;
+        totalSets.value = stats.totalSets;
+        totalVolume.value = stats.totalVolume;
+        totalTimeSeconds.value = stats.totalTimeSeconds;
+        debugPrint('Successfully fetched user progress stats from Firestore');
+      },
+    );
   }
 
   void _showLocalOnlyNotice() {

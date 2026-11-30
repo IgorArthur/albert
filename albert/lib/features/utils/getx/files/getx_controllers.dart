@@ -24,6 +24,25 @@ import 'package:albert/features/workouts/domain/repositories/workout_repository.
 import 'package:albert/features/workouts/domain/usecases/add_workout.dart';
 import 'package:albert/features/workouts/domain/usecases/delete_workout.dart';
 import 'package:albert/features/workouts/domain/usecases/get_workouts.dart';
+import 'package:albert/features/login/data/datasources/auth_remote_datasource.dart';
+import 'package:albert/features/login/data/datasources/auth_remote_datasource_impl.dart';
+import 'package:albert/features/login/data/repositories/auth_repository_impl.dart';
+import 'package:albert/features/login/domain/repositories/auth_repository.dart';
+import 'package:albert/features/login/domain/usecases/sign_in_with_google.dart';
+import 'package:albert/features/login/domain/usecases/sign_out.dart';
+import 'package:albert/features/home/data/datasources/home_local_datasource.dart';
+import 'package:albert/features/home/data/datasources/home_local_datasource_impl.dart';
+import 'package:albert/features/home/data/repositories/home_repository_impl.dart';
+import 'package:albert/features/home/domain/repositories/home_repository.dart';
+import 'package:albert/features/home/domain/usecases/get_home_summary.dart';
+import 'package:albert/features/progress/data/datasources/progress_local_datasource.dart';
+import 'package:albert/features/progress/data/datasources/progress_local_datasource_impl.dart';
+import 'package:albert/features/progress/data/datasources/progress_remote_datasource.dart';
+import 'package:albert/features/progress/data/datasources/progress_remote_datasource_impl.dart';
+import 'package:albert/features/progress/data/repositories/progress_repository_impl.dart';
+import 'package:albert/features/progress/domain/repositories/progress_repository.dart';
+import 'package:albert/features/progress/domain/usecases/get_daily_progress.dart';
+import 'package:albert/features/progress/domain/usecases/get_progress_stats.dart';
 import 'package:get/get.dart';
 
 void registerGetxControllers() {
@@ -53,6 +72,34 @@ void registerGetxControllers() {
   Get.put(GetWorkouts(workoutRepo), permanent: true);
   Get.put(AddWorkout(workoutRepo), permanent: true);
   Get.put(DeleteWorkout(workoutRepo), permanent: true);
+
+  // Register Login Clean Architecture dependencies & usecases
+  final authRemoteSource = AuthRemoteDataSourceImpl();
+  Get.put<AuthRemoteDataSource>(authRemoteSource, permanent: true);
+  final authRepo = AuthRepositoryImpl(remoteDataSource: authRemoteSource);
+  Get.put<AuthRepository>(authRepo, permanent: true);
+  Get.put(SignInWithGoogle(authRepo), permanent: true);
+  Get.put(SignOut(authRepo), permanent: true);
+
+  // Register Home Clean Architecture dependencies & usecases
+  final homeLocalSource = HomeLocalDataSourceImpl();
+  Get.put<HomeLocalDataSource>(homeLocalSource, permanent: true);
+  final homeRepo = HomeRepositoryImpl(localDataSource: homeLocalSource);
+  Get.put<HomeRepository>(homeRepo, permanent: true);
+  Get.put(GetHomeSummary(homeRepo), permanent: true);
+
+  // Register Progress Clean Architecture dependencies & usecases
+  final progressRemoteSource = ProgressRemoteDataSourceImpl();
+  final progressLocalSource = ProgressLocalDataSourceImpl();
+  Get.put<ProgressRemoteDataSource>(progressRemoteSource, permanent: true);
+  Get.put<ProgressLocalDataSource>(progressLocalSource, permanent: true);
+  final progressRepo = ProgressRepositoryImpl(
+    remoteDataSource: progressRemoteSource,
+    localDataSource: progressLocalSource,
+  );
+  Get.put<ProgressRepository>(progressRepo, permanent: true);
+  Get.put(GetProgressStats(progressRepo), permanent: true);
+  Get.put(GetDailyProgress(progressRepo), permanent: true);
 
   Get.put(NavigationBarController());
   Get.put(WorkoutsController());
