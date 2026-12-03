@@ -20,6 +20,7 @@ class SessionController extends GetxController with WidgetsBindingObserver {
   static SessionController get to => Get.find();
 
   static const _snapshotKey = 'snapshot';
+  static const _staleGapThreshold = Duration(hours: 2);
 
   // ── State ─────────────────────────────────────────────────────────────────
 
@@ -28,6 +29,8 @@ class SessionController extends GetxController with WidgetsBindingObserver {
   final RxInt elapsedSeconds = 0.obs;
 
   Timer? _timer;
+  DateTime? _pausedAt;
+  int _forgottenGapSeconds = 0;
   bool _restorePromptShown = false;
 
   /// Whether the session page is currently on screen. The timer only runs
@@ -112,12 +115,22 @@ class SessionController extends GetxController with WidgetsBindingObserver {
 
   /// Stops counting. The elapsed time is kept in [elapsedSeconds].
   void _pauseTimer() {
+    if (_timer != null) {
+      _pausedAt = DateTime.now();
+    }
     _timer?.cancel();
     _timer = null;
   }
 
   void _resumeTimer() {
     if (!isActive || _timer != null) return;
+    if (_pausedAt != null) {
+      final gap = DateTime.now().difference(_pausedAt!);
+      if (gap >= _staleGapThreshold) {
+        _forgottenGapSeconds += gap.inSeconds;
+      }
+      _pausedAt = null;
+    }
     _startTimer();
   }
 
@@ -132,6 +145,7 @@ class SessionController extends GetxController with WidgetsBindingObserver {
       'sessionId': session.id,
       'completedIndices': completedIndices.toList(),
       'elapsedSeconds': elapsedSeconds.value,
+      'lastActiveAt': DateTime.now().toIso8601String(),
     });
   }
 
@@ -253,9 +267,20 @@ class SessionController extends GetxController with WidgetsBindingObserver {
     final completed = matches
         ? (raw['completedIndices'] as List? ?? []).cast<int>()
         : <int>[];
-    final elapsed = matches
+    final savedElapsed = matches
         ? (raw['elapsedSeconds'] as num? ?? 0).toInt()
         : DateTime.now().difference(session.startedAt).inSeconds;
+    final lastActiveRaw = matches ? raw['lastActiveAt'] as String? : null;
+    final lastActiveAt =
+        lastActiveRaw != null ? DateTime.tryParse(lastActiveRaw) : null;
+    final isStaleGap = lastActiveAt != null &&
+        DateTime.now().difference(lastActiveAt) >= _staleGapThreshold;
+
+    final totalSinceStart = DateTime.now().difference(session.startedAt).inSeconds;
+    _forgottenGapSeconds =
+        isStaleGap ? (totalSinceStart - savedElapsed).clamp(0, totalSinceStart) : 0;
+    _pausedAt = null;
+    final elapsed = isStaleGap ? savedElapsed : totalSinceStart;
 
     _discardOtherUnfinished(session.id);
 
@@ -268,10 +293,19 @@ class SessionController extends GetxController with WidgetsBindingObserver {
     context.push(Routes.sessionPage);
   }
 
+  void _syncElapsedFromStart() {
+    final session = activeSession.value;
+    if (session == null) return;
+    final diff =
+        DateTime.now().difference(session.startedAt).inSeconds - _forgottenGapSeconds;
+    elapsedSeconds.value = diff < 0 ? 0 : diff;
+  }
+
   void _startTimer() {
     _timer?.cancel();
+    _syncElapsedFromStart();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      elapsedSeconds.value++;
+      _syncElapsedFromStart();
     });
   }
 
