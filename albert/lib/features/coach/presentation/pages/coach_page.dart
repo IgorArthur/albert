@@ -143,6 +143,16 @@ class _CoachPageState extends State<CoachPage> {
                 ),
               );
             }
+            if (controller.errorMessage.value != null) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+                child: Text(
+                  controller.errorMessage.value!,
+                  style: const TextStyle(color: AppColors.error100, fontSize: 13),
+                  textAlign: TextAlign.center,
+                ),
+              );
+            }
             return const SizedBox.shrink();
           }),
           // Input Box with bottom safe area padding

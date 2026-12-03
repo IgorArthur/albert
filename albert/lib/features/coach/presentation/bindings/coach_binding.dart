@@ -12,7 +12,7 @@ class CoachBinding extends Bindings {
   @override
   void dependencies() {
     final model = FirebaseAI.googleAI().generativeModel(
-      model: 'gemini-2.5-flash',
+      model: 'gemini-3.5-flash-lite',
       systemInstruction: Content.system(
         'You are a certified gym coach. Give concise, safe, evidence-based '
         'workout suggestions and evaluations. Always respond in the exact '

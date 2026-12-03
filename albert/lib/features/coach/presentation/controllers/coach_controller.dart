@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import '../../../workouts/domain/entities/workout.dart';
 import '../../domain/entities/coach_message.dart';
@@ -33,9 +34,15 @@ class CoachController extends GetxController {
     );
     messages.add(userMsg);
 
-    final result = await askCoachQuestion(AskCoachQuestionParams(question: question, history: messages));
+    final priorHistory = messages.sublist(0, messages.length - 1);
+    final result = await askCoachQuestion(
+      AskCoachQuestionParams(question: question, history: priorHistory),
+    );
     result.fold(
-      (failure) => errorMessage.value = failure.message,
+      (failure) {
+        debugPrint('CoachController error: ${failure.message}');
+        errorMessage.value = failure.message;
+      },
       (answer) => messages.add(answer),
     );
 

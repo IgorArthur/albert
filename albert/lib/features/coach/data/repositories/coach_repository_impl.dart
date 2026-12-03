@@ -23,8 +23,8 @@ class CoachRepositoryImpl implements CoachRepository {
         recentWorkouts: recentWorkouts,
       );
       return Right(result);
-    } on ServerException {
-      return Left(ServerFailure());
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
     }
   }
 
@@ -32,8 +32,8 @@ class CoachRepositoryImpl implements CoachRepository {
   Future<Either<Failure, WorkoutEvaluation>> evaluateWorkout(Workout workout) async {
     try {
       return Right(await remote.evaluateWorkout(workout));
-    } on ServerException {
-      return Left(ServerFailure());
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
     }
   }
 
@@ -49,8 +49,8 @@ class CoachRepositoryImpl implements CoachRepository {
         sender: MessageSender.coach,
         timestamp: DateTime.now(),
       ));
-    } on ServerException {
-      return Left(ServerFailure());
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
     }
   }
 }
