@@ -12,6 +12,7 @@ import '../../../workouts/domain/entities/workout.dart';
 import '../../data/datasources/coach_cache_local_datasource.dart';
 import '../../data/datasources/coach_intent_catalog_datasource.dart';
 import '../../data/datasources/coach_remote_datasource.dart';
+import '../../data/datasources/coach_usage_datasource.dart';
 import '../../domain/entities/coach_message.dart';
 import '../../domain/services/intent_matcher.dart';
 import '../../domain/usecases/answer_faq.dart';
@@ -26,6 +27,7 @@ class CoachController extends GetxController {
   final CoachCacheLocalDataSource? cacheDataSource;
   final CoachIntentCatalogDataSource? catalogDataSource;
   final CoachRemoteDataSource? remoteDataSource;
+  final CoachUsageDataSource? usageDataSource;
 
   FaqCoachGateway? _faqGateway;
 
@@ -36,6 +38,7 @@ class CoachController extends GetxController {
     this.cacheDataSource,
     this.catalogDataSource,
     this.remoteDataSource,
+    this.usageDataSource,
   });
 
   static const _historyBoxName = 'coachChatBox';
@@ -68,6 +71,7 @@ class CoachController extends GetxController {
         cache: cacheDataSource!,
         remote: remoteDataSource!,
         currentLang: () => Get.locale?.languageCode == 'en' ? 'en' : 'pt',
+        usage: usageDataSource,
       );
     } catch (e) {
       debugPrint('CoachController initFaqGateway error: $e');
@@ -197,6 +201,14 @@ class CoachController extends GetxController {
     return parts.join(' | ');
   }
 
+  Future<({bool allowed, int remaining, Duration? resetsIn})>
+      getUsageQuota() async {
+    if (usageDataSource == null) {
+      return (allowed: true, remaining: 3, resetsIn: null);
+    }
+    return usageDataSource!.checkQuota();
+  }
+
   Future<void> clearHistory() async {
     messages.clear();
     await _saveHistory();
@@ -221,7 +233,17 @@ class CoachController extends GetxController {
       final handled = faqResult.fold(
         (failure) {
           debugPrint('CoachController FAQ error: ${failure.message}');
-          errorMessage.value = failure.message;
+          if (failure.message.startsWith('Coach Albert limit usage reached')) {
+            messages.add(CoachMessage(
+              text: failure.message,
+              sender: MessageSender.coach,
+              timestamp: DateTime.now(),
+              isError: true,
+            ));
+            _saveHistory();
+          } else {
+            errorMessage.value = failure.message;
+          }
           return true;
         },
         (reply) {
@@ -236,6 +258,22 @@ class CoachController extends GetxController {
         },
       );
       if (handled) {
+        isLoading.value = false;
+        return;
+      }
+    }
+
+    if (usageDataSource != null) {
+      final quota = await usageDataSource!.checkQuota();
+      if (!quota.allowed) {
+        final hours = (quota.resetsIn?.inHours ?? 0) + 1;
+        messages.add(CoachMessage(
+          text: 'Coach Albert limit usage reached. Resets in $hours hour(s).',
+          sender: MessageSender.coach,
+          timestamp: DateTime.now(),
+          isError: true,
+        ));
+        _saveHistory();
         isLoading.value = false;
         return;
       }
@@ -260,6 +298,7 @@ class CoachController extends GetxController {
       (answer) {
         messages.add(answer);
         _saveHistory();
+        usageDataSource?.recordQuestion();
       },
     );
 

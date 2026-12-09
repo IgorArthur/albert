@@ -4,6 +4,7 @@ import '../../../../core/error/exceptions.dart';
 import '../../../../core/error/failures.dart';
 import '../../data/datasources/coach_cache_local_datasource.dart';
 import '../../data/datasources/coach_remote_datasource.dart';
+import '../../data/datasources/coach_usage_datasource.dart';
 import '../entities/coach_intent.dart';
 import '../services/canonical_prompt_builder.dart';
 import '../services/intent_matcher.dart';
@@ -23,6 +24,7 @@ class FaqCoachGateway {
     required this.cache,
     required this.remote,
     required this.currentLang,
+    this.usage,
   });
 
   final CoachIntentCatalog catalog;
@@ -30,6 +32,7 @@ class FaqCoachGateway {
   final CoachCacheLocalDataSource cache;
   final CoachRemoteDataSource remote;
   final String Function() currentLang;
+  final CoachUsageDataSource? usage;
 
   Future<Either<Failure, CoachReply?>> tryAnswer(String text) async {
     final m = matcher.match(text, fallbackLang: currentLang());
@@ -56,10 +59,20 @@ class FaqCoachGateway {
     }
 
     await cache.bumpStat('miss');
+    if (usage != null) {
+      final quota = await usage!.checkQuota();
+      if (!quota.allowed) {
+        final hours = (quota.resetsIn?.inHours ?? 0) + 1;
+        return Left(ServerFailure(
+          'Coach Albert limit usage reached. Resets in $hours hour(s).',
+        ));
+      }
+    }
     try {
       final answer = await remote.askCanonical(buildCanonicalPrompt(intent, m));
       if (answer.trim().isNotEmpty) {
         await cache.putFaq(key, answer, intentId: intent.id);
+        await usage?.recordQuestion();
       }
       return Right(CoachReply(text: answer, source: ReplySource.gemini));
     } on ServerException catch (e) {

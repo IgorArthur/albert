@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import '../../data/datasources/coach_cache_local_datasource.dart';
 import '../../data/datasources/coach_intent_catalog_datasource.dart';
 import '../../data/datasources/coach_remote_datasource.dart';
+import '../../data/datasources/coach_usage_datasource.dart';
 import '../../data/repositories/coach_repository_impl.dart';
 import '../../domain/repositories/coach_repository.dart';
 import '../../domain/usecases/ask_coach_question.dart';
@@ -32,14 +33,16 @@ class CoachBinding extends Bindings {
     Get.lazyPut<CoachCacheLocalDataSource>(() => CoachCacheLocalDataSource());
     Get.lazyPut<CoachIntentCatalogDataSource>(
         () => CoachIntentCatalogDataSource());
+    Get.lazyPut<CoachUsageDataSource>(() => CoachUsageDataSource());
 
     Get.lazyPut(() => CoachController(
-          getWorkoutSuggestion: Get.find(),
-          evaluateWorkoutUsecase: Get.find(),
-          askCoachQuestion: Get.find(),
-          cacheDataSource: Get.find(),
-          catalogDataSource: Get.find(),
-          remoteDataSource: Get.find(),
+          getWorkoutSuggestion: Get.find<GetWorkoutSuggestion>(),
+          evaluateWorkoutUsecase: Get.find<EvaluateWorkout>(),
+          askCoachQuestion: Get.find<AskCoachQuestion>(),
+          cacheDataSource: Get.find<CoachCacheLocalDataSource>(),
+          catalogDataSource: Get.find<CoachIntentCatalogDataSource>(),
+          remoteDataSource: Get.find<CoachRemoteDataSource>(),
+          usageDataSource: Get.find<CoachUsageDataSource>(),
         ));
   }
 }
