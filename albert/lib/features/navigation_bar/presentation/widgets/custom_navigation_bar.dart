@@ -30,6 +30,10 @@ class CustomNavigationBar extends StatelessWidget {
         label: 'nav_progress'.tr,
         icon: Icons.trending_up,
       ),
+      const DestinationsModel(
+        label: 'Coach',
+        icon: Icons.auto_awesome,
+      ),
       DestinationsModel(
         label: 'nav_profile'.tr,
         icon: Icons.person_outline_rounded,

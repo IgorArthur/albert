@@ -25,6 +25,7 @@ dependencies:
   dartz: ^0.10.1
   equatable: ^2.0.5
   connectivity_plus: ^7.3.0
+  diacritic: ^0.1.6
 
 dev_dependencies:
   flutter_test:
@@ -46,4 +47,5 @@ flutter:
   assets:
     - .env
     - assets/logo.png
+    - assets/data/coach_intents.json
 

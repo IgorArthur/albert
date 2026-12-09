@@ -16,6 +16,8 @@ abstract class CoachRemoteDataSource {
     required String question,
     required List<CoachMessage> history,
   });
+
+  Future<String> askCanonical(String prompt);
 }
 
 class CoachRemoteDataSourceImpl implements CoachRemoteDataSource {
@@ -53,8 +55,8 @@ exerciseName (string), sets (int), reps (int), reasoning (string).
         reps: json['reps'] as int? ?? 10,
         reasoning: json['reasoning'] as String? ?? '',
       );
-    } catch (_) {
-      throw ServerException();
+    } catch (e) {
+      throw ServerException('Coach AI error: $e');
     }
   }
 
@@ -78,8 +80,8 @@ summary (string), improvementTips (array of strings), qualityScore (int 0-100).
         improvementTips: List<String>.from(json['improvementTips'] as List? ?? []),
         qualityScore: json['qualityScore'] as int? ?? 50,
       );
-    } catch (_) {
-      throw ServerException();
+    } catch (e) {
+      throw ServerException('Coach AI error: $e');
     }
   }
 
@@ -96,8 +98,31 @@ summary (string), improvementTips (array of strings), qualityScore (int 0-100).
       final chat = model.startChat(history: chatHistory);
       final response = await chat.sendMessage(Content.text(question));
       return response.text ?? '';
-    } catch (_) {
-      throw ServerException();
+    } catch (e) {
+      throw ServerException('Coach AI error: $e');
+    }
+  }
+
+  @override
+  Future<String> askCanonical(String prompt) async {
+    try {
+      final response = await model.generateContent(
+        [
+          Content.text(
+            'You are Coach Albert, a concise fitness and nutrition coach. '
+            'Give general, evidence-based guidance only. Maximum 150 words. '
+            'Use short paragraphs or at most 5 bullets. Never address the user '
+            'by name or refer to personal data.\n\n$prompt',
+          ),
+        ],
+        generationConfig: GenerationConfig(
+          maxOutputTokens: 350,
+          temperature: 0.3,
+        ),
+      );
+      return response.text?.trim() ?? '';
+    } catch (e) {
+      throw ServerException('Coach AI error: $e');
     }
   }
 

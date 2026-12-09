@@ -68,6 +68,17 @@ final router = GoRouter(
         StatefulShellBranch(
           routes: [
             GoRoute(
+              path: Routes.coachPage,
+              builder: (context, state) {
+                CoachBinding().dependencies();
+                return const CoachPage();
+              },
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
               path: Routes.profilePage,
               builder: (context, state) => const ProfilePage(),
             ),
@@ -86,14 +97,6 @@ final router = GoRouter(
       pageBuilder: (context, state) => const NoTransitionPage(
         child: LoginPage(),
       ),
-    ),
-    // Coach AI route
-    GoRoute(
-      path: Routes.coachPage,
-      builder: (context, state) {
-        CoachBinding().dependencies();
-        return const CoachPage();
-      },
     ),
     // Clean Architecture Workout History list route
     GoRoute(

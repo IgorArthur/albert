@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:albert/features/utils/colors/app_colors.dart';
 import 'package:albert/features/utils/fonts/app_fonts.dart';
 import 'package:albert/features/workouts/presentation/getx/workouts_controller.dart';
@@ -5,10 +7,49 @@ import 'package:albert/features/workouts/presentation/widgets/dashed_border_pain
 import 'package:albert/features/workouts/presentation/widgets/exercise_draft_card.dart';
 import 'package:albert/features/workouts/presentation/widgets/routine_icon_selector.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
-class AddWorkoutSheet extends StatelessWidget {
+class AddWorkoutSheet extends StatefulWidget {
   const AddWorkoutSheet({super.key});
+
+  @override
+  State<AddWorkoutSheet> createState() => _AddWorkoutSheetState();
+}
+
+class _AddWorkoutSheetState extends State<AddWorkoutSheet> {
+  final ScrollController _scrollController = ScrollController();
+  int? _highlightedExerciseIndex;
+  Timer? _highlightTimer;
+
+  @override
+  void dispose() {
+    _highlightTimer?.cancel();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onAddExercise(WorkoutsController controller) {
+    HapticFeedback.lightImpact();
+    controller.addExerciseToDraft();
+    final newIndex = controller.newRoutineExercises.length - 1;
+    _highlightTimer?.cancel();
+    setState(() => _highlightedExerciseIndex = newIndex);
+    _highlightTimer = Timer(const Duration(milliseconds: 2500), () {
+      if (mounted) {
+        setState(() => _highlightedExerciseIndex = null);
+      }
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -66,6 +107,7 @@ class AddWorkoutSheet extends StatelessWidget {
           // Scrollable inputs
           Flexible(
             child: SingleChildScrollView(
+              controller: _scrollController,
               physics: const BouncingScrollPhysics(),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -101,14 +143,41 @@ class AddWorkoutSheet extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text('workouts_exercises'.tr).overline(color: AppColors.neutral60),
-                      GestureDetector(
-                        onTap: controller.addExerciseToDraft,
-                        child: Row(
-                          children: [
-                            const Icon(Icons.add, color: AppColors.primary100, size: 16),
-                            const SizedBox(width: 4),
-                            Text('workouts_add'.tr).overline(color: AppColors.primary100),
-                          ],
+                      Material(
+                        color: AppColors.primary100.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(20),
+                        child: InkWell(
+                          onTap: () => _onAddExercise(controller),
+                          borderRadius: BorderRadius.circular(20),
+                          splashColor: AppColors.primary100.withValues(alpha: 0.25),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: AppColors.primary100.withValues(alpha: 0.4),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.add_rounded,
+                                    color: AppColors.primary100, size: 18),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'workouts_add'.tr,
+                                  style: const TextStyle(
+                                    color: AppColors.primary100,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                     ],
@@ -309,6 +378,7 @@ class AddWorkoutSheet extends StatelessWidget {
                           ExerciseDraftCard(
                             index: i,
                             exercise: exercises[i],
+                            isHighlighted: _highlightedExerciseIndex == i,
                           ),
                         );
                       }

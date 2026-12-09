@@ -1,0 +1,540 @@
+{
+  "version": 1,
+  "maxTokens": 14,
+  "stopwords": [
+    "a", "an", "the", "of", "for", "to", "is", "are", "do", "does", "can", "could", "would", "should",
+    "i", "me", "you", "we", "it", "and", "or", "please", "give", "show", "tell", "want", "what", "how",
+    "much", "many", "which", "best", "good", "some", "any", "with", "in", "on", "about", "get", "need",
+    "like", "from", "that", "this", "o", "os", "um", "uma", "de", "da", "do", "das", "dos", "para",
+    "pra", "pro", "por", "com", "em", "no", "na", "que", "qual", "quais", "quem", "como", "quanto",
+    "quantos", "quero", "preciso", "queria", "posso", "pode", "voce", "e", "ou", "esta", "melhor",
+    "algum", "favor", "sobre", "se", "mais"
+  ],
+  "blockers": [
+    "my", "mine", "meu", "minha", "meus", "minhas", "i have", "tenho", "estou", "sou",
+    "today", "hoje", "yesterday", "ontem", "tomorrow", "amanha",
+    "injury", "injured", "hurt", "pain", "lesao", "dor", "doi",
+    "pregnant", "gravida", "diabetes", "diabetic", "blood pressure", "pressao",
+    "medication", "remedio", "medicamento", "allergy", "alergia",
+    "vegan", "vegano", "vegetarian", "vegetariano", "surgery", "cirurgia",
+    "last workout", "ultimo treino"
+  ],
+  "intents": [
+    {
+      "id": "getting_started",
+      "type": "llm",
+      "group": "training",
+      "triggers": [
+        ["start", "comecar", "begin", "iniciar"],
+        ["training", "workout", "gym", "treinar", "treino", "academia"]
+      ],
+      "prompt": "Explain how a complete beginner should start strength training safely: frequency, compound movements, starting light, and consistency."
+    },
+    {
+      "id": "exercise_recommendation",
+      "type": "llm",
+      "group": "training",
+      "triggers": [
+        ["exercise", "exercicio", "movement", "movimento"]
+      ],
+      "slots": {
+        "level": {
+          "beginner": ["beginner", "starter", "novice", "newbie", "iniciante", "comecando", "comecar", "first time", "primeira vez"],
+          "intermediate": ["intermediate", "intermediario"],
+          "advanced": ["advanced", "avancado", "experienced"]
+        },
+        "muscle": {
+          "chest": ["chest", "peito", "peitoral"],
+          "back": ["back", "costas"],
+          "legs": ["legs", "leg", "perna", "pernas"],
+          "shoulders": ["shoulders", "ombro", "ombros"],
+          "arms": ["arms", "biceps", "triceps", "braco", "bracos"],
+          "core": ["core", "abs", "abdomen", "abdominal"],
+          "glutes": ["glutes", "gluteo", "gluteos"],
+          "full_body": ["full body", "corpo inteiro", "corpo todo"]
+        },
+        "place": {
+          "home": ["home", "casa"],
+          "gym": ["gym", "academia"]
+        }
+      },
+      "minSlots": 1,
+      "prompt": "Suggest 5 to 6 well-chosen exercises. Level: {level}. Muscle group: {muscle}. Place: {place}. For each: name, one cue, and a typical set/rep range. Treat any slot that says 'any' as unspecified."
+    },
+    {
+      "id": "routine_recommendation",
+      "type": "llm",
+      "group": "training",
+      "triggers": [
+        ["routine", "rotina", "program", "programa", "split", "divisao", "ficha"]
+      ],
+      "slots": {
+        "level": {
+          "beginner": ["beginner", "starter", "novice", "iniciante", "comecando"],
+          "intermediate": ["intermediate", "intermediario"],
+          "advanced": ["advanced", "avancado"]
+        },
+        "split": {
+          "full_body": ["full body", "corpo inteiro"],
+          "upper_lower": ["upper lower", "superior inferior"],
+          "push_pull_legs": ["push pull legs", "ppl"]
+        },
+        "days": {
+          "2": ["2 days", "2 dias", "two days", "dois dias"],
+          "3": ["3 days", "3 dias", "three days", "tres dias"],
+          "4": ["4 days", "4 dias", "four days", "quatro dias"],
+          "5": ["5 days", "5 dias", "five days", "cinco dias"],
+          "6": ["6 days", "6 dias", "six days", "seis dias"]
+        }
+      },
+      "minSlots": 1,
+      "prompt": "Outline a balanced workout routine. Level: {level}. Split: {split}. Days per week: {days}. Treat 'any' as unspecified."
+    },
+    {
+      "id": "training_frequency",
+      "type": "llm",
+      "group": "training",
+      "triggers": [
+        ["often", "frequency", "frequencia", "times a week", "vezes por semana"],
+        ["workout", "train", "treinar", "treino"]
+      ],
+      "slots": {
+        "level": {
+          "beginner": ["beginner", "iniciante"],
+          "intermediate": ["intermediate", "intermediario"],
+          "advanced": ["advanced", "avancado"]
+        }
+      },
+      "prompt": "Explain how many days per week to train. Level: {level}. Cover recovery and consistency."
+    },
+    {
+      "id": "workout_duration",
+      "type": "llm",
+      "group": "training",
+      "triggers": [
+        ["long", "duration", "duracao", "durar", "tempo"],
+        ["workout", "session", "treino", "sessao"]
+      ],
+      "prompt": "Explain how long a typical strength training session should last, including warm-up and working sets."
+    },
+    {
+      "id": "sets_reps",
+      "type": "llm",
+      "group": "training",
+      "triggers": [
+        ["set", "serie", "rep", "repeticao"]
+      ],
+      "slots": {
+        "goal": {
+          "muscle_gain": ["muscle", "hypertrophy", "hipertrofia", "massa"],
+          "strength": ["strength", "forca"],
+          "fat_loss": ["fat loss", "emagrecer", "cut"],
+          "endurance": ["endurance", "resistencia"]
+        }
+      },
+      "prompt": "Explain recommended sets and reps per exercise for goal: {goal}."
+    },
+    {
+      "id": "rest_between_sets",
+      "type": "llm",
+      "group": "training",
+      "triggers": [
+        ["rest", "descanso", "descansar", "pause", "pausa", "intervalo"],
+        ["set", "serie", "between", "entre"]
+      ],
+      "slots": {
+        "goal": {
+          "muscle_gain": ["muscle", "hypertrophy", "hipertrofia", "massa"],
+          "strength": ["strength", "forca"]
+        }
+      },
+      "prompt": "Explain how long to rest between sets. Goal: {goal}. Cover compound vs isolation lifts. Be concise."
+    },
+    {
+      "id": "progressive_overload",
+      "type": "llm",
+      "group": "training",
+      "triggers": [
+        ["progressive overload", "sobrecarga progressiva"]
+      ],
+      "prompt": "Explain progressive overload in simple terms and list 3 practical ways to apply it."
+    },
+    {
+      "id": "deload",
+      "type": "llm",
+      "group": "training",
+      "triggers": [
+        ["deload"]
+      ],
+      "prompt": "Explain what a deload week is, when to take one, and how to reduce volume or intensity."
+    },
+    {
+      "id": "warmup",
+      "type": "llm",
+      "group": "training",
+      "triggers": [
+        ["warm up", "warmup", "aquecer", "aquecimento"]
+      ],
+      "prompt": "Explain how to warm up effectively before lifting weights in 5-10 minutes."
+    },
+    {
+      "id": "cardio_question",
+      "type": "llm",
+      "group": "training",
+      "triggers": [
+        ["cardio", "aerobico", "corrida", "running"]
+      ],
+      "slots": {
+        "goal": {
+          "muscle_gain": ["muscle", "hypertrophy", "hipertrofia", "massa", "gain", "ganho"],
+          "fat_loss": ["fat loss", "weight loss", "emagrecer", "perder peso"]
+        }
+      },
+      "prompt": "Explain how cardio fits with strength training for goal: {goal}."
+    },
+    {
+      "id": "exercise_technique",
+      "type": "llm",
+      "group": "training",
+      "triggers": [
+        ["how", "como", "technique", "tecnica", "form", "forma", "execucao", "fazer", "correct", "correto", "proper"]
+      ],
+      "slots": {
+        "exercise": {
+          "squat": ["squat", "agachamento"],
+          "bench_press": ["bench press", "bench", "supino", "supino reto"],
+          "deadlift": ["deadlift", "levantamento terra"],
+          "romanian_deadlift": ["romanian deadlift", "stiff"],
+          "pull_up": ["pull up", "pullup", "chin up", "barra fixa"],
+          "push_up": ["push up", "pushup", "flexao", "flexao de braco"],
+          "overhead_press": ["overhead press", "desenvolvimento"],
+          "barbell_row": ["barbell row", "remada curvada"],
+          "lunge": ["lunge", "afundo"],
+          "plank": ["plank", "prancha"],
+          "hip_thrust": ["hip thrust", "elevacao pelvica"],
+          "lat_pulldown": ["lat pulldown", "puxada frontal"],
+          "biceps_curl": ["biceps curl", "rosca direta"],
+          "leg_press": ["leg press"]
+        }
+      },
+      "requiredSlots": ["exercise"],
+      "prompt": "Explain how to perform the {exercise} with good technique: setup, execution, breathing, and the 3 most important cues. Keep it beginner-friendly."
+    },
+    {
+      "id": "exercise_muscles_worked",
+      "type": "llm",
+      "group": "training",
+      "triggers": [
+        ["muscle", "musculo", "work", "trabalha", "target", "ativa"]
+      ],
+      "slots": {
+        "exercise": {
+          "squat": ["squat", "agachamento"],
+          "bench_press": ["bench press", "bench", "supino"],
+          "deadlift": ["deadlift", "levantamento terra"],
+          "romanian_deadlift": ["romanian deadlift", "stiff"],
+          "pull_up": ["pull up", "barra fixa"],
+          "push_up": ["push up", "flexao"],
+          "overhead_press": ["overhead press", "desenvolvimento"],
+          "barbell_row": ["barbell row", "remada curvada"],
+          "hip_thrust": ["hip thrust", "elevacao pelvica"],
+          "lat_pulldown": ["lat pulldown", "puxada frontal"],
+          "leg_press": ["leg press"]
+        }
+      },
+      "requiredSlots": ["exercise"],
+      "prompt": "List the primary and secondary muscles worked by {exercise}."
+    },
+    {
+      "id": "exercise_common_mistakes",
+      "type": "llm",
+      "group": "training",
+      "triggers": [
+        ["mistake", "erro", "wrong", "errado"]
+      ],
+      "slots": {
+        "exercise": {
+          "squat": ["squat", "agachamento"],
+          "bench_press": ["bench press", "bench", "supino"],
+          "deadlift": ["deadlift", "levantamento terra"],
+          "romanian_deadlift": ["romanian deadlift", "stiff"],
+          "pull_up": ["pull up", "barra fixa"],
+          "push_up": ["push up", "flexao"]
+        }
+      },
+      "requiredSlots": ["exercise"],
+      "prompt": "List the top 3-4 common mistakes people make on {exercise} and how to fix each."
+    },
+    {
+      "id": "exercise_alternatives",
+      "type": "llm",
+      "group": "training",
+      "triggers": [
+        ["alternative", "alternativa", "substitute", "substituir", "replace"]
+      ],
+      "slots": {
+        "exercise": {
+          "squat": ["squat", "agachamento"],
+          "bench_press": ["bench press", "bench", "supino"],
+          "deadlift": ["deadlift", "levantamento terra"],
+          "pull_up": ["pull up", "barra fixa"],
+          "push_up": ["push up", "flexao"],
+          "leg_press": ["leg press"]
+        }
+      },
+      "requiredSlots": ["exercise"],
+      "prompt": "Suggest 3 effective alternatives to {exercise} and note when each is useful."
+    },
+    {
+      "id": "glossary",
+      "type": "llm",
+      "group": "training",
+      "triggers": [
+        ["superset", "drop set", "1rm", "one rep max", "hypertrophy", "hipertrofia", "compound", "isolation", "tdee", "bmr", "macro", "amrap", "tempo", "rpe", "rir", "failure", "falha"]
+      ],
+      "slots": {
+        "term": {
+          "superset": ["superset"],
+          "drop_set": ["drop set"],
+          "one_rep_max": ["1rm", "one rep max"],
+          "hypertrophy": ["hypertrophy", "hipertrofia"],
+          "compound_exercise": ["compound"],
+          "isolation_exercise": ["isolation"],
+          "tdee": ["tdee"],
+          "bmr": ["bmr"],
+          "macros": ["macro"],
+          "amrap": ["amrap"],
+          "tempo": ["tempo"],
+          "rpe": ["rpe"],
+          "rir": ["rir"],
+          "training_to_failure": ["failure", "falha"]
+        }
+      },
+      "requiredSlots": ["term"],
+      "prompt": "Define the fitness term '{term}' clearly and give a brief practical example."
+    },
+    {
+      "id": "muscle_soreness",
+      "type": "llm",
+      "group": "training",
+      "triggers": [
+        ["sore", "soreness", "doms", "dor muscular", "dolorido"]
+      ],
+      "prompt": "Explain what delayed onset muscle soreness (DOMS) is, why it happens, and whether it is required for muscle growth."
+    },
+    {
+      "id": "rest_days_recovery",
+      "type": "llm",
+      "group": "training",
+      "triggers": [
+        ["rest day", "dia de descanso", "overtraining", "recuperacao", "recovery"]
+      ],
+      "prompt": "Explain how many rest days per week are recommended and signs of under-recovery."
+    },
+    {
+      "id": "sleep_recovery",
+      "type": "llm",
+      "group": "training",
+      "triggers": [
+        ["sleep", "sono", "dormir"]
+      ],
+      "prompt": "Explain how sleep affects muscle recovery, hypertrophy, and training performance."
+    },
+    {
+      "id": "injury_prevention_general",
+      "type": "llm",
+      "group": "training",
+      "triggers": [
+        ["avoid injury", "evitar lesao", "prevent injury", "prevenir lesao"]
+      ],
+      "prompt": "Share general, evidence-based habits to reduce injury risk in strength training."
+    },
+    {
+      "id": "results_timeline",
+      "type": "llm",
+      "group": "training",
+      "triggers": [
+        ["long", "tempo", "when", "quando"],
+        ["result", "resultado", "see progress", "ver resultado"]
+      ],
+      "slots": {
+        "goal": {
+          "muscle_gain": ["muscle", "massa", "hypertrophy", "hipertrofia"],
+          "strength": ["strength", "forca"],
+          "fat_loss": ["fat loss", "emagrecer", "lose weight"]
+        }
+      },
+      "prompt": "Give a realistic timeline for seeing noticeable results for goal: {goal}."
+    },
+    {
+      "id": "myth_check",
+      "type": "llm",
+      "group": "training",
+      "triggers": [
+        ["bulky", "grande demais", "masculina", "toning", "tone", "tonificar", "definir", "spot reduction", "belly fat", "gordura localizada", "gordura da barriga", "fat turn", "gordura vira", "fat into muscle", "carbs make", "carboidrato engorda", "late night", "comer a noite", "no pain no gain", "sweat", "suar"]
+      ],
+      "slots": {
+        "myth": {
+          "bulky": ["bulky", "grande demais", "masculina"],
+          "toning": ["toning", "tone", "tonificar", "definir"],
+          "spot_reduction": ["spot reduction", "belly fat", "gordura localizada", "gordura da barriga"],
+          "fat_to_muscle": ["fat turn", "gordura vira", "fat into muscle"],
+          "carbs_make_fat": ["carbs make", "carboidrato engorda"],
+          "late_night_eating": ["late night", "comer a noite"],
+          "no_pain_no_gain": ["no pain no gain"],
+          "sweating_burns_fat": ["sweat", "suar"]
+        }
+      },
+      "requiredSlots": ["myth"],
+      "prompt": "Address this common fitness myth: {myth}. State whether it is true, explain the science briefly, and give the practical takeaway."
+    },
+    {
+      "id": "protein_intake",
+      "type": "llm",
+      "group": "nutrition",
+      "medicalSensitive": true,
+      "triggers": [
+        ["protein", "proteina"],
+        ["much", "need", "daily", "day", "dia", "quanto", "preciso", "per kg", "por kg", "gram", "grama", "recommended", "ideal", "intake"]
+      ],
+      "prompt": "Explain how much protein a healthy adult who lifts weights typically needs per day, in grams per kg of body weight, for maintenance, muscle gain and fat loss. Include 3 food examples. General guidance only."
+    },
+    {
+      "id": "calorie_surplus_deficit",
+      "type": "llm",
+      "group": "nutrition",
+      "medicalSensitive": true,
+      "triggers": [
+        ["calorie", "caloria", "surplus", "superavit", "deficit"]
+      ],
+      "slots": {
+        "goal": {
+          "muscle_gain": ["bulk", "surplus", "superavit", "muscle", "massa", "ganhar"],
+          "fat_loss": ["cut", "deficit", "lose", "emagrecer", "perder"]
+        }
+      },
+      "prompt": "Explain how to set a calorie target for goal: {goal} using a moderate surplus or deficit."
+    },
+    {
+      "id": "pre_post_workout_meal",
+      "type": "llm",
+      "group": "nutrition",
+      "triggers": [
+        ["eat", "meal", "comer", "refeicao", "food", "comida"]
+      ],
+      "slots": {
+        "timing": {
+          "pre": ["before", "pre", "antes"],
+          "post": ["after", "post", "depois", "apos"]
+        }
+      },
+      "requiredSlots": ["timing"],
+      "prompt": "Explain what to eat {timing}-workout for energy and recovery, with 3 simple meal ideas."
+    },
+    {
+      "id": "creatine",
+      "type": "llm",
+      "group": "nutrition",
+      "medicalSensitive": true,
+      "triggers": [
+        ["creatine", "creatina"]
+      ],
+      "slots": {
+        "aspect": {
+          "safety": ["safe", "seguro", "danger", "perigoso", "side effect", "efeito colateral", "kidney", "rim"],
+          "dosage": ["dose", "dosage", "dosagem", "how to take", "como tomar", "gram", "grama"],
+          "loading": ["loading", "saturacao", "saturar"],
+          "timing": ["when", "quando", "before", "after", "antes", "depois", "timing", "horario"]
+        }
+      },
+      "prompt": "Explain creatine monohydrate for lifters. Aspect: {aspect}. If aspect is 'any', give a short overview covering what it does, typical dose, and safety in healthy adults."
+    },
+    {
+      "id": "supplements_needed",
+      "type": "llm",
+      "group": "nutrition",
+      "medicalSensitive": true,
+      "triggers": [
+        ["supplement", "suplemento", "whey", "protein powder", "bcaa", "pre workout", "pre treino", "multivitamin", "fat burner", "termogenico"]
+      ],
+      "slots": {
+        "supplement": {
+          "protein_powder": ["whey", "protein powder"],
+          "bcaa": ["bcaa"],
+          "pre_workout": ["pre workout", "pre treino"],
+          "multivitamin": ["multivitamin"],
+          "fat_burner": ["fat burner", "termogenico"]
+        }
+      },
+      "prompt": "Explain whether {supplement} is necessary for lifting results, and when it can be useful."
+    },
+    {
+      "id": "hydration",
+      "type": "llm",
+      "group": "nutrition",
+      "triggers": [
+        ["water", "agua", "hydration", "hidratacao", "drink", "beber"]
+      ],
+      "prompt": "Explain daily hydration guidelines for active people and how to adjust for training sweat."
+    },
+    {
+      "id": "weight_loss_basics",
+      "type": "llm",
+      "group": "nutrition",
+      "medicalSensitive": true,
+      "triggers": [
+        ["lose fat", "lose weight", "fat loss", "weight loss", "emagrecer", "perder peso", "perder gordura"]
+      ],
+      "slots": {
+        "variant": {
+          "without_exercise": ["without exercise", "sem exercicio", "sem treinar"]
+        }
+      },
+      "prompt": "Explain the fundamentals of sustainable fat loss. Variant: {variant}."
+    },
+    {
+      "id": "muscle_gain_basics",
+      "type": "llm",
+      "group": "nutrition",
+      "triggers": [
+        ["build muscle", "gain muscle", "ganhar massa", "ganhar musculo"]
+      ],
+      "prompt": "Explain the core pillars of building muscle: progressive strength training, adequate protein, slight calorie surplus, and sleep."
+    },
+    {
+      "id": "meals_per_day",
+      "type": "llm",
+      "group": "nutrition",
+      "triggers": [
+        ["meal", "refeicao"],
+        ["day", "dia", "many", "quantas"]
+      ],
+      "prompt": "Explain how many meals per day are optimal for body composition and why total daily intake matters most."
+    },
+    {
+      "id": "app_create_routine",
+      "type": "static",
+      "group": "app",
+      "triggers": [
+        ["create", "criar", "make", "fazer", "new", "nova"],
+        ["routine", "rotina"]
+      ],
+      "answer": {
+        "en": "To create a routine in Albert: open the Workouts tab, tap the + button, enter a routine name, pick an icon, add your exercises (with sets, reps, and weight), and tap Save.",
+        "pt": "Para criar uma rotina no Albert: abra a aba Treinos, toque no botão +, digite o nome da rotina, escolha um ícone, adicione seus exercícios (séries, repetições e carga) e toque em Salvar."
+      }
+    },
+    {
+      "id": "app_streak",
+      "type": "static",
+      "group": "app",
+      "triggers": [
+        ["streak", "sequencia"]
+      ],
+      "answer": {
+        "en": "Your streak counts consecutive days with at least one finished workout session, shown on Home and Progress.",
+        "pt": "Sua sequência conta os dias consecutivos com pelo menos uma sessão de treino finalizada, exibida na Home e em Progresso."
+      }
+    }
+  ]
+}

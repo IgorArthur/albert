@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:go_router/go_router.dart';
 import '../../../utils/colors/app_colors.dart';
 import '../../../utils/fonts/app_fonts.dart';
+import '../../../utils/go_router/files/routes.dart';
 import '../controllers/coach_controller.dart';
 import '../widgets/coach_message_bubble.dart';
 
@@ -45,7 +47,13 @@ class _CoachPageState extends State<CoachPage> {
             child: Row(
               children: [
                 GestureDetector(
-                  onTap: () => Navigator.of(context).pop(),
+                  onTap: () {
+                    if (Navigator.of(context).canPop()) {
+                      Navigator.of(context).pop();
+                    } else {
+                      context.go(Routes.homePage);
+                    }
+                  },
                   child: Container(
                     width: 44,
                     height: 44,
@@ -71,6 +79,94 @@ class _CoachPageState extends State<CoachPage> {
                     ],
                   ),
                 ),
+                IconButton(
+                  onPressed: () async {
+                    final quota = await controller.getUsageQuota();
+                    if (!context.mounted) return;
+                    const total = 3;
+                    final used = total - quota.remaining;
+                    final hours = quota.resetsIn != null
+                        ? (quota.resetsIn!.inHours + 1)
+                        : null;
+                    showDialog(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        backgroundColor: Theme.of(ctx).cardColor,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        title: Row(
+                          children: [
+                            const Icon(Icons.speed_rounded,
+                                color: AppColors.primary100),
+                            const SizedBox(width: 8),
+                            Text(
+                              'Coach Usage',
+                              style: TextStyle(
+                                color: isDark ? Colors.white : Colors.black,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                        content: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              quota.isUnlimited
+                                  ? 'Unlimited (Dev)'
+                                  : '${quota.remaining} of $total questions remaining',
+                              style: TextStyle(
+                                color: isDark ? Colors.white : Colors.black87,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(6),
+                              child: LinearProgressIndicator(
+                                value: quota.isUnlimited ? 1.0 : used / total,
+                                minHeight: 8,
+                                backgroundColor: AppColors.neutral30,
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  quota.allowed
+                                      ? AppColors.primary100
+                                      : AppColors.error100,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              quota.isUnlimited
+                                  ? 'No usage limit applied.'
+                                  : hours != null
+                                      ? 'Resets in $hours hour(s).'
+                                      : 'Timer starts on your first question.',
+                              style: const TextStyle(
+                                color: AppColors.neutral60,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ],
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.of(ctx).pop(),
+                            child: const Text('OK',
+                                style: TextStyle(color: AppColors.primary100)),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.speed_rounded,
+                      color: AppColors.neutral60),
+                  tooltip: 'Usage limit',
+                ),
+                const SizedBox(width: 4),
                 GestureDetector(
                   onTap: () => controller.suggestNextWorkout(
                     goal: "Get stronger and improve endurance",
@@ -140,6 +236,16 @@ class _CoachPageState extends State<CoachPage> {
                     height: 20,
                     child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary100),
                   ),
+                ),
+              );
+            }
+            if (controller.errorMessage.value != null) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+                child: Text(
+                  controller.errorMessage.value!,
+                  style: const TextStyle(color: AppColors.error100, fontSize: 13),
+                  textAlign: TextAlign.center,
                 ),
               );
             }

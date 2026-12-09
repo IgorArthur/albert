@@ -1,0 +1,14 @@
+import '../entities/coach_intent.dart';
+import '../entities/intent_match.dart';
+
+String buildCanonicalPrompt(CoachIntent intent, IntentMatch match) {
+  var p = intent.prompt;
+  for (final slot in intent.slots.keys) {
+    p = p.replaceAll('{$slot}', (match.slots[slot] ?? 'any').replaceAll('_', ' '));
+  }
+  final langName = match.lang == 'pt' ? 'Brazilian Portuguese' : 'English';
+  final medicalNote = intent.medicalSensitive
+      ? '\nIf relevant, end with one short line suggesting a qualified professional for individual cases.'
+      : '';
+  return '$p$medicalNote\nAnswer in $langName.';
+}

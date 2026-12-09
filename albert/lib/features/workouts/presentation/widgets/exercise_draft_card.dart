@@ -15,12 +15,14 @@ class ExerciseDraftCard extends StatefulWidget {
     required this.index,
     required this.exercise,
     this.isGrouped = false,
+    this.isHighlighted = false,
   });
 
   final int index;
   final Exercise exercise;
   /// When true the card is inside a biset group wrapper — skip its own bottom margin.
   final bool isGrouped;
+  final bool isHighlighted;
 
   @override
   State<ExerciseDraftCard> createState() => _ExerciseDraftCardState();
@@ -136,7 +138,63 @@ class _ExerciseDraftCardState extends State<ExerciseDraftCard> {
               // ── Delete icon (only when >1 exercise) ─────────────────────────
               if (ctrl.newRoutineExercises.length > 1)
                 GestureDetector(
-                  onTap: () => ctrl.removeExerciseFromDraft(idx),
+                  onTap: () async {
+                    final name = exercise.name.trim();
+                    if (name.isEmpty) {
+                      ctrl.removeExerciseFromDraft(idx);
+                      return;
+                    }
+                    final isDark = Theme.of(context).brightness == Brightness.dark;
+                    final confirmed = await showDialog<bool>(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        backgroundColor: Theme.of(ctx).cardColor,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        title: Text(
+                          'Remove exercise?',
+                          style: TextStyle(
+                            color: isDark ? Colors.white : Colors.black,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        content: Text(
+                          'Are you sure you want to remove "$name"?',
+                          style: const TextStyle(
+                            color: AppColors.neutral60,
+                            fontSize: 14,
+                          ),
+                        ),
+                        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.of(ctx).pop(false),
+                            style: TextButton.styleFrom(
+                              foregroundColor: AppColors.neutral60,
+                            ),
+                            child: const Text('Cancel'),
+                          ),
+                          ElevatedButton(
+                            onPressed: () => Navigator.of(ctx).pop(true),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.error100,
+                              foregroundColor: Colors.white,
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            child: const Text('Remove'),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (confirmed == true) {
+                      ctrl.removeExerciseFromDraft(idx);
+                    }
+                  },
                   child: const Padding(
                     padding: EdgeInsets.all(8),
                     child: Icon(Icons.delete_outline,
@@ -216,12 +274,25 @@ class _ExerciseDraftCardState extends State<ExerciseDraftCard> {
       } else {
         // Linked cards (isSecondary / isPrimaryOfLink) and plain cards
         // both use the exact same neutral border — no orange on linked cards.
-        card = Container(
+        card = AnimatedContainer(
+          duration: const Duration(milliseconds: 350),
+          curve: Curves.easeOut,
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: Theme.of(context).cardColor,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Theme.of(context).dividerColor, width: 0.5),
+            border: widget.isHighlighted
+                ? Border.all(color: AppColors.primary100, width: 1.5)
+                : Border.all(color: Theme.of(context).dividerColor, width: 0.5),
+            boxShadow: widget.isHighlighted
+                ? [
+                    BoxShadow(
+                      color: AppColors.primary100.withValues(alpha: 0.35),
+                      blurRadius: 16,
+                      spreadRadius: 2,
+                    ),
+                  ]
+                : const [],
           ),
           child: content,
         );
