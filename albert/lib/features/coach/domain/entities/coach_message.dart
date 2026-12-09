@@ -7,14 +7,17 @@ class CoachMessage extends Equatable {
   final MessageSender sender;
   final DateTime timestamp;
   final bool isError;
+  final Map<String, dynamic>? suggestedRoutine;
 
   const CoachMessage({
     required this.text,
     required this.sender,
     required this.timestamp,
     this.isError = false,
+    this.suggestedRoutine,
   });
 
   @override
-  List<Object?> get props => [text, sender, timestamp, isError];
+  List<Object?> get props =>
+      [text, sender, timestamp, isError, suggestedRoutine];
 }

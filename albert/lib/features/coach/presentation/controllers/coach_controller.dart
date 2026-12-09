@@ -1,12 +1,18 @@
+import 'dart:convert';
+
 import 'package:albert/features/profile/presentation/getx/profile_controller.dart';
 import 'package:albert/features/progress/presentation/getx/progress_controller.dart';
+import 'package:albert/features/utils/go_router/files/routes.dart';
 import 'package:albert/features/utils/hive/files/boxes.dart';
+import 'package:albert/features/workouts/data/hive/exercise.dart';
+import 'package:albert/features/workouts/data/hive/routine.dart';
 import 'package:albert/features/workouts/data/hive/workout_session.dart';
 import 'package:albert/features/workouts/presentation/getx/workouts_controller.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:go_router/go_router.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../../../workouts/domain/entities/workout.dart';
 import '../../data/datasources/coach_cache_local_datasource.dart';
@@ -105,6 +111,9 @@ class CoachController extends GetxController {
         sender: sender,
         timestamp: ts,
         isError: item['isError'] as bool? ?? false,
+        suggestedRoutine: item['suggestedRoutine'] is Map
+            ? Map<String, dynamic>.from(item['suggestedRoutine'] as Map)
+            : null,
       );
     }).toList();
   }
@@ -139,6 +148,8 @@ class CoachController extends GetxController {
                 'sender': m.sender.name,
                 'timestamp': m.timestamp.toIso8601String(),
                 'isError': m.isError,
+                if (m.suggestedRoutine != null)
+                  'suggestedRoutine': m.suggestedRoutine,
               })
           .toList();
       final box = await _getBox();
@@ -203,10 +214,15 @@ class CoachController extends GetxController {
     return parts.join(' | ');
   }
 
-  Future<({bool allowed, int remaining, Duration? resetsIn})>
+  Future<({bool allowed, int remaining, Duration? resetsIn, bool isUnlimited})>
       getUsageQuota() async {
     if (usageDataSource == null) {
-      return (allowed: true, remaining: 3, resetsIn: null);
+      return (
+        allowed: true,
+        remaining: 3,
+        resetsIn: null,
+        isUnlimited: false,
+      );
     }
     return usageDataSource!.checkQuota();
   }
@@ -298,13 +314,72 @@ class CoachController extends GetxController {
         errorMessage.value = failure.message;
       },
       (answer) {
-        messages.add(answer);
+        final parsed = _extractSuggestedRoutine(answer.text);
+        messages.add(CoachMessage(
+          text: parsed.cleanText,
+          sender: answer.sender,
+          timestamp: answer.timestamp,
+          suggestedRoutine: parsed.routine,
+        ));
         _saveHistory();
         usageDataSource?.recordQuestion();
       },
     );
 
     isLoading.value = false;
+  }
+
+  ({String cleanText, Map<String, dynamic>? routine}) _extractSuggestedRoutine(
+      String raw) {
+    final regex = RegExp(r'```routine_json\s*([\s\S]*?)\s*```');
+    final match = regex.firstMatch(raw);
+    if (match == null) return (cleanText: raw, routine: null);
+    try {
+      final decoded = jsonDecode(match.group(1)!) as Map<String, dynamic>;
+      final exercises = decoded['exercises'];
+      final hasExercises = exercises is List &&
+          exercises.any((e) =>
+              e is Map && (e['name'] as String? ?? '').trim().isNotEmpty);
+      final cleanText = raw.replaceAll(regex, '').trim();
+      return (cleanText: cleanText, routine: hasExercises ? decoded : null);
+    } catch (_) {
+      return (cleanText: raw, routine: null);
+    }
+  }
+
+  Future<void> createSuggestedRoutine(
+    BuildContext context,
+    Map<String, dynamic> routineData,
+  ) async {
+    final name = (routineData['name'] as String? ?? 'Coach Routine').trim();
+    final rawExercises = routineData['exercises'] as List? ?? const [];
+    final exercises = rawExercises.whereType<Map>().map((e) {
+      return Exercise(
+        name: (e['name'] as String? ?? 'Exercise').trim(),
+        sets: (e['sets'] as num?)?.toInt() ?? 3,
+        reps: (e['reps'] as num?)?.toInt() ?? 10,
+        kg: (e['weight'] as num?)?.toDouble() ?? 0.0,
+      );
+    }).toList();
+
+    final routine = Routine(
+      id: DateTime.now().millisecondsSinceEpoch.toString(),
+      name: name.isEmpty ? 'Coach Routine' : name,
+      exercises: exercises.isEmpty
+          ? [Exercise(name: 'Exercise 1', sets: 3, reps: 10, kg: 0)]
+          : exercises,
+      icon: '🏋️',
+      createdAt: DateTime.now(),
+    );
+
+    await boxRoutines.put(routine.id, routine);
+    if (Get.isRegistered<WorkoutsController>()) {
+      WorkoutsController.to.refreshRoutines();
+      WorkoutsController.to.setPendingEditRoutine(routine);
+    }
+    if (context.mounted) {
+      context.go(Routes.workoutsPage);
+    }
   }
 
   Future<void> suggestNextWorkout({

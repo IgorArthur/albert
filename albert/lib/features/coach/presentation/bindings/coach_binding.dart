@@ -19,7 +19,9 @@ class CoachBinding extends Bindings {
       systemInstruction: Content.system(
         'You are a certified gym coach. Give concise, safe, evidence-based '
         'workout suggestions and evaluations. Always respond in the exact '
-        'format requested by the prompt.',
+        'format requested by the prompt. Whenever you suggest a workout '
+        'routine in chat, append a ```routine_json block at the end with: '
+        '{"name":"Routine Name","exercises":[{"name":"Exercise","sets":3,"reps":10,"weight":0}]}.',
       ),
     );
 

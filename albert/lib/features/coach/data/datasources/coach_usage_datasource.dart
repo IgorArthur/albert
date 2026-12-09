@@ -6,6 +6,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 class CoachUsageDataSource {
   static const weeklyLimit = 3;
   static const resetDuration = Duration(days: 7);
+  static const _devEmails = {'igorart1210@gmail.com'};
   static const _boxName = 'coachUsageBox';
   static const _key = 'usage';
 
@@ -64,7 +65,34 @@ class CoachUsageDataSource {
     return (count: count, windowStart: start);
   }
 
-  Future<({bool allowed, int remaining, Duration? resetsIn})> checkQuota() async {
+  Future<bool> _isDevUser() async {
+    if (!_enableRemote) return false;
+    final user = (_auth ?? FirebaseAuth.instance).currentUser;
+    if (user == null) return false;
+    if (user.email != null && _devEmails.contains(user.email!.toLowerCase())) {
+      return true;
+    }
+    try {
+      final snap = await (_firestore ?? FirebaseFirestore.instance)
+          .collection('users')
+          .doc(user.uid)
+          .get();
+      return snap.data()?['plan'] == 'dev';
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<({bool allowed, int remaining, Duration? resetsIn, bool isUnlimited})>
+      checkQuota() async {
+    if (await _isDevUser()) {
+      return (
+        allowed: true,
+        remaining: weeklyLimit,
+        resetsIn: null,
+        isUnlimited: true,
+      );
+    }
     final state = await _readState();
     final remaining = (weeklyLimit - state.count).clamp(0, weeklyLimit);
     final resetsIn = state.windowStart == null
@@ -74,10 +102,12 @@ class CoachUsageDataSource {
       allowed: state.count < weeklyLimit,
       remaining: remaining,
       resetsIn: resetsIn,
+      isUnlimited: false,
     );
   }
 
   Future<void> recordQuestion() async {
+    if (await _isDevUser()) return;
     final state = await _readState();
     final newCount = state.count + 1;
     final newStart = state.windowStart ?? _now();

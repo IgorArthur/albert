@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../../../utils/colors/app_colors.dart';
 import '../../domain/entities/coach_message.dart';
+import '../controllers/coach_controller.dart';
 
 class CoachMessageBubble extends StatelessWidget {
   final CoachMessage message;
@@ -23,7 +25,7 @@ class CoachMessageBubble extends StatelessWidget {
             color: isError
                 ? AppColors.error100.withValues(alpha: 0.12)
                 : isUser
-                    ? AppColors.primary100
+                    ? (isDark ? const Color(0xFF2C2C2E) : const Color(0xFF3A3A3C))
                     : (isDark ? AppColors.surfaceCard : Colors.grey.shade200),
             border: isError
                 ? Border.all(
@@ -53,18 +55,206 @@ class CoachMessageBubble extends StatelessWidget {
                 ),
               ],
               Flexible(
-                child: Text(
-                  message.text,
-                  style: TextStyle(
-                    fontFamily: 'Montserrat',
-                    color: isError
-                        ? AppColors.error100
-                        : isUser
-                            ? Colors.white
-                            : (isDark ? Colors.white : Colors.black87),
-                    fontSize: 14.5,
-                    fontWeight: isError ? FontWeight.w600 : FontWeight.normal,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      message.text,
+                      style: TextStyle(
+                        fontFamily: 'Montserrat',
+                        color: isError
+                            ? AppColors.error100
+                            : isUser
+                                ? Colors.white
+                                : (isDark ? Colors.white : Colors.black87),
+                        fontSize: 14.5,
+                        fontWeight:
+                            isError ? FontWeight.w600 : FontWeight.normal,
+                      ),
+                    ),
+                    if (!isUser &&
+                        message.suggestedRoutine != null &&
+                        (message.suggestedRoutine!['exercises'] as List?)
+                                ?.isNotEmpty ==
+                            true) ...[
+                      const SizedBox(height: 10),
+                      ElevatedButton.icon(
+                        onPressed: () {
+                          final routine = message.suggestedRoutine!;
+                          final routineName =
+                              (routine['name'] as String? ?? 'Coach Routine')
+                                  .trim();
+                          final exercises =
+                              (routine['exercises'] as List? ?? const [])
+                                  .whereType<Map>()
+                                  .toList();
+
+                          showDialog(
+                            context: context,
+                            builder: (ctx) => AlertDialog(
+                              backgroundColor: Theme.of(ctx).cardColor,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              title: Text(
+                                routineName.isEmpty
+                                    ? 'Coach Routine'
+                                    : routineName,
+                                style: TextStyle(
+                                  color: isDark ? Colors.white : Colors.black,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              content: SizedBox(
+                                width: double.maxFinite,
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 8,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.primary100
+                                            .withValues(alpha: 0.10),
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: const Row(
+                                        children: [
+                                          Icon(
+                                            Icons.info_outline_rounded,
+                                            color: AppColors.primary100,
+                                            size: 16,
+                                          ),
+                                          SizedBox(width: 8),
+                                          Expanded(
+                                            child: Text(
+                                              'Accepting will create a new workout routine.',
+                                              style: TextStyle(
+                                                color: AppColors.neutral60,
+                                                fontSize: 12.5,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    Flexible(
+                                      child: ListView.separated(
+                                        shrinkWrap: true,
+                                        itemCount: exercises.length,
+                                        separatorBuilder: (_, _) =>
+                                            const Divider(
+                                          color: AppColors.neutral30,
+                                          height: 16,
+                                          thickness: 0.5,
+                                        ),
+                                        itemBuilder: (_, i) {
+                                          final ex = exercises[i];
+                                          final exName =
+                                              (ex['name'] as String? ??
+                                                      'Exercise')
+                                                  .trim();
+                                          final sets =
+                                              (ex['sets'] as num?)?.toInt() ??
+                                                  3;
+                                          final reps =
+                                              (ex['reps'] as num?)?.toInt() ??
+                                                  10;
+                                          final weight = (ex['weight'] as num?)
+                                                  ?.toDouble() ??
+                                              0;
+                                          final weightStr = weight > 0
+                                              ? ' · ${weight.toStringAsFixed(weight % 1 == 0 ? 0 : 1)} kg'
+                                              : '';
+                                          return Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.spaceBetween,
+                                            children: [
+                                              Expanded(
+                                                child: Text(
+                                                  exName,
+                                                  style: TextStyle(
+                                                    color: isDark
+                                                        ? Colors.white
+                                                        : Colors.black87,
+                                                    fontSize: 14,
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                                ),
+                                              ),
+                                              Text(
+                                                '${sets}x$reps$weightStr',
+                                                style: const TextStyle(
+                                                  color: AppColors.neutral60,
+                                                  fontSize: 13,
+                                                ),
+                                              ),
+                                            ],
+                                          );
+                                        },
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              actionsPadding:
+                                  const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.of(ctx).pop(),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: AppColors.neutral60,
+                                  ),
+                                  child: const Text('Cancel'),
+                                ),
+                                ElevatedButton(
+                                  onPressed: () {
+                                    Navigator.of(ctx).pop();
+                                    if (Get.isRegistered<CoachController>()) {
+                                      Get.find<CoachController>()
+                                          .createSuggestedRoutine(
+                                        context,
+                                        routine,
+                                      );
+                                    }
+                                  },
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: AppColors.primary100,
+                                    foregroundColor: Colors.white,
+                                    elevation: 0,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                  ),
+                                  child: const Text('Accept'),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.visibility_outlined, size: 18),
+                        label: const Text('See Workout Suggestion'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primary100,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
             ],

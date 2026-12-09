@@ -107,7 +107,9 @@ class _CoachPageState extends State<CoachPage> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '${quota.remaining} of $total questions remaining',
+                              quota.isUnlimited
+                                  ? 'Unlimited (Dev)'
+                                  : '${quota.remaining} of $total questions remaining',
                               style: TextStyle(
                                 color: isDark ? Colors.white : Colors.black87,
                                 fontSize: 15,
@@ -118,7 +120,7 @@ class _CoachPageState extends State<CoachPage> {
                             ClipRRect(
                               borderRadius: BorderRadius.circular(6),
                               child: LinearProgressIndicator(
-                                value: used / total,
+                                value: quota.isUnlimited ? 1.0 : used / total,
                                 minHeight: 8,
                                 backgroundColor: AppColors.neutral30,
                                 valueColor: AlwaysStoppedAnimation<Color>(
@@ -130,9 +132,11 @@ class _CoachPageState extends State<CoachPage> {
                             ),
                             const SizedBox(height: 12),
                             Text(
-                              hours != null
-                                  ? 'Resets in $hours hour(s).'
-                                  : 'Timer starts on your first question.',
+                              quota.isUnlimited
+                                  ? 'No usage limit applied.'
+                                  : hours != null
+                                      ? 'Resets in $hours hour(s).'
+                                      : 'Timer starts on your first question.',
                               style: const TextStyle(
                                 color: AppColors.neutral60,
                                 fontSize: 13,
