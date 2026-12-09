@@ -104,6 +104,7 @@ class CoachController extends GetxController {
         text: item['text'] as String? ?? '',
         sender: sender,
         timestamp: ts,
+        isError: item['isError'] as bool? ?? false,
       );
     }).toList();
   }
@@ -137,6 +138,7 @@ class CoachController extends GetxController {
                 'text': m.text,
                 'sender': m.sender.name,
                 'timestamp': m.timestamp.toIso8601String(),
+                'isError': m.isError,
               })
           .toList();
       final box = await _getBox();

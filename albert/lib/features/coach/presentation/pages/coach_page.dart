@@ -44,90 +44,6 @@ class _CoachPageState extends State<CoachPage> {
             padding: EdgeInsets.fromLTRB(20.0, topPadding + 24.0, 20.0, 16.0),
             child: Row(
               children: [
-                IconButton(
-                  onPressed: () async {
-                    final quota = await controller.getUsageQuota();
-                    if (!context.mounted) return;
-                    const total = 3;
-                    final used = total - quota.remaining;
-                    final hours = quota.resetsIn != null
-                        ? (quota.resetsIn!.inHours + 1)
-                        : null;
-                    showDialog(
-                      context: context,
-                      builder: (ctx) => AlertDialog(
-                        backgroundColor: Theme.of(ctx).cardColor,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        title: Row(
-                          children: [
-                            const Icon(Icons.speed_rounded,
-                                color: AppColors.primary100),
-                            const SizedBox(width: 8),
-                            Text(
-                              'Coach Usage',
-                              style: TextStyle(
-                                color: isDark ? Colors.white : Colors.black,
-                                fontSize: 18,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
-                        ),
-                        content: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${quota.remaining} of $total questions remaining',
-                              style: TextStyle(
-                                color: isDark ? Colors.white : Colors.black87,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(6),
-                              child: LinearProgressIndicator(
-                                value: used / total,
-                                minHeight: 8,
-                                backgroundColor: AppColors.neutral30,
-                                valueColor: AlwaysStoppedAnimation<Color>(
-                                  quota.allowed
-                                      ? AppColors.primary100
-                                      : AppColors.error100,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              hours != null
-                                  ? 'Resets in $hours hour(s).'
-                                  : 'Timer starts on your first question.',
-                              style: const TextStyle(
-                                color: AppColors.neutral60,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ],
-                        ),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.of(ctx).pop(),
-                            child: const Text('OK',
-                                style: TextStyle(color: AppColors.primary100)),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.speed_rounded,
-                      color: AppColors.primary100),
-                  tooltip: 'Usage limit',
-                ),
-                const SizedBox(width: 4),
                 GestureDetector(
                   onTap: () => Navigator.of(context).pop(),
                   child: Container(
@@ -235,7 +151,7 @@ class _CoachPageState extends State<CoachPage> {
                     );
                   },
                   icon: const Icon(Icons.speed_rounded,
-                      color: AppColors.primary100),
+                      color: AppColors.neutral60),
                   tooltip: 'Usage limit',
                 ),
                 const SizedBox(width: 4),
@@ -361,90 +277,6 @@ class _CoachPageState extends State<CoachPage> {
                   ),
                 ),
                 const SizedBox(width: 12),
-                IconButton(
-                  onPressed: () async {
-                    final quota = await controller.getUsageQuota();
-                    if (!context.mounted) return;
-                    const total = 3;
-                    final used = total - quota.remaining;
-                    final hours = quota.resetsIn != null
-                        ? (quota.resetsIn!.inHours + 1)
-                        : null;
-                    showDialog(
-                      context: context,
-                      builder: (ctx) => AlertDialog(
-                        backgroundColor: Theme.of(ctx).cardColor,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        title: Row(
-                          children: [
-                            const Icon(Icons.speed_rounded,
-                                color: AppColors.primary100),
-                            const SizedBox(width: 8),
-                            Text(
-                              'Coach Usage',
-                              style: TextStyle(
-                                color: isDark ? Colors.white : Colors.black,
-                                fontSize: 18,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
-                        ),
-                        content: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${quota.remaining} of $total questions remaining',
-                              style: TextStyle(
-                                color: isDark ? Colors.white : Colors.black87,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(6),
-                              child: LinearProgressIndicator(
-                                value: used / total,
-                                minHeight: 8,
-                                backgroundColor: AppColors.neutral30,
-                                valueColor: AlwaysStoppedAnimation<Color>(
-                                  quota.allowed
-                                      ? AppColors.primary100
-                                      : AppColors.error100,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              hours != null
-                                  ? 'Resets in $hours hour(s).'
-                                  : 'Timer starts on your first question.',
-                              style: const TextStyle(
-                                color: AppColors.neutral60,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ],
-                        ),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.of(ctx).pop(),
-                            child: const Text('OK',
-                                style: TextStyle(color: AppColors.primary100)),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.speed_rounded,
-                      color: AppColors.primary100),
-                  tooltip: 'Usage limit',
-                ),
-                const SizedBox(width: 4),
                 GestureDetector(
                   onTap: () {
                     controller.sendQuestion(_textController.text);
