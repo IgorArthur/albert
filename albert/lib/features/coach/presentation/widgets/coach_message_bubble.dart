@@ -82,9 +82,18 @@ class CoachMessageBubble extends StatelessWidget {
                       ElevatedButton.icon(
                         onPressed: () {
                           final routine = message.suggestedRoutine!;
+                          final action =
+                              (routine['action'] as String? ?? 'create')
+                                  .toLowerCase();
+                          final targetName =
+                              (routine['targetName'] as String? ?? '').trim();
                           final routineName =
                               (routine['name'] as String? ?? 'Coach Routine')
                                   .trim();
+                          final isUpdate = action == 'update';
+                          final actionLabel = isUpdate
+                              ? 'Accepting will update your existing "${targetName.isNotEmpty ? targetName : routineName}" routine.'
+                              : 'Accepting will create a new workout routine.';
                           final exercises =
                               (routine['exercises'] as List? ?? const [])
                                   .whereType<Map>()
@@ -123,18 +132,18 @@ class CoachMessageBubble extends StatelessWidget {
                                             .withValues(alpha: 0.10),
                                         borderRadius: BorderRadius.circular(10),
                                       ),
-                                      child: const Row(
+                                      child: Row(
                                         children: [
-                                          Icon(
+                                          const Icon(
                                             Icons.info_outline_rounded,
                                             color: AppColors.primary100,
                                             size: 16,
                                           ),
-                                          SizedBox(width: 8),
+                                          const SizedBox(width: 8),
                                           Expanded(
                                             child: Text(
-                                              'Accepting will create a new workout routine.',
-                                              style: TextStyle(
+                                              actionLabel,
+                                              style: const TextStyle(
                                                 color: AppColors.neutral60,
                                                 fontSize: 12.5,
                                               ),
@@ -218,7 +227,7 @@ class CoachMessageBubble extends StatelessWidget {
                                     Navigator.of(ctx).pop();
                                     if (Get.isRegistered<CoachController>()) {
                                       Get.find<CoachController>()
-                                          .createSuggestedRoutine(
+                                          .applySuggestedRoutine(
                                         context,
                                         routine,
                                       );

@@ -347,10 +347,12 @@ class CoachController extends GetxController {
     }
   }
 
-  Future<void> createSuggestedRoutine(
+  Future<void> applySuggestedRoutine(
     BuildContext context,
     Map<String, dynamic> routineData,
   ) async {
+    final action = (routineData['action'] as String? ?? 'create').toLowerCase();
+    final targetName = (routineData['targetName'] as String? ?? '').trim();
     final name = (routineData['name'] as String? ?? 'Coach Routine').trim();
     final rawExercises = routineData['exercises'] as List? ?? const [];
     final exercises = rawExercises.whereType<Map>().map((e) {
@@ -362,17 +364,38 @@ class CoachController extends GetxController {
       );
     }).toList();
 
-    final routine = Routine(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
-      name: name.isEmpty ? 'Coach Routine' : name,
-      exercises: exercises.isEmpty
-          ? [Exercise(name: 'Exercise 1', sets: 3, reps: 10, kg: 0)]
-          : exercises,
-      icon: '🏋️',
-      createdAt: DateTime.now(),
-    );
+    final validExercises = exercises.isEmpty
+        ? [Exercise(name: 'Exercise 1', sets: 3, reps: 10, kg: 0)]
+        : exercises;
 
-    await boxRoutines.put(routine.id, routine);
+    Routine? existing;
+    if (action == 'update') {
+      final lookup = (targetName.isNotEmpty ? targetName : name).toLowerCase();
+      for (final r in boxRoutines.values.whereType<Routine>()) {
+        if (r.name.trim().toLowerCase() == lookup) {
+          existing = r;
+          break;
+        }
+      }
+    }
+
+    final Routine routine;
+    if (existing != null) {
+      existing.name = name.isEmpty ? existing.name : name;
+      existing.exercises = validExercises;
+      await boxRoutines.put(existing.id, existing);
+      routine = existing;
+    } else {
+      routine = Routine(
+        id: DateTime.now().millisecondsSinceEpoch.toString(),
+        name: name.isEmpty ? 'Coach Routine' : name,
+        exercises: validExercises,
+        icon: '🏋️',
+        createdAt: DateTime.now(),
+      );
+      await boxRoutines.put(routine.id, routine);
+    }
+
     if (Get.isRegistered<WorkoutsController>()) {
       WorkoutsController.to.refreshRoutines();
       WorkoutsController.to.setPendingEditRoutine(routine);

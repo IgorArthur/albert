@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:go_router/go_router.dart';
 import '../../../utils/colors/app_colors.dart';
 import '../../../utils/fonts/app_fonts.dart';
+import '../../../utils/go_router/files/routes.dart';
 import '../controllers/coach_controller.dart';
 import '../widgets/coach_message_bubble.dart';
 
@@ -45,7 +47,13 @@ class _CoachPageState extends State<CoachPage> {
             child: Row(
               children: [
                 GestureDetector(
-                  onTap: () => Navigator.of(context).pop(),
+                  onTap: () {
+                    if (Navigator.of(context).canPop()) {
+                      Navigator.of(context).pop();
+                    } else {
+                      context.go(Routes.homePage);
+                    }
+                  },
                   child: Container(
                     width: 44,
                     height: 44,
