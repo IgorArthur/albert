@@ -8,6 +8,7 @@ import 'package:albert/features/workouts/presentation/getx/workouts_controller.d
 import 'package:albert/features/workouts/presentation/controllers/workout_controller.dart';
 import 'package:albert/features/workouts/domain/usecases/get_workouts.dart';
 import 'package:albert/features/login/domain/usecases/sign_in_with_google.dart';
+import 'package:albert/features/onboarding/data/datasources/onboarding_local_datasource.dart';
 import 'package:albert/core/usecases/usecase.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -103,12 +104,14 @@ class LoginController extends GetxController {
     }
 
     if (success) {
-      router.go(Routes.homePage);
+      final done = await OnboardingLocalDataSourceImpl().isCompleted();
+      router.go(done ? Routes.homePage : Routes.onboardingPage);
     }
   }
 
-  void continueWithoutLogin() {
+  Future<void> continueWithoutLogin() async {
     debugPrint('Continue without login pressed');
-    router.go(Routes.homePage);
+    final done = await OnboardingLocalDataSourceImpl().isCompleted();
+    router.go(done ? Routes.homePage : Routes.onboardingPage);
   }
 }

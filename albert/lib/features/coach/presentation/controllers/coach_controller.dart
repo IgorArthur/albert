@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:albert/features/onboarding/data/datasources/onboarding_local_datasource.dart';
+import 'package:albert/features/onboarding/domain/entities/onboarding_profile.dart';
 import 'package:albert/features/profile/presentation/getx/profile_controller.dart';
 import 'package:albert/features/progress/presentation/getx/progress_controller.dart';
 import 'package:albert/features/utils/go_router/files/routes.dart';
@@ -36,6 +38,7 @@ class CoachController extends GetxController {
   final CoachUsageDataSource? usageDataSource;
 
   FaqCoachGateway? _faqGateway;
+  OnboardingProfile? _onboardingProfile;
 
   CoachController({
     required this.getWorkoutSuggestion,
@@ -60,6 +63,14 @@ class CoachController extends GetxController {
     super.onInit();
     _loadHistory();
     _initFaqGateway();
+    _loadOnboarding();
+  }
+
+  Future<void> _loadOnboarding() async {
+    try {
+      _onboardingProfile =
+          await OnboardingLocalDataSourceImpl().getCachedProfile();
+    } catch (_) {}
   }
 
   Future<void> _initFaqGateway() async {
@@ -176,6 +187,18 @@ class CoachController extends GetxController {
       parts.add(
         'Athlete: ${p.displayName.value}$ageStr, '
         '${p.heightCm.value.round()}cm, ${p.weightKg.value.toStringAsFixed(1)}kg',
+      );
+    }
+
+    if (_onboardingProfile != null) {
+      final ob = _onboardingProfile!;
+      final sportStr = ob.sport != null ? ' (${ob.sport})' : '';
+      final limStr = ob.limitations.isNotEmpty
+          ? ', Limits: ${ob.limitations.join("/")}'
+          : '';
+      parts.add(
+        'Goal: ${ob.goal}$sportStr, ${ob.experienceLevel}, '
+        '${ob.daysPerWeek}d/wk ${ob.sessionMinutes}m @ ${ob.place}$limStr',
       );
     }
 
