@@ -14,7 +14,44 @@ class OnboardingPage extends StatelessWidget {
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
-        child: Column(
+        child: Obx(() {
+          if (c.isSaving.value) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(32),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const CircularProgressIndicator(
+                      color: AppColors.primary100,
+                      strokeWidth: 3,
+                    ),
+                    const SizedBox(height: 24),
+                    Text(
+                      'Generating your custom workout...',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: isDark ? Colors.white : Colors.black,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'Coach Albert is tailoring a plan for your goals, schedule, and needs.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: AppColors.neutral60,
+                        fontSize: 14,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
+          return Column(
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
@@ -34,7 +71,7 @@ class OnboardingPage extends StatelessWidget {
                     child: Obx(() => ClipRRect(
                           borderRadius: BorderRadius.circular(6),
                           child: LinearProgressIndicator(
-                            value: (c.currentPage.value + 1) / 4,
+                            value: (c.currentPage.value + 1) / 5,
                             minHeight: 6,
                             backgroundColor: AppColors.neutral30,
                             valueColor: const AlwaysStoppedAnimation<Color>(
@@ -44,7 +81,62 @@ class OnboardingPage extends StatelessWidget {
                         )),
                   ),
                   TextButton(
-                    onPressed: () => c.complete(context, skipped: true),
+                    onPressed: () {
+                      showDialog(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          backgroundColor: Theme.of(ctx).cardColor,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          title: Text(
+                            'Skip personalization?',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: isDark ? Colors.white : Colors.black,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          content: const Text(
+                            'If you skip, Coach Albert won\'t be able to build a workout tailored specifically to your goals, schedule, and physical needs.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: AppColors.neutral60,
+                              fontSize: 14,
+                            ),
+                          ),
+                          actionsAlignment: MainAxisAlignment.center,
+                          actionsOverflowAlignment: OverflowBarAlignment.center,
+                          actionsPadding:
+                              const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                          actions: [
+                            TextButton(
+                              onPressed: () {
+                                Navigator.of(ctx).pop();
+                                c.complete(context, skipped: true);
+                              },
+                              style: TextButton.styleFrom(
+                                foregroundColor: AppColors.neutral60,
+                              ),
+                              child: const Text('Create my own workout'),
+                            ),
+                            ElevatedButton(
+                              onPressed: () => Navigator.of(ctx).pop(),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.primary100,
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              child: const Text('Continue setup'),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
                     child: const Text(
                       'Skip',
                       style: TextStyle(color: AppColors.neutral60),
@@ -59,6 +151,7 @@ class OnboardingPage extends StatelessWidget {
                 physics: const NeverScrollableScrollPhysics(),
                 onPageChanged: (i) => c.currentPage.value = i,
                 children: [
+                  _WelcomeStep(isDark: isDark),
                   _GoalStep(c: c, isDark: isDark),
                   _LevelStep(c: c, isDark: isDark),
                   _ScheduleStep(c: c, isDark: isDark),
@@ -82,7 +175,9 @@ class OnboardingPage extends StatelessWidget {
                         ),
                       ),
                       child: Text(
-                        c.currentPage.value == 3 ? 'Finish' : 'Continue',
+                        c.currentPage.value == 0
+                            ? 'Get Started'
+                            : (c.currentPage.value == 4 ? 'Finish' : 'Continue'),
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
@@ -92,7 +187,56 @@ class OnboardingPage extends StatelessWidget {
               ),
             ),
           ],
-        ),
+        );
+        }),
+      ),
+    );
+  }
+}
+
+class _WelcomeStep extends StatelessWidget {
+  const _WelcomeStep({required this.isDark});
+  final bool isDark;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppColors.primary100.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: const Icon(
+              Icons.fitness_center_rounded,
+              color: AppColors.primary100,
+              size: 40,
+            ),
+          ),
+          const SizedBox(height: 24),
+          Text(
+            'Welcome to Albert',
+            style: TextStyle(
+              color: isDark ? Colors.white : Colors.black,
+              fontSize: 28,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'Let\'s set up your training profile in under a minute so Coach Albert can tailor workouts to your goals and needs.',
+            style: TextStyle(
+              color: AppColors.neutral60,
+              fontSize: 15.5,
+              height: 1.5,
+            ),
+          ),
+        ],
       ),
     );
   }

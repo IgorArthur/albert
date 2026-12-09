@@ -42,14 +42,17 @@ class OnboardingRepositoryImpl implements OnboardingRepository {
 
   @override
   Future<bool> isCompleted() async {
-    if (await localDataSource.isCompleted()) return true;
     try {
-      final remote = await remoteDataSource.fetchProfile();
-      if (remote != null && remote.completed) {
-        await localDataSource.cacheProfile(remote);
+      final remote = await remoteDataSource.fetchUserOnboarding();
+      if (remote.onboarded) {
+        if (remote.state != null) {
+          await localDataSource.cacheProfile(remote.state!);
+        }
         return true;
       }
-    } catch (_) {}
-    return false;
+      return false;
+    } catch (_) {
+      return localDataSource.isCompleted();
+    }
   }
 }

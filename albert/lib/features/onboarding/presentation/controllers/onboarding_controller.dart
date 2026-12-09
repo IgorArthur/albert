@@ -90,7 +90,7 @@ class OnboardingController extends GetxController {
         limitationNoteController.text = saved.limitationNote;
       }
 
-      final clampedStep = step.clamp(0, 3);
+      final clampedStep = step.clamp(0, 4);
       if (clampedStep > 0) {
         currentPage.value = clampedStep;
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -140,7 +140,7 @@ class OnboardingController extends GetxController {
   }
 
   void nextPage(BuildContext context) {
-    if (currentPage.value < 3) {
+    if (currentPage.value < 4) {
       final nextStep = currentPage.value + 1;
       _persistStep(nextStep);
       pageController.nextPage(
@@ -179,6 +179,9 @@ class OnboardingController extends GetxController {
       completed: true,
     );
     await saveOnboardingProfile(profile);
+    if (!skipped) {
+      await Future.delayed(const Duration(milliseconds: 1500));
+    }
     isSaving.value = false;
     if (context.mounted) {
       context.go(Routes.homePage);

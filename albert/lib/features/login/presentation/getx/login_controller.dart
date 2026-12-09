@@ -9,6 +9,8 @@ import 'package:albert/features/workouts/presentation/controllers/workout_contro
 import 'package:albert/features/workouts/domain/usecases/get_workouts.dart';
 import 'package:albert/features/login/domain/usecases/sign_in_with_google.dart';
 import 'package:albert/features/onboarding/data/datasources/onboarding_local_datasource.dart';
+import 'package:albert/features/onboarding/data/datasources/onboarding_remote_datasource.dart';
+import 'package:albert/features/onboarding/data/repositories/onboarding_repository_impl.dart';
 import 'package:albert/core/usecases/usecase.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -104,7 +106,10 @@ class LoginController extends GetxController {
     }
 
     if (success) {
-      final done = await OnboardingLocalDataSourceImpl().isCompleted();
+      final done = await OnboardingRepositoryImpl(
+        localDataSource: OnboardingLocalDataSourceImpl(),
+        remoteDataSource: OnboardingRemoteDataSourceImpl(),
+      ).isCompleted();
       router.go(done ? Routes.homePage : Routes.onboardingPage);
     }
   }
