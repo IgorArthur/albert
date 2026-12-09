@@ -46,7 +46,7 @@ void main() {
 
       final result = await repository.getWorkoutSuggestion(goal: tGoal, recentWorkouts: tRecent);
 
-      expect(result, equals(Left(ServerFailure())));
+      expect(result, equals(const Left(ServerFailure('Server exception occurred'))));
     });
   });
 
@@ -78,7 +78,7 @@ void main() {
 
       final result = await repository.evaluateWorkout(tWorkout);
 
-      expect(result, equals(Left(ServerFailure())));
+      expect(result, equals(const Left(ServerFailure('Server exception occurred'))));
     });
   });
 
@@ -108,7 +108,7 @@ void main() {
 
       final result = await repository.askQuestion(question: tQuestion, history: tHistory);
 
-      expect(result, equals(Left(ServerFailure())));
+      expect(result, equals(const Left(ServerFailure('Server exception occurred'))));
     });
   });
 }

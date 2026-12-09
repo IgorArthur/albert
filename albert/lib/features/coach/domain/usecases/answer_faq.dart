@@ -1,0 +1,69 @@
+import 'package:dartz/dartz.dart';
+
+import '../../../../core/error/exceptions.dart';
+import '../../../../core/error/failures.dart';
+import '../../data/datasources/coach_cache_local_datasource.dart';
+import '../../data/datasources/coach_remote_datasource.dart';
+import '../entities/coach_intent.dart';
+import '../services/canonical_prompt_builder.dart';
+import '../services/intent_matcher.dart';
+
+enum ReplySource { staticAnswer, cache, gemini }
+
+class CoachReply {
+  const CoachReply({required this.text, required this.source});
+  final String text;
+  final ReplySource source;
+}
+
+class FaqCoachGateway {
+  FaqCoachGateway({
+    required this.catalog,
+    required this.matcher,
+    required this.cache,
+    required this.remote,
+    required this.currentLang,
+  });
+
+  final CoachIntentCatalog catalog;
+  final IntentMatcher matcher;
+  final CoachCacheLocalDataSource cache;
+  final CoachRemoteDataSource remote;
+  final String Function() currentLang;
+
+  Future<Either<Failure, CoachReply?>> tryAnswer(String text) async {
+    final m = matcher.match(text, fallbackLang: currentLang());
+    if (m == null) {
+      await cache.bumpStat('unmatched');
+      await cache.recordUnmatched(text);
+      return const Right(null);
+    }
+
+    final intent = catalog.byId(m.intentId);
+    if (intent == null) return const Right(null);
+
+    if (intent.type == IntentType.staticAnswer) {
+      await cache.bumpStat('static');
+      final ans = intent.answer[m.lang] ?? intent.answer['en'] ?? '';
+      return Right(CoachReply(text: ans, source: ReplySource.staticAnswer));
+    }
+
+    final key = m.cacheKey(catalog.version);
+    final hit = await cache.getFaq(key, ttl: Duration(days: intent.ttlDays));
+    if (hit != null) {
+      await cache.bumpStat('hit');
+      return Right(CoachReply(text: hit, source: ReplySource.cache));
+    }
+
+    await cache.bumpStat('miss');
+    try {
+      final answer = await remote.askCanonical(buildCanonicalPrompt(intent, m));
+      if (answer.trim().isNotEmpty) {
+        await cache.putFaq(key, answer, intentId: intent.id);
+      }
+      return Right(CoachReply(text: answer, source: ReplySource.gemini));
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    }
+  }
+}

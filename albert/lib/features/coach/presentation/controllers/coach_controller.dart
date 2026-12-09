@@ -9,7 +9,12 @@ import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../../../workouts/domain/entities/workout.dart';
+import '../../data/datasources/coach_cache_local_datasource.dart';
+import '../../data/datasources/coach_intent_catalog_datasource.dart';
+import '../../data/datasources/coach_remote_datasource.dart';
 import '../../domain/entities/coach_message.dart';
+import '../../domain/services/intent_matcher.dart';
+import '../../domain/usecases/answer_faq.dart';
 import '../../domain/usecases/ask_coach_question.dart';
 import '../../domain/usecases/evaluate_workout.dart';
 import '../../domain/usecases/get_workout_suggestion.dart';
@@ -18,15 +23,24 @@ class CoachController extends GetxController {
   final GetWorkoutSuggestion getWorkoutSuggestion;
   final EvaluateWorkout evaluateWorkoutUsecase;
   final AskCoachQuestion askCoachQuestion;
+  final CoachCacheLocalDataSource? cacheDataSource;
+  final CoachIntentCatalogDataSource? catalogDataSource;
+  final CoachRemoteDataSource? remoteDataSource;
+
+  FaqCoachGateway? _faqGateway;
 
   CoachController({
     required this.getWorkoutSuggestion,
     required this.evaluateWorkoutUsecase,
     required this.askCoachQuestion,
+    this.cacheDataSource,
+    this.catalogDataSource,
+    this.remoteDataSource,
   });
 
   static const _historyBoxName = 'coachChatBox';
   static const _historyKey = 'history';
+  static const _maxHistoryWindow = 8;
 
   final messages = <CoachMessage>[].obs;
   final isLoading = false.obs;
@@ -36,6 +50,28 @@ class CoachController extends GetxController {
   void onInit() {
     super.onInit();
     _loadHistory();
+    _initFaqGateway();
+  }
+
+  Future<void> _initFaqGateway() async {
+    if (cacheDataSource == null ||
+        catalogDataSource == null ||
+        remoteDataSource == null) {
+      return;
+    }
+    try {
+      final catalog = await catalogDataSource!.loadFromAsset();
+      await cacheDataSource!.initAndPurgeVersion(catalog.version);
+      _faqGateway = FaqCoachGateway(
+        catalog: catalog,
+        matcher: IntentMatcher(catalog),
+        cache: cacheDataSource!,
+        remote: remoteDataSource!,
+        currentLang: () => Get.locale?.languageCode == 'en' ? 'en' : 'pt',
+      );
+    } catch (e) {
+      debugPrint('CoachController initFaqGateway error: $e');
+    }
   }
 
   Future<Box> _getBox() async => Hive.isBoxOpen(_historyBoxName)
@@ -119,20 +155,18 @@ class CoachController extends GetxController {
 
     if (Get.isRegistered<ProfileController>()) {
       final p = ProfileController.to;
-      final ageStr = p.age != null ? ', age ${p.age}' : '';
+      final ageStr = p.age != null ? ', ${p.age}y' : '';
       parts.add(
         'Athlete: ${p.displayName.value}$ageStr, '
-        '${p.heightCm.value.round()}cm, ${p.weightKg.value.toStringAsFixed(1)}kg.',
+        '${p.heightCm.value.round()}cm, ${p.weightKg.value.toStringAsFixed(1)}kg',
       );
     }
 
     if (Get.isRegistered<ProgressController>()) {
       final pr = ProgressController.to;
       parts.add(
-        'Progress: Level ${pr.level.value}, '
-        '${pr.streakDays.value}-day streak, '
-        '${pr.totalSessions.value} sessions, '
-        '${pr.formattedTotalVolume} total volume.',
+        'Stats: Lv${pr.level.value}, ${pr.streakDays.value}d streak, '
+        '${pr.totalSessions.value} sessions, ${pr.formattedTotalVolume}',
       );
     }
 
@@ -141,9 +175,9 @@ class CoachController extends GetxController {
       if (routines.isNotEmpty) {
         final summary = routines
             .take(5)
-            .map((r) => '${r.name} (${r.exercises.length} exercises)')
-            .join('; ');
-        parts.add('Routines: $summary.');
+            .map((r) => '${r.name}(${r.exercises.length})')
+            .join(', ');
+        parts.add('Routines: $summary');
       }
     }
 
@@ -155,12 +189,12 @@ class CoachController extends GetxController {
     if (sessions.isNotEmpty) {
       final recent = sessions.take(3).map((s) {
         final date = s.startedAt.toIso8601String().split('T').first;
-        return '${s.routineName} on $date';
-      }).join('; ');
-      parts.add('Recent sessions: $recent.');
+        return '${s.routineName}($date)';
+      }).join(', ');
+      parts.add('Recent: $recent');
     }
 
-    return parts.join(' ');
+    return parts.join(' | ');
   }
 
   Future<void> clearHistory() async {
@@ -182,7 +216,35 @@ class CoachController extends GetxController {
     messages.add(userMsg);
     _saveHistory();
 
-    final priorHistory = messages.sublist(0, messages.length - 1);
+    if (_faqGateway != null) {
+      final faqResult = await _faqGateway!.tryAnswer(question);
+      final handled = faqResult.fold(
+        (failure) {
+          debugPrint('CoachController FAQ error: ${failure.message}');
+          errorMessage.value = failure.message;
+          return true;
+        },
+        (reply) {
+          if (reply == null) return false;
+          messages.add(CoachMessage(
+            text: reply.text,
+            sender: MessageSender.coach,
+            timestamp: DateTime.now(),
+          ));
+          _saveHistory();
+          return true;
+        },
+      );
+      if (handled) {
+        isLoading.value = false;
+        return;
+      }
+    }
+
+    final totalPrior = messages.length - 1;
+    final windowStart =
+        totalPrior > _maxHistoryWindow ? totalPrior - _maxHistoryWindow : 0;
+    final priorHistory = messages.sublist(windowStart, totalPrior);
     final contextSummary = _buildUserContext();
     final prompt = contextSummary.isNotEmpty
         ? '[Context: $contextSummary]\n\n$question'
