@@ -15,6 +15,73 @@ class OnboardingPage extends StatelessWidget {
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Obx(() {
+          if (c.guestPlanReady.value) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(32),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.check_circle_outline_rounded,
+                      color: AppColors.primary100,
+                      size: 56,
+                    ),
+                    const SizedBox(height: 20),
+                    Text(
+                      'Your starter workout is ready!',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: isDark ? Colors.white : Colors.black,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'We created a workout plan based on your preferences. Sign in with Google to unlock Coach Albert AI.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: AppColors.neutral60,
+                        fontSize: 14,
+                        height: 1.4,
+                      ),
+                    ),
+                    const SizedBox(height: 28),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: ElevatedButton(
+                        onPressed: () => c.goToLogin(context),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primary100,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        child: const Text(
+                          'Sign In',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextButton(
+                      onPressed: () => c.finishGuestOnboarding(context),
+                      child: const Text(
+                        'Continue to Home',
+                        style: TextStyle(color: AppColors.neutral60),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
           if (c.isSaving.value) {
             return Center(
               child: Padding(
@@ -71,7 +138,7 @@ class OnboardingPage extends StatelessWidget {
                     child: Obx(() => ClipRRect(
                           borderRadius: BorderRadius.circular(6),
                           child: LinearProgressIndicator(
-                            value: (c.currentPage.value + 1) / 5,
+                            value: (c.currentPage.value + 1) / c.totalSteps,
                             minHeight: 6,
                             backgroundColor: AppColors.neutral30,
                             valueColor: const AlwaysStoppedAnimation<Color>(
@@ -155,7 +222,7 @@ class OnboardingPage extends StatelessWidget {
                   _GoalStep(c: c, isDark: isDark),
                   _LevelStep(c: c, isDark: isDark),
                   _ScheduleStep(c: c, isDark: isDark),
-                  _LimitationsStep(c: c, isDark: isDark),
+                  if (c.isSignedIn) _LimitationsStep(c: c, isDark: isDark),
                 ],
               ),
             ),
@@ -177,7 +244,9 @@ class OnboardingPage extends StatelessWidget {
                       child: Text(
                         c.currentPage.value == 0
                             ? 'Get Started'
-                            : (c.currentPage.value == 4 ? 'Finish' : 'Continue'),
+                            : (c.currentPage.value == c.totalSteps - 1
+                                ? 'Finish'
+                                : 'Continue'),
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
@@ -269,7 +338,7 @@ class _GoalStep extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           Obx(() => Column(
-                children: OnboardingController.goals.map((g) {
+                children: c.availableGoals.map((g) {
                   final selected = c.selectedGoal.value == g;
                   return _OptionTile(
                     label: g,

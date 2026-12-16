@@ -1,8 +1,11 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 import '../../../utils/go_router/files/routes.dart';
+import '../../../workouts/presentation/getx/workouts_controller.dart';
 import '../../data/datasources/onboarding_local_datasource.dart';
+import '../../data/datasources/onboarding_plan_generator.dart';
 import '../../data/datasources/onboarding_remote_datasource.dart';
 import '../../domain/entities/onboarding_profile.dart';
 import '../../domain/usecases/save_onboarding_profile.dart';
@@ -47,6 +50,7 @@ class OnboardingController extends GetxController {
   final pageController = PageController();
   final currentPage = 0.obs;
   final isSaving = false.obs;
+  final guestPlanReady = false.obs;
 
   final selectedGoal = 'Gain muscle mass'.obs;
   final selectedSport = RxnString();
@@ -139,8 +143,16 @@ class OnboardingController extends GetxController {
     }
   }
 
+  bool get isSignedIn => FirebaseAuth.instance.currentUser != null;
+
+  int get totalSteps => isSignedIn ? 5 : 4;
+
+  List<String> get availableGoals => isSignedIn
+      ? goals
+      : goals.where((g) => g != 'Sport preparation').toList();
+
   void nextPage(BuildContext context) {
-    if (currentPage.value < 4) {
+    if (currentPage.value < totalSteps - 1) {
       final nextStep = currentPage.value + 1;
       _persistStep(nextStep);
       pageController.nextPage(
@@ -180,13 +192,25 @@ class OnboardingController extends GetxController {
     );
     await saveOnboardingProfile(profile);
     if (!skipped) {
-      await Future.delayed(const Duration(milliseconds: 1500));
+      await OnboardingPlanGenerator().generateAndSave(profile);
+      if (Get.isRegistered<WorkoutsController>()) {
+        WorkoutsController.to.refreshRoutines();
+      }
     }
     isSaving.value = false;
+    if (!skipped && !isSignedIn) {
+      guestPlanReady.value = true;
+      return;
+    }
     if (context.mounted) {
       context.go(Routes.homePage);
     }
   }
+
+  void finishGuestOnboarding(BuildContext context) =>
+      context.go(Routes.homePage);
+
+  void goToLogin(BuildContext context) => context.go(Routes.loginPage);
 
   @override
   void onClose() {
