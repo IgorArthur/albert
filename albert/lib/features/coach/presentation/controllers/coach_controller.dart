@@ -274,7 +274,16 @@ class CoachController extends GetxController {
     await _saveHistory();
   }
 
+  bool get _isUserSignedIn {
+    try {
+      return FirebaseAuth.instance.currentUser != null;
+    } catch (_) {
+      return true;
+    }
+  }
+
   Future<void> sendQuestion(String question) async {
+    if (!_isUserSignedIn) return;
     if (question.trim().isEmpty) return;
 
     isLoading.value = true;

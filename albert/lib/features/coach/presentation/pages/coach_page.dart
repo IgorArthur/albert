@@ -39,9 +39,14 @@ class _CoachPageState extends State<CoachPage> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+      body: StreamBuilder<User?>(
+        stream: FirebaseAuth.instance.authStateChanges(),
+        initialData: FirebaseAuth.instance.currentUser,
+        builder: (context, authSnapshot) {
+          final isSignedIn = authSnapshot.data != null;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
           // Header with simulated safe area top padding
           Padding(
             padding: EdgeInsets.fromLTRB(20.0, topPadding + 24.0, 20.0, 16.0),
@@ -216,21 +221,25 @@ class _CoachPageState extends State<CoachPage> {
                 ),
                 const SizedBox(width: 4),
                 GestureDetector(
-                  onTap: () => controller.suggestNextWorkout(
-                    goal: "Get stronger and improve endurance",
-                    recentWorkouts: [],
-                  ),
+                  onTap: isSignedIn
+                      ? () => controller.suggestNextWorkout(
+                            goal: "Get stronger and improve endurance",
+                            recentWorkouts: [],
+                          )
+                      : null,
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                     decoration: BoxDecoration(
-                      color: AppColors.primary100,
+                      color: isSignedIn
+                          ? AppColors.primary100
+                          : AppColors.neutral30,
                       borderRadius: BorderRadius.circular(20),
                     ),
-                    child: const Text(
+                    child: Text(
                       'Suggest',
                       style: TextStyle(
                         fontFamily: 'Montserrat',
-                        color: Colors.white,
+                        color: isSignedIn ? Colors.white : AppColors.neutral60,
                         fontWeight: FontWeight.bold,
                         fontSize: 12,
                       ),
@@ -243,7 +252,7 @@ class _CoachPageState extends State<CoachPage> {
           const Divider(height: 1, thickness: 0.5),
           // Message List
           Expanded(
-            child: FirebaseAuth.instance.currentUser == null
+            child: !isSignedIn
                 ? Center(
                     child: Padding(
                       padding: const EdgeInsets.all(32),
@@ -377,39 +386,54 @@ class _CoachPageState extends State<CoachPage> {
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: TextField(
                       controller: _textController,
+                      enabled: isSignedIn,
                       style: TextStyle(color: isDark ? Colors.white : Colors.black, fontSize: 15),
-                      decoration: const InputDecoration(
-                        hintText: 'Type your message...',
-                        hintStyle: TextStyle(color: AppColors.neutral60),
+                      decoration: InputDecoration(
+                        hintText: isSignedIn
+                            ? 'Type your message...'
+                            : 'Sign in to message Coach Albert...',
+                        hintStyle: const TextStyle(color: AppColors.neutral60),
                         border: InputBorder.none,
                       ),
-                      onSubmitted: (val) {
-                        controller.sendQuestion(val);
-                        _textController.clear();
-                      },
+                      onSubmitted: isSignedIn
+                          ? (val) {
+                              controller.sendQuestion(val);
+                              _textController.clear();
+                            }
+                          : null,
                     ),
                   ),
                 ),
                 const SizedBox(width: 12),
                 GestureDetector(
-                  onTap: () {
-                    controller.sendQuestion(_textController.text);
-                    _textController.clear();
-                  },
+                  onTap: isSignedIn
+                      ? () {
+                          controller.sendQuestion(_textController.text);
+                          _textController.clear();
+                        }
+                      : null,
                   child: Container(
                     width: 46,
                     height: 46,
-                    decoration: const BoxDecoration(
-                      color: AppColors.primary100,
+                    decoration: BoxDecoration(
+                      color: isSignedIn
+                          ? AppColors.primary100
+                          : AppColors.neutral30,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.send_rounded, color: Colors.white, size: 20),
+                    child: Icon(
+                      Icons.send_rounded,
+                      color: isSignedIn ? Colors.white : AppColors.neutral60,
+                      size: 20,
+                    ),
                   ),
                 ),
               ],
             ),
           ),
         ],
+      );
+        },
       ),
     );
   }
