@@ -133,7 +133,7 @@ class LoginPage extends StatelessWidget {
 
             // "Continue without login" Button
             OutlinedButton(
-              onPressed: () => controller.continueWithoutLogin(),
+              onPressed: () => _showGuestWarningModal(context, controller, isDark),
               style: OutlinedButton.styleFrom(
                 foregroundColor: isDark ? Colors.white : Colors.black,
                 side: BorderSide(color: Theme.of(context).dividerColor, width: 1.5),
@@ -155,6 +155,101 @@ class LoginPage extends StatelessWidget {
             const SizedBox(height: 16),
           ],
         ),
+      ),
+    );
+  }
+
+  void _showGuestWarningModal(
+    BuildContext context,
+    LoginController controller,
+    bool isDark,
+  ) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Theme.of(ctx).cardColor,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        title: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.primary100.withValues(alpha: 0.14),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.auto_awesome_rounded,
+                color: AppColors.primary100,
+                size: 28,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              'login_guest_modal_title'.tr,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: isDark ? Colors.white : Colors.black,
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          'login_guest_modal_body'.tr,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            color: AppColors.neutral60,
+            fontSize: 14,
+            height: 1.45,
+          ),
+        ),
+        actionsPadding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+        actions: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ElevatedButton(
+                onPressed: () {
+                  Navigator.of(ctx).pop();
+                  controller.continueWithGoogle(context);
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary100,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                child: Text(
+                  'login_continue_google'.tr,
+                  style: const TextStyle(
+                    fontFamily: 'Montserrat',
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              TextButton(
+                onPressed: () {
+                  Navigator.of(ctx).pop();
+                  controller.continueWithoutLogin();
+                },
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.neutral60,
+                ),
+                child: Text('login_guest_proceed'.tr),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

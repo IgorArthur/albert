@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "maxTokens": 14,
   "stopwords": [
     "a", "an", "the", "of", "for", "to", "is", "are", "do", "does", "can", "could", "would", "should",

@@ -1,5 +1,4 @@
 import 'package:albert/features/utils/utils.dart';
-import 'package:albert/features/utils/hive/files/boxes.dart';
 import 'package:albert/features/profile/presentation/getx/profile_controller.dart';
 import 'package:albert/features/profile/domain/models/user_profile.dart';
 import 'package:albert/features/profile/domain/repositories/profile_repository.dart';
@@ -8,6 +7,9 @@ import 'package:albert/features/workouts/presentation/getx/workouts_controller.d
 import 'package:albert/features/workouts/presentation/controllers/workout_controller.dart';
 import 'package:albert/features/workouts/domain/usecases/get_workouts.dart';
 import 'package:albert/features/login/domain/usecases/sign_in_with_google.dart';
+import 'package:albert/features/onboarding/data/datasources/onboarding_local_datasource.dart';
+import 'package:albert/features/onboarding/data/datasources/onboarding_remote_datasource.dart';
+import 'package:albert/features/onboarding/data/repositories/onboarding_repository_impl.dart';
 import 'package:albert/core/usecases/usecase.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -103,12 +105,17 @@ class LoginController extends GetxController {
     }
 
     if (success) {
-      router.go(Routes.homePage);
+      final done = await OnboardingRepositoryImpl(
+        localDataSource: OnboardingLocalDataSourceImpl(),
+        remoteDataSource: OnboardingRemoteDataSourceImpl(),
+      ).isCompleted();
+      router.go(done ? Routes.homePage : Routes.onboardingPage);
     }
   }
 
-  void continueWithoutLogin() {
+  Future<void> continueWithoutLogin() async {
     debugPrint('Continue without login pressed');
-    router.go(Routes.homePage);
+    final done = await OnboardingLocalDataSourceImpl().isCompleted();
+    router.go(done ? Routes.homePage : Routes.onboardingPage);
   }
 }

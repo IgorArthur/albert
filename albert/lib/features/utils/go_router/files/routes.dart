@@ -12,6 +12,8 @@ import 'package:albert/features/utils/hive/files/boxes.dart';
 import 'package:albert/features/coach/presentation/pages/coach_page.dart';
 import 'package:albert/features/coach/presentation/bindings/coach_binding.dart';
 import 'package:albert/features/workouts/presentation/pages/workout_page.dart';
+import 'package:albert/features/onboarding/presentation/bindings/onboarding_binding.dart';
+import 'package:albert/features/onboarding/presentation/pages/onboarding_page.dart';
 import 'package:albert/features/workouts/presentation/bindings/workout_binding.dart';
 
 final rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
@@ -98,6 +100,14 @@ final router = GoRouter(
         child: LoginPage(),
       ),
     ),
+    // Onboarding route — outside the shell
+    GoRoute(
+      path: Routes.onboardingPage,
+      builder: (context, state) {
+        OnboardingBinding().dependencies();
+        return const OnboardingPage();
+      },
+    ),
     // Clean Architecture Workout History list route
     GoRoute(
       path: Routes.workoutHistoryPage,
@@ -118,5 +128,6 @@ class Routes {
   static const String sessionPage = '/session';
   static const String loginPage = '/login';
   static const String coachPage = '/coach';
+  static const String onboardingPage = '/onboarding';
   static const String workoutHistoryPage = '/workout-history';
 }
