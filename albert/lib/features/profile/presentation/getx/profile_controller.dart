@@ -1,8 +1,12 @@
+import 'package:albert/features/coach/presentation/controllers/coach_controller.dart';
+import 'package:albert/features/onboarding/data/datasources/onboarding_local_datasource.dart';
+import 'package:albert/features/onboarding/presentation/controllers/onboarding_controller.dart';
 import 'package:albert/features/utils/colors/app_colors.dart';
 import 'package:albert/features/utils/fonts/app_fonts.dart';
 import 'package:albert/features/utils/hive/files/boxes.dart';
 import 'package:albert/features/utils/utils.dart';
 import 'package:albert/features/progress/presentation/getx/progress_controller.dart';
+import 'package:albert/features/workouts/presentation/getx/session_controller.dart';
 import 'package:albert/features/workouts/presentation/getx/workouts_controller.dart';
 import 'package:albert/features/workouts/presentation/controllers/workout_controller.dart';
 import 'package:albert/features/profile/domain/models/user_profile.dart';
@@ -11,6 +15,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 
 class ProfileController extends GetxController {
   static ProfileController get to => Get.find();
@@ -443,6 +448,19 @@ class ProfileController extends GetxController {
       await Get.find<ProfileRepository>().clearProfile();
       await FirebaseAuth.instance.signOut();
       await GoogleSignIn.instance.signOut();
+
+      // Clear user-scoped local caches so guest mode starts clean
+      await boxRoutines.clear();
+      await boxWorkoutSessions.clear();
+      await boxActiveSession.clear();
+      await OnboardingLocalDataSourceImpl().clear();
+      if (Hive.isBoxOpen('workoutCacheBox')) {
+        await Hive.box('workoutCacheBox').clear();
+      }
+      if (Hive.isBoxOpen('coachChatBox')) {
+        await Hive.box('coachChatBox').clear();
+      }
+
       displayName.value = 'Athlete';
       email.value = '';
       photoUrl.value = '';
@@ -450,11 +468,25 @@ class ProfileController extends GetxController {
       dateOfBirth.value = null;
       birthdayController.text = '';
 
+      if (Get.isRegistered<OnboardingController>()) {
+        Get.delete<OnboardingController>(force: true);
+      }
+      if (Get.isRegistered<SessionController>()) {
+        SessionController.to.activeSession.value = null;
+        SessionController.to.pendingSession.value = null;
+      }
       if (Get.isRegistered<WorkoutsController>()) {
-        WorkoutsController.to.refreshRoutines();
+        WorkoutsController.to.reloadLocalOnly();
       }
       if (Get.isRegistered<WorkoutController>()) {
         Get.find<WorkoutController>().loadWorkouts();
+      }
+      if (Get.isRegistered<ProgressController>()) {
+        await ProgressController.to.reloadFromLocalOnly();
+      }
+      if (Get.isRegistered<CoachController>()) {
+        CoachController controller = Get.find<CoachController>();
+        controller.messages.clear();
       }
     } catch (e) {
       debugPrint('Error during sign out: $e');

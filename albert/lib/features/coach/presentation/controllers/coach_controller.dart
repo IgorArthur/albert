@@ -78,6 +78,12 @@ class CoachController extends GetxController {
     } catch (_) {}
   }
 
+  Future<void> reloadForAuthChange() async {
+    messages.clear();
+    await _loadHistory();
+    await _loadOnboarding();
+  }
+
   Future<void> _initKnowledgeAndFaq() async {
     if (kbDataSource != null) {
       try {

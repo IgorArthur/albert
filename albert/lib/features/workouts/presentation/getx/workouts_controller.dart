@@ -15,16 +15,23 @@ class WorkoutsController extends GetxController {
 
   String? get _userId => FirebaseAuth.instance.currentUser?.uid;
 
-  CollectionReference<Map<String, dynamic>> get _routinesCollection {
+  CollectionReference<Map<String, dynamic>>? get _routinesCollection {
     final uid = _userId;
-    if (uid == null || uid.isEmpty) {
-      return FirebaseFirestore.instance.collection('routines');
-    }
-    return FirebaseFirestore.instance.collection('users').doc(uid).collection('routines');
+    if (uid == null || uid.isEmpty) return null;
+    return FirebaseFirestore.instance
+        .collection('users')
+        .doc(uid)
+        .collection('routines');
   }
 
   void refreshRoutines() {
     _loadRoutines();
+  }
+
+  void reloadLocalOnly() {
+    final allRoutines = boxRoutines.values.toList().cast<Routine>();
+    allRoutines.sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    routines.assignAll(allRoutines);
   }
 
   // New/edit routine builder draft state
@@ -301,9 +308,11 @@ class WorkoutsController extends GetxController {
     boxRoutines.put(id, updated);
     routines[index] = updated;
 
+    final col = _routinesCollection;
+    if (col == null) return;
+
     try {
-      final col = _routinesCollection;
-      await col.doc(id).set(_routineToJson(updated));
+      await col.doc(id).set(routineToMap(updated));
       debugPrint('Routine updated in Firestore at path: ${col.path}/$id (User UID: $_userId)');
     } catch (e) {
       debugPrint('Error syncing updated routine: $e');
@@ -357,9 +366,11 @@ class WorkoutsController extends GetxController {
     boxRoutines.put(routine.id, routine);
     routines.add(routine);
 
+    final col = _routinesCollection;
+    if (col == null) return;
+
     try {
-      final col = _routinesCollection;
-      await col.doc(routine.id).set(_routineToJson(routine));
+      await col.doc(routine.id).set(routineToMap(routine));
       debugPrint('Routine synced to Firestore at path: ${col.path}/${routine.id} (User UID: $_userId)');
     } catch (e) {
       debugPrint('Error syncing added routine: $e');
@@ -371,8 +382,10 @@ class WorkoutsController extends GetxController {
     boxRoutines.delete(id);
     routines.removeWhere((r) => r.id == id);
 
+    final col = _routinesCollection;
+    if (col == null) return;
+
     try {
-      final col = _routinesCollection;
       await col.doc(id).delete();
       debugPrint('Routine deleted from Firestore: $id');
     } catch (e) {
@@ -387,20 +400,20 @@ class WorkoutsController extends GetxController {
   // ─── Load ─────────────────────────────────────────────────────────────────
 
   void _loadRoutines() async {
-    routines.assignAll(boxRoutines.values.toList().cast<Routine>());
+    reloadLocalOnly();
+
+    final col = _routinesCollection;
+    if (col == null) return;
 
     try {
-      final col = _routinesCollection;
       final snapshot = await col.get();
       if (snapshot.docs.isNotEmpty) {
         for (final doc in snapshot.docs) {
-          final r = _routineFromJson(doc.data());
+          final r = routineFromMap(doc.data());
           await boxRoutines.put(r.id, r);
         }
-        final allRoutines = boxRoutines.values.toList().cast<Routine>();
-        allRoutines.sort((a, b) => a.createdAt.compareTo(b.createdAt));
-        routines.assignAll(allRoutines);
-        debugPrint('Successfully loaded ${allRoutines.length} routines from storage');
+        reloadLocalOnly();
+        debugPrint('Successfully loaded ${routines.length} routines from storage');
       }
     } catch (e) {
       debugPrint('Error loading routines from Firestore: $e');
@@ -426,7 +439,7 @@ Exercise _exerciseFromJson(Map<String, dynamic> json) => Exercise(
       bisetWith: (json['bisetWith'] as num?)?.toInt(),
     );
 
-Map<String, dynamic> _routineToJson(Routine r) => {
+Map<String, dynamic> routineToMap(Routine r) => {
       'id': r.id,
       'name': r.name,
       'icon': r.icon,
@@ -434,7 +447,7 @@ Map<String, dynamic> _routineToJson(Routine r) => {
       'exercises': r.exercises.map(_exerciseToJson).toList(),
     };
 
-Routine _routineFromJson(Map<String, dynamic> json) => Routine(
+Routine routineFromMap(Map<String, dynamic> json) => Routine(
       id: json['id'] as String? ?? '',
       name: json['name'] as String? ?? '',
       icon: json['icon'] as String? ?? '',
@@ -442,6 +455,6 @@ Routine _routineFromJson(Map<String, dynamic> json) => Routine(
           ? DateTime.tryParse(json['createdAt'] as String) ?? DateTime.now()
           : DateTime.now(),
       exercises: (json['exercises'] as List? ?? [])
-          .map((e) => _exerciseFromJson(e as Map<String, dynamic>))
+          .map((e) => _exerciseFromJson(Map<String, dynamic>.from(e as Map)))
           .toList(),
     );

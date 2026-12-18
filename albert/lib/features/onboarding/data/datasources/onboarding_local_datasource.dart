@@ -7,6 +7,7 @@ abstract class OnboardingLocalDataSource {
   Future<bool> isCompleted();
   Future<int> getSavedStep();
   Future<void> saveStepState(int step, OnboardingProfile partial);
+  Future<void> clear();
 }
 
 class OnboardingLocalDataSourceImpl implements OnboardingLocalDataSource {
@@ -48,5 +49,11 @@ class OnboardingLocalDataSourceImpl implements OnboardingLocalDataSource {
     final box = await _openBox();
     await box.put(_stepKey, step);
     await box.put(_key, partial.toJson());
+  }
+
+  @override
+  Future<void> clear() async {
+    final box = await _openBox();
+    await box.clear();
   }
 }

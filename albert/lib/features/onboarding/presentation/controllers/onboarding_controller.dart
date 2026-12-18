@@ -68,6 +68,7 @@ class OnboardingController extends GetxController {
   }
 
   Future<void> _restoreState() async {
+    guestPlanReady.value = false;
     try {
       final local = OnboardingLocalDataSourceImpl();
       var step = await local.getSavedStep();
@@ -202,15 +203,21 @@ class OnboardingController extends GetxController {
       guestPlanReady.value = true;
       return;
     }
+    guestPlanReady.value = false;
     if (context.mounted) {
       context.go(Routes.homePage);
     }
   }
 
-  void finishGuestOnboarding(BuildContext context) =>
-      context.go(Routes.homePage);
+  void finishGuestOnboarding(BuildContext context) {
+    guestPlanReady.value = false;
+    context.go(Routes.homePage);
+  }
 
-  void goToLogin(BuildContext context) => context.go(Routes.loginPage);
+  void goToLogin(BuildContext context) {
+    guestPlanReady.value = false;
+    context.go(Routes.loginPage);
+  }
 
   @override
   void onClose() {

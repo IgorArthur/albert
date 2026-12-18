@@ -30,6 +30,8 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
   Future<void> uploadProfile(UserProfile profile) async {
     if (profile.uid.isEmpty) return;
     final model = UserProfileModel.fromEntity(profile);
-    await _collection.doc(profile.uid).set(model.toJson());
+    await _collection
+        .doc(profile.uid)
+        .set(model.toJson(), SetOptions(merge: true));
   }
 }

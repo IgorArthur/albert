@@ -15,7 +15,7 @@ class OnboardingPage extends StatelessWidget {
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Obx(() {
-          if (c.guestPlanReady.value) {
+          if (c.guestPlanReady.value && !c.isSignedIn) {
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(32),

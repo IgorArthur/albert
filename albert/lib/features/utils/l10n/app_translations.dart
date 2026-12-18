@@ -23,6 +23,16 @@ const Map<String, String> _en = {
   'login_guest_proceed': 'Continue without account',
   'login_loading': 'Logging in...',
   'logout_loading': 'Logging out...',
+  'login_sync_title': 'Cloud data found',
+  'login_sync_body':
+      'We found existing data in your Google account alongside workouts created on this device. How would you like to proceed?',
+  'login_sync_use_cloud': 'Override local info (Use cloud)',
+  'login_sync_use_cloud_sub':
+      'Load @cloudCount cloud workout(s) and replace this device\'s data.',
+  'login_sync_use_local': 'Override cloud info (Keep local)',
+  'login_sync_use_local_sub':
+      'Save @localCount device workout(s) to your Google account.',
+  'login_sync_applying': 'Syncing your workouts...',
 
   // ── Home ──────────────────────────────────────────────────────────────────
   'home_welcome_back': 'WELCOME BACK',
@@ -199,6 +209,16 @@ const Map<String, String> _pt = {
   'login_guest_proceed': 'Continuar sem conta',
   'login_loading': 'Entrando...',
   'logout_loading': 'Saindo...',
+  'login_sync_title': 'Dados encontrados na nuvem',
+  'login_sync_body':
+      'Encontramos dados salvos na sua conta Google e também treinos criados neste dispositivo. Como deseja prosseguir?',
+  'login_sync_use_cloud': 'Substituir dados locais (Usar nuvem)',
+  'login_sync_use_cloud_sub':
+      'Carregar @cloudCount treino(s) da nuvem e substituir os dados deste dispositivo.',
+  'login_sync_use_local': 'Substituir dados da nuvem (Manter locais)',
+  'login_sync_use_local_sub':
+      'Salvar @localCount treino(s) deste dispositivo na sua conta Google.',
+  'login_sync_applying': 'Sincronizando seus treinos...',
 
   // ── Home ──────────────────────────────────────────────────────────────────
   'home_welcome_back': 'BEM-VINDO DE VOLTA',
