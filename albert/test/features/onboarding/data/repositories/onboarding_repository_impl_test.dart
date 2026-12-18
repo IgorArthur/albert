@@ -54,12 +54,21 @@ void main() {
     verify(() => mockRemote.saveProfile(tProfile)).called(1);
   });
 
-  test('isCompleted checks remote when local is false', () async {
-    when(() => mockLocal.isCompleted()).thenAnswer((_) async => false);
-    when(() => mockRemote.fetchProfile()).thenAnswer((_) async => tProfile);
+  test('isCompleted checks remote fetchUserOnboarding and caches state', () async {
+    when(() => mockRemote.fetchUserOnboarding()).thenAnswer(
+      (_) async => (onboarded: true, step: 4, state: tProfile),
+    );
     when(() => mockLocal.cacheProfile(any())).thenAnswer((_) async {});
 
     expect(await repo.isCompleted(), isTrue);
     verify(() => mockLocal.cacheProfile(tProfile)).called(1);
+  });
+
+  test('isCompleted falls back to local when remote throws', () async {
+    when(() => mockRemote.fetchUserOnboarding()).thenThrow(Exception('offline'));
+    when(() => mockLocal.isCompleted()).thenAnswer((_) async => true);
+
+    expect(await repo.isCompleted(), isTrue);
+    verify(() => mockLocal.isCompleted()).called(1);
   });
 }

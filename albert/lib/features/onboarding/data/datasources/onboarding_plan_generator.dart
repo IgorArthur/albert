@@ -12,6 +12,7 @@ import '../../domain/entities/onboarding_profile.dart';
 
 class OnboardingPlanGenerator {
   static const _cacheBoxName = 'onboardingPlanCache';
+  static const _generatorVersion = 'v2';
 
   Future<Box> _openCacheBox() async => Hive.isBoxOpen(_cacheBoxName)
       ? Hive.box(_cacheBoxName)
@@ -20,7 +21,7 @@ class OnboardingPlanGenerator {
   String _norm(String s) => s.trim().toLowerCase().replaceAll(' ', '_');
 
   String _cacheKey(OnboardingProfile p) =>
-      '${_norm(p.goal)}|${_norm(p.sport ?? 'none')}|${_norm(p.experienceLevel)}|${p.daysPerWeek}|${_norm(p.place)}';
+      '$_generatorVersion|${_norm(p.goal)}|${_norm(p.sport ?? 'none')}|${_norm(p.experienceLevel)}|${p.daysPerWeek}|${_norm(p.place)}';
 
   Future<void> generateAndSave(OnboardingProfile profile) async {
     final isSignedIn = FirebaseAuth.instance.currentUser != null;
@@ -29,7 +30,7 @@ class OnboardingPlanGenerator {
     final isSport = profile.goal == 'Sport preparation';
 
     if (!isSignedIn || (!hasLimitations && !isSport)) {
-      final defaults = _buildDefaultRoutines(profile);
+      final defaults = buildDefaultRoutines(profile);
       for (final r in defaults) {
         await boxRoutines.put(r.id, r);
       }
@@ -51,19 +52,37 @@ class OnboardingPlanGenerator {
         final model = FirebaseAI.googleAI().generativeModel(
           model: 'gemini-3.5-flash-lite',
           generationConfig: GenerationConfig(
-            maxOutputTokens: 700,
+            maxOutputTokens: 800,
             temperature: 0.3,
           ),
         );
         final sportPart =
             profile.sport != null ? ' Sport: ${profile.sport}.' : '';
         final limPart = hasLimitations
-            ? ' Limitations/injuries: ${profile.limitations.join(", ")} ${profile.limitationNote}.'
+            ? ' Limitations/injuries: ${profile.limitations.join(", ")} ${profile.limitationNote}. '
+              'Apply safe swaps: Knee -> box/bench squat (pain-free ROM) & controlled-ROM leg press '
+              '(avoid deep free squat/painful leg extension); Lower back -> chest-supported row, '
+              'supported 45/90-deg leg press & core stability (avoid conventional deadlift & '
+              'unsupported bent-over row); Shoulder -> neutral-grip presses & neutral-grip/machine '
+              'lateral raises.'
             : '';
+        final splitRule = profile.daysPerWeek <= 3
+            ? 'Use Full Body routines (push/pull/squat/hinge) or basic ABC.'
+            : (profile.daysPerWeek == 4
+                ? 'Prefer ABCD or rotating ABC (or Upper/Lower for hypertrophy).'
+                : 'Use rotating ABC (Push/Pull/Legs) or ABCD.');
+        final beginnerRule = profile.experienceLevel == 'Beginner'
+            ? 'Beginner: prioritize motor control and light loads (weight: 0), moderate volume, no failure.'
+            : '';
+
         final prompt =
             'Create a ${profile.daysPerWeek}-day/week workout plan (${profile.sessionMinutes} min/session) '
             'for a ${profile.experienceLevel} athlete. Goal: ${profile.goal}.$sportPart '
             'Equipment: ${profile.place}.$limPart '
+            'Rules: $splitRule 4-6 exercises per routine; order 60-75% compound (multi-joint) '
+            'exercises FIRST and 25-40% isolation/core exercises LAST. '
+            'Sets x reps: Hypertrophy 3-4x8-12, Strength 3-5x4-6, Lose weight/General 3x12-15. '
+            '$beginnerRule '
             'Return ONLY a JSON array of routines (max ${profile.daysPerWeek.clamp(1, 4)} routines), '
             'each with: {"name":"Routine Name","exercises":[{"name":"Exercise","sets":3,"reps":10,"weight":0}]}.';
 
@@ -79,7 +98,7 @@ class OnboardingPlanGenerator {
         }
       } catch (e) {
         debugPrint('OnboardingPlanGenerator error: $e');
-        for (final r in _buildDefaultRoutines(profile)) {
+        for (final r in buildDefaultRoutines(profile)) {
           await boxRoutines.put(r.id, r);
         }
         return;
@@ -118,56 +137,275 @@ class OnboardingPlanGenerator {
     }
   }
 
-  List<Routine> _buildDefaultRoutines(OnboardingProfile p) {
+  /// Zero-token deterministic builder calibrated to coach guidelines:
+  /// - 4-6 exercises per session (5 default; 4 for 30-min sessions)
+  /// - 60-75% compound (multi-joint) FIRST, 25-40% isolation/core LAST
+  /// - Sets x Reps:
+  ///   * Strength: 4x5 (Beginner: 3x5)
+  ///   * Gain muscle mass: 3x10 (Intermediate/Advanced: 4x10 compounds, 3x12 isolations)
+  ///   * Lose weight / General fitness: 3x12-15
+  /// - Splits:
+  ///   * 2-3 days/wk: Full Body A / B (/ C) covering squat, push, pull, hinge, core/iso
+  ///   * 4 days/wk: ABCD focused split (Chest & Triceps, Back & Biceps, Legs, Shoulders & Core)
+  ///   * 5-6 days/wk: ABC rotating (Push, Pull, Legs)
+  /// - Safe swaps applied automatically if offline fallback runs with Knee/Lower back/Shoulder limits.
+  List<Routine> buildDefaultRoutines(OnboardingProfile p) {
     final now = DateTime.now();
-    final sets = p.goal == 'Strength' ? 4 : 3;
-    final reps = p.goal == 'Strength'
-        ? 5
-        : (p.goal == 'Gain muscle mass' ? 10 : 12);
-
-    Exercise ex(String name) => Exercise(name: name, sets: sets, reps: reps, kg: 0);
-
+    final isBeginner = p.experienceLevel == 'Beginner';
     final isHome = p.place.startsWith('Home');
     final isBodyweight = p.place == 'Bodyweight';
+    final maxExercises = p.sessionMinutes <= 30 ? 4 : 5;
 
-    List<Exercise> push() => isBodyweight
-        ? [ex('Push-Ups'), ex('Pike Push-Ups'), ex('Diamond Push-Ups'), ex('Plank')]
-        : isHome
-            ? [ex('Dumbbell Floor Press'), ex('Dumbbell Shoulder Press'), ex('Dumbbell Flyes'), ex('Tricep Overhead Extension')]
-            : [ex('Bench Press'), ex('Overhead Press'), ex('Incline Dumbbell Press'), ex('Tricep Pushdown')];
+    final lims = p.limitations.map((e) => e.toLowerCase()).toSet();
+    final hasKnee = lims.contains('knee');
+    final hasBack = lims.contains('lower back');
+    final hasShoulder = lims.contains('shoulder');
 
-    List<Exercise> pull() => isBodyweight
-        ? [ex('Pull-Ups'), ex('Inverted Rows'), ex('Superman Hold'), ex('Hollow Body Hold')]
-        : isHome
-            ? [ex('Dumbbell Bent-Over Row'), ex('Single-Arm Dumbbell Row'), ex('Dumbbell Bicep Curl'), ex('Face Pulls (Band)')]
-            : [ex('Lat Pulldown'), ex('Barbell Row'), ex('Face Pulls'), ex('Bicep Curls')];
+    final int compoundSets;
+    final int compoundReps;
+    final int isoSets;
+    final int isoReps;
 
-    List<Exercise> legs() => isBodyweight
-        ? [ex('Bodyweight Squats'), ex('Lunges'), ex('Glute Bridges'), ex('Calf Raises')]
+    if (p.goal == 'Strength') {
+      compoundSets = isBeginner ? 3 : 4;
+      compoundReps = 5;
+      isoSets = 3;
+      isoReps = 8;
+    } else if (p.goal == 'Gain muscle mass') {
+      compoundSets = isBeginner ? 3 : 4;
+      compoundReps = 10;
+      isoSets = 3;
+      isoReps = 12;
+    } else {
+      // Lose weight / General fitness / Sport fallback
+      compoundSets = 3;
+      compoundReps = 12;
+      isoSets = 3;
+      isoReps = 15;
+    }
+
+    Exercise comp(String name) =>
+        Exercise(name: name, sets: compoundSets, reps: compoundReps, kg: 0);
+    Exercise iso(String name) =>
+        Exercise(name: name, sets: isoSets, reps: isoReps, kg: 0);
+
+    // Safe-swap-aware movement library
+    final squatPrimary = isBodyweight
+        ? (hasKnee ? 'Box Bodyweight Squat' : 'Bodyweight Squats')
         : isHome
-            ? [ex('Goblet Squat'), ex('Dumbbell Romanian Deadlift'), ex('Bulgarian Split Squat'), ex('Calf Raises')]
-            : [ex('Squat'), ex('Romanian Deadlift'), ex('Leg Press'), ex('Calf Raises')];
+            ? (hasKnee ? 'Goblet Box Squat' : 'Goblet Squat')
+            : (hasKnee
+                ? 'Box Squat (Pain-Free ROM)'
+                : (hasBack ? 'Leg Press 45° (Supported Back)' : 'Barbell Squat'));
+
+    final legSecondary = isBodyweight
+        ? (hasKnee ? 'Glute Bridges' : 'Reverse Lunges')
+        : isHome
+            ? (hasKnee ? 'Dumbbell Hip Thrust' : 'Bulgarian Split Squat')
+            : (hasKnee
+                ? 'Leg Press (Controlled ROM)'
+                : 'Leg Press 45°');
+
+    final hingePrimary = isBodyweight
+        ? 'Single-Leg Glute Bridge'
+        : isHome
+            ? (hasBack ? 'Dumbbell Glute Bridge' : 'Dumbbell Romanian Deadlift')
+            : (hasBack ? 'Horizontal Leg Press 90°' : 'Romanian Deadlift');
+
+    final chestPrimary = isBodyweight
+        ? 'Push-Ups'
+        : isHome
+            ? (hasShoulder
+                ? 'Neutral-Grip Dumbbell Floor Press'
+                : 'Dumbbell Floor Press')
+            : (hasShoulder
+                ? 'Neutral-Grip Dumbbell Bench Press'
+                : 'Bench Press');
+
+    final chestSecondary = isBodyweight
+        ? 'Incline Push-Ups'
+        : isHome
+            ? 'Incline Dumbbell Press'
+            : (hasShoulder
+                ? 'Neutral-Grip Incline Dumbbell Press'
+                : 'Incline Dumbbell Press');
+
+    final shoulderCompound = isBodyweight
+        ? (hasShoulder ? 'Incline Pike Push-Ups' : 'Pike Push-Ups')
+        : isHome
+            ? (hasShoulder
+                ? 'Neutral-Grip Dumbbell Shoulder Press'
+                : 'Dumbbell Shoulder Press')
+            : (hasShoulder
+                ? 'Neutral-Grip Dumbbell Shoulder Press'
+                : 'Overhead Press');
+
+    final rowPrimary = isBodyweight
+        ? 'Inverted Rows'
+        : isHome
+            ? (hasBack
+                ? 'Chest-Supported Dumbbell Row'
+                : 'Single-Arm Dumbbell Row')
+            : (hasBack ? 'Chest-Supported Machine Row' : 'Barbell Row');
+
+    final verticalPull = isBodyweight
+        ? 'Pull-Ups (or Assisted)'
+        : isHome
+            ? 'Band Lat Pulldown'
+            : 'Lat Pulldown';
+
+    final lateralIso = isBodyweight
+        ? 'Plank Shoulder Taps'
+        : isHome
+            ? 'Neutral-Grip Lateral Raise'
+            : (hasShoulder ? 'Neutral-Grip Lateral Raise' : 'Lateral Raises');
+
+    final rearDeltIso = isBodyweight
+        ? 'Prone Y-T-W Raises'
+        : isHome
+            ? 'Band Face Pulls'
+            : 'Face Pulls';
+
+    final tricepIso = isBodyweight
+        ? 'Bench Dips (Controlled ROM)'
+        : isHome
+            ? 'Dumbbell Tricep Extension'
+            : 'Cable Tricep Pushdown';
+
+    final bicepIso = isBodyweight
+        ? 'Chin-Up Hold / Isometric Curl'
+        : isHome
+            ? 'Dumbbell Bicep Curls'
+            : 'Dumbbell Bicep Curls';
+
+    final legIso = isBodyweight
+        ? 'Calf Raises'
+        : isHome
+            ? 'Standing Dumbbell Calf Raises'
+            : (hasKnee ? 'Seated Hamstring Curl' : 'Seated Leg Curl');
+
+    final coreIso = 'Plank';
+
+    List<Exercise> trimCount(List<Exercise> list) =>
+        list.take(maxExercises).toList();
 
     List<({String name, List<Exercise> exercises})> plan;
     if (p.daysPerWeek <= 3) {
+      // 2-3 days/wk: Full Body (compounds first: squat, push, pull, hinge; isolation/core last)
       plan = [
-        (name: 'Full Body A', exercises: [push()[0], pull()[0], legs()[0], push()[1]]),
-        (name: 'Full Body B', exercises: [legs()[1], push()[2], pull()[1], legs()[2]]),
+        (
+          name: 'Full Body A',
+          exercises: trimCount([
+            comp(squatPrimary),
+            comp(chestPrimary),
+            comp(rowPrimary),
+            iso(lateralIso),
+            iso(coreIso),
+          ]),
+        ),
+        (
+          name: 'Full Body B',
+          exercises: trimCount([
+            comp(hingePrimary),
+            comp(shoulderCompound),
+            comp(verticalPull),
+            comp(legSecondary),
+            iso(coreIso),
+          ]),
+        ),
         if (p.daysPerWeek == 3)
-          (name: 'Full Body C', exercises: [push()[0], legs()[0], pull()[2], legs()[3]]),
+          (
+            name: 'Full Body C',
+            exercises: trimCount([
+              comp(legSecondary),
+              comp(chestSecondary),
+              comp(rowPrimary),
+              iso(bicepIso),
+              iso(tricepIso),
+            ]),
+          ),
       ];
     } else if (p.daysPerWeek == 4) {
+      // 4 days/wk: ABCD focused muscle-vector split (compounds first, isolations last)
       plan = [
-        (name: 'Upper Body A', exercises: [push()[0], pull()[0], push()[1], pull()[2]]),
-        (name: 'Lower Body A', exercises: [legs()[0], legs()[1], legs()[2], legs()[3]]),
-        (name: 'Upper Body B', exercises: [push()[2], pull()[1], push()[3], pull()[3]]),
-        (name: 'Lower Body B', exercises: [legs()[1], legs()[0], legs()[2], legs()[3]]),
+        (
+          name: 'A — Chest & Triceps',
+          exercises: trimCount([
+            comp(chestPrimary),
+            comp(chestSecondary),
+            comp(isBodyweight ? 'Wide Push-Ups' : 'Machine / Dumbbell Chest Press'),
+            iso(tricepIso),
+            iso(coreIso),
+          ]),
+        ),
+        (
+          name: 'B — Back & Biceps',
+          exercises: trimCount([
+            comp(verticalPull),
+            comp(rowPrimary),
+            comp(isBodyweight
+                ? 'Close-Grip Inverted Rows'
+                : (isHome ? 'Two-Arm Band Row' : 'Seated Cable Row')),
+            iso(rearDeltIso),
+            iso(bicepIso),
+          ]),
+        ),
+        (
+          name: 'C — Legs',
+          exercises: trimCount([
+            comp(squatPrimary),
+            comp(hingePrimary),
+            comp(legSecondary),
+            iso(legIso),
+            iso('Calf Raises'),
+          ]),
+        ),
+        (
+          name: 'D — Shoulders & Core',
+          exercises: trimCount([
+            comp(shoulderCompound),
+            comp(rowPrimary),
+            iso(lateralIso),
+            iso(rearDeltIso),
+            iso(coreIso),
+          ]),
+        ),
       ];
     } else {
+      // 5-6 days/wk: ABC rotating (Push / Pull / Legs) — 60% compounds first, 40% isolations last
       plan = [
-        (name: 'Push', exercises: push()),
-        (name: 'Pull', exercises: pull()),
-        (name: 'Legs', exercises: legs()),
+        (
+          name: 'A — Push',
+          exercises: trimCount([
+            comp(chestPrimary),
+            comp(shoulderCompound),
+            comp(chestSecondary),
+            iso(lateralIso),
+            iso(tricepIso),
+          ]),
+        ),
+        (
+          name: 'B — Pull',
+          exercises: trimCount([
+            comp(verticalPull),
+            comp(rowPrimary),
+            comp(isBodyweight
+                ? 'Close-Grip Inverted Rows'
+                : (isHome ? 'Two-Arm Band Row' : 'Seated Cable Row')),
+            iso(rearDeltIso),
+            iso(bicepIso),
+          ]),
+        ),
+        (
+          name: 'C — Legs',
+          exercises: trimCount([
+            comp(squatPrimary),
+            comp(hingePrimary),
+            comp(legSecondary),
+            iso(legIso),
+            iso('Calf Raises'),
+          ]),
+        ),
       ];
     }
 
