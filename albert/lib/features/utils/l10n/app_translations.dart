@@ -17,6 +17,10 @@ const Map<String, String> _en = {
   'login_continue_google': 'Continue with Google',
   'login_or': 'OR',
   'login_continue_without': 'Continue without login',
+  'login_guest_modal_title': 'Continue without signing in?',
+  'login_guest_modal_body':
+      'Without signing in, you won\'t be able to ask Coach Albert custom questions, get AI adaptations for sports or injuries, or back up your progress. Sign in with Google for the full experience.',
+  'login_guest_proceed': 'Continue without account',
   'login_loading': 'Logging in...',
   'logout_loading': 'Logging out...',
 
@@ -189,6 +193,10 @@ const Map<String, String> _pt = {
   'login_continue_google': 'Continuar com o Google',
   'login_or': 'OU',
   'login_continue_without': 'Continuar sem login',
+  'login_guest_modal_title': 'Continuar sem login?',
+  'login_guest_modal_body':
+      'Sem entrar na sua conta, você não poderá fazer perguntas personalizadas ao Coach Albert, receber adaptações com IA para esportes ou lesões, nem salvar seu progresso na nuvem. Entre com o Google para aproveitar tudo.',
+  'login_guest_proceed': 'Continuar sem conta',
   'login_loading': 'Entrando...',
   'logout_loading': 'Saindo...',
 

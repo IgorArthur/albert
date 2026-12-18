@@ -12,7 +12,7 @@ import '../../domain/entities/onboarding_profile.dart';
 
 class OnboardingPlanGenerator {
   static const _cacheBoxName = 'onboardingPlanCache';
-  static const _generatorVersion = 'v2';
+  static const _generatorVersion = 'v3';
 
   Future<Box> _openCacheBox() async => Hive.isBoxOpen(_cacheBoxName)
       ? Hive.box(_cacheBoxName)
@@ -66,11 +66,13 @@ class OnboardingPlanGenerator {
               'unsupported bent-over row); Shoulder -> neutral-grip presses & neutral-grip/machine '
               'lateral raises.'
             : '';
-        final splitRule = profile.daysPerWeek <= 3
-            ? 'Use Full Body routines (push/pull/squat/hinge) or basic ABC.'
-            : (profile.daysPerWeek == 4
-                ? 'Prefer ABCD or rotating ABC (or Upper/Lower for hypertrophy).'
-                : 'Use rotating ABC (Push/Pull/Legs) or ABCD.');
+        final splitRule = profile.daysPerWeek == 2
+            ? 'Use an Upper/Lower split (2 routines). Do NOT use Full Body.'
+            : (profile.daysPerWeek == 3
+                ? 'Use an ABC split (Push, Pull, Legs — 3 routines) so each muscle group gets focused individual work without full-body soreness. Do NOT use Full Body.'
+                : (profile.daysPerWeek == 4
+                    ? 'Prefer ABCD (4 routines) or rotating ABC (or Upper/Lower for hypertrophy).'
+                    : 'Use rotating ABC (Push/Pull/Legs) or ABCD.'));
         final beginnerRule = profile.experienceLevel == 'Beginner'
             ? 'Beginner: prioritize motor control and light loads (weight: 0), moderate volume, no failure.'
             : '';
@@ -144,8 +146,9 @@ class OnboardingPlanGenerator {
   ///   * Strength: 4x5 (Beginner: 3x5)
   ///   * Gain muscle mass: 3x10 (Intermediate/Advanced: 4x10 compounds, 3x12 isolations)
   ///   * Lose weight / General fitness: 3x12-15
-  /// - Splits:
-  ///   * 2-3 days/wk: Full Body A / B (/ C) covering squat, push, pull, hinge, core/iso
+  /// - Splits (per coach's standard practice — avoids Full Body default):
+  ///   * 2 days/wk: Upper / Lower
+  ///   * 3 days/wk: ABC (Push, Pull, Legs)
   ///   * 4 days/wk: ABCD focused split (Chest & Triceps, Back & Biceps, Legs, Shoulders & Core)
   ///   * 5-6 days/wk: ABC rotating (Push, Pull, Legs)
   /// - Safe swaps applied automatically if offline fallback runs with Knee/Lower back/Shoulder limits.
@@ -290,40 +293,29 @@ class OnboardingPlanGenerator {
         list.take(maxExercises).toList();
 
     List<({String name, List<Exercise> exercises})> plan;
-    if (p.daysPerWeek <= 3) {
-      // 2-3 days/wk: Full Body (compounds first: squat, push, pull, hinge; isolation/core last)
+    if (p.daysPerWeek <= 2) {
+      // 2 days/wk: Upper / Lower basic split (compounds first, isolations last)
       plan = [
         (
-          name: 'Full Body A',
+          name: 'A — Upper Body',
           exercises: trimCount([
-            comp(squatPrimary),
             comp(chestPrimary),
             comp(rowPrimary),
-            iso(lateralIso),
-            iso(coreIso),
+            comp(shoulderCompound),
+            comp(verticalPull),
+            iso(tricepIso),
           ]),
         ),
         (
-          name: 'Full Body B',
+          name: 'B — Lower Body',
           exercises: trimCount([
+            comp(squatPrimary),
             comp(hingePrimary),
-            comp(shoulderCompound),
-            comp(verticalPull),
             comp(legSecondary),
+            iso(legIso),
             iso(coreIso),
           ]),
         ),
-        if (p.daysPerWeek == 3)
-          (
-            name: 'Full Body C',
-            exercises: trimCount([
-              comp(legSecondary),
-              comp(chestSecondary),
-              comp(rowPrimary),
-              iso(bicepIso),
-              iso(tricepIso),
-            ]),
-          ),
       ];
     } else if (p.daysPerWeek == 4) {
       // 4 days/wk: ABCD focused muscle-vector split (compounds first, isolations last)
@@ -372,7 +364,7 @@ class OnboardingPlanGenerator {
         ),
       ];
     } else {
-      // 5-6 days/wk: ABC rotating (Push / Pull / Legs) — 60% compounds first, 40% isolations last
+      // 3 days/wk OR 5-6 days/wk: ABC (Push / Pull / Legs) — individual muscle-group focus
       plan = [
         (
           name: 'A — Push',

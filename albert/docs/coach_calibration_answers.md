@@ -8,15 +8,13 @@
 ## 1. Divisões e Programação
 
 ### 1. Iniciantes (2–3 dias/semana): Full Body vs. Upper/Lower
-- **Regra geral:** Depende da individualidade biológica, coordenação motora e resposta ao estímulo (sempre iniciar com anamnese).
-- **Quando usar Full Body:**
-  - Quando o objetivo é **refinar capacidades motoras e técnica** nos padrões básicos (empurrar, puxar, agachar, levantar) com maior frequência semanal — repetir o movimento mais vezes na semana acelera o aprendizado técnico.
-  - Muito indicado para **idosos e pessoas com sedentarismo severo / sarcopenia**, pois gera estímulos motores amplos que o corpo não recebe há anos.
-  - Em 3x/semana, distribuir em dias intercalados (ex.: segunda, quarta e sexta) para recuperação entre sessões.
-- **Quando evitar Full Body ou migrar para Upper/Lower (ou divisão básica):**
-  - Muitos iniciantes ainda não executam bem os exercícios e podem sofrer um processo inflamatório/dor muscular desconfortável no corpo inteiro.
-  - Se o aluno tiver **muita dificuldade de coordenação motora** em exercícios específicos (ex.: supino reto com halteres leves), migrar para **Upper/Lower** (ou uma divisão básica / ABC) permite focar com mais calma naquele agrupamento muscular específico.
-  - Na prática clínica do profissional, após ~2 semanas de adaptação com cargas bem leves, costuma-se evoluir para divisões básicas (ex.: Inferior / Superior / Inferior ou ABC).
+- **Padrão prático do treinador ("meu padrão"):** **Evitar Full Body como padrão para iniciantes**, pois a maioria ainda não desenvolve bem a execução e acaba ficando em um processo inflamatório/dor muscular desconfortável no corpo todo.
+- **Divisão padrão recomendada (2–3x/semana):** Usar uma **divisão básica** para trabalhar cada agrupamento muscular de forma mais individualizada e calma:
+  - **2x/semana:** **Upper / Lower** (Superior / Inferior).
+  - **3x/semana:** **ABC** (ex.: Empurrar / Puxar / Pernas) ou intercalar **Inferior / Superior / Inferior** (ex.: seg/qua/sex com descanso ter/qui).
+- **Exceções em que vale usar Full Body:**
+  - **Idosos e quadros de sarcopenia / sedentarismo severo:** muito indicado para gerar estímulos motores amplos que o indivíduo não pratica há anos (migrando para Upper/Lower apenas se houver dificuldade motora severa em um movimento específico).
+  - **Refinamento motor específico:** praticantes saudáveis com boa coordenação quando o foco específico for repetir padrões motores (agachar, empurrar, puxar) mais vezes na semana.
 - **Intensidade para iniciantes:** **Não** treinar próximo à falha no início. Usar cargas excepcionalmente leves (até mesmo peso corporal) com foco total em controle motor e técnica.
 - **Marco de consistência (OMS):** Praticar atividade física de forma consistente ≥3x/semana por 6 meses já caracteriza um praticante bem adaptado.
 
@@ -108,7 +106,7 @@
 
 | Área | Regra para o Prompt / Builder |
 | --- | --- |
-| **Iniciante (2–3x/sem)** | Avaliar coordenação/anamnese: **Full Body** (empurrar/puxar/agachar/levantar, ótimo p/ aprendizado motor e idosos/sarcopenia) ou divisão básica / **Upper-Lower** se houver dificuldade motora. **Sem ir à falha**, cargas leves. |
+| **Iniciante (2–3x/sem)** | **Não usar Full Body como padrão** (evitar dor inflamatória global). Padrão: **Upper/Lower** (2x) ou **ABC / Inferior-Superior-Inferior** (3x). Reservar **Full Body** para **idosos (60+) / sarcopenia** ou pedido explícito. **Sem ir à falha**, cargas leves. |
 | **4x/sem** | Preferir **ABC** rotativo ou **ABCD** (foco por vetor muscular); **Upper/Lower** ou **Push/Pull** também válidos para hipertrofia. |
 | **Volume / Ordem** | **4 a 6 exercícios** (45–60 min); **60–75% compostos primeiro**, **25–40% isolados por último**. |
 | **Séries × Reps** | Hipertrofia: `3–4 × 6–12` \| Força: `3–5 × 3–6` (80–90% 1RM, concêntrica explosiva) \| Emagrecimento/Cond.: `2–4 × 8–15` (ou `12–20`) + blocos metabólicos/cardio. |

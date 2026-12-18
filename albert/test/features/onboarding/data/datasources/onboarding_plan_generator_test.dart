@@ -6,7 +6,28 @@ void main() {
   final generator = OnboardingPlanGenerator();
 
   group('OnboardingPlanGenerator.buildDefaultRoutines (coach calibration)', () {
-    test('3 days/wk beginner uses Full Body A/B/C with 4-6 exercises and 3x10 compounds', () {
+    test('2 days/wk uses Upper/Lower split (no Full Body default)', () {
+      const profile = OnboardingProfile(
+        goal: 'Gain muscle mass',
+        experienceLevel: 'Beginner',
+        daysPerWeek: 2,
+        sessionMinutes: 45,
+        place: 'Full Gym',
+      );
+
+      final routines = generator.buildDefaultRoutines(profile);
+
+      expect(routines.length, 2);
+      expect(routines.map((r) => r.name), [
+        'A — Upper Body',
+        'B — Lower Body',
+      ]);
+      for (final r in routines) {
+        expect(r.exercises.length, inInclusiveRange(4, 6));
+      }
+    });
+
+    test('3 days/wk beginner uses ABC (Push/Pull/Legs) with 4-6 exercises and 3x10 compounds', () {
       const profile = OnboardingProfile(
         goal: 'Gain muscle mass',
         experienceLevel: 'Beginner',
@@ -19,9 +40,9 @@ void main() {
 
       expect(routines.length, 3);
       expect(routines.map((r) => r.name), [
-        'Full Body A',
-        'Full Body B',
-        'Full Body C',
+        'A — Push',
+        'B — Pull',
+        'C — Legs',
       ]);
       for (final r in routines) {
         expect(r.exercises.length, inInclusiveRange(4, 6));

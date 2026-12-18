@@ -1,5 +1,4 @@
 import 'package:albert/features/utils/utils.dart';
-import 'package:albert/features/utils/hive/files/boxes.dart';
 import 'package:albert/features/profile/presentation/getx/profile_controller.dart';
 import 'package:albert/features/profile/domain/models/user_profile.dart';
 import 'package:albert/features/profile/domain/repositories/profile_repository.dart';

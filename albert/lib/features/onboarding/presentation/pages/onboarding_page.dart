@@ -39,7 +39,7 @@ class OnboardingPage extends StatelessWidget {
                     ),
                     const SizedBox(height: 10),
                     const Text(
-                      'We created a workout plan based on your preferences. Sign in with Google to unlock Coach Albert AI.',
+                      'We built a starter workout plan based on your preferences.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: AppColors.neutral60,
@@ -47,12 +47,43 @@ class OnboardingPage extends StatelessWidget {
                         height: 1.4,
                       ),
                     ),
-                    const SizedBox(height: 28),
+                    const SizedBox(height: 18),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary100.withValues(alpha: 0.10),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Row(
+                        children: [
+                          Icon(
+                            Icons.info_outline_rounded,
+                            color: AppColors.primary100,
+                            size: 18,
+                          ),
+                          SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Reminder: sign in anytime to ask Coach Albert custom questions and sync your progress.',
+                              style: TextStyle(
+                                color: AppColors.neutral60,
+                                fontSize: 12.5,
+                                height: 1.35,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
                     SizedBox(
                       width: double.infinity,
                       height: 50,
                       child: ElevatedButton(
-                        onPressed: () => c.goToLogin(context),
+                        onPressed: () => c.finishGuestOnboarding(context),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primary100,
                           foregroundColor: Colors.white,
@@ -61,7 +92,7 @@ class OnboardingPage extends StatelessWidget {
                           ),
                         ),
                         child: const Text(
-                          'Sign In',
+                          'Continue to Home',
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
@@ -69,11 +100,11 @@ class OnboardingPage extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
                     TextButton(
-                      onPressed: () => c.finishGuestOnboarding(context),
+                      onPressed: () => c.goToLogin(context),
                       child: const Text(
-                        'Continue to Home',
+                        'Sign in now',
                         style: TextStyle(color: AppColors.neutral60),
                       ),
                     ),
