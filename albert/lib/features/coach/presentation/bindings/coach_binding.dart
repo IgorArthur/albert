@@ -59,14 +59,24 @@ class CoachBinding extends Bindings {
       ),
     );
 
-    Get.lazyPut<CoachRemoteDataSource>(() => CoachRemoteDataSourceImpl(model));
+    Get.lazyPut<CoachCacheLocalDataSource>(() => CoachCacheLocalDataSource());
+    Get.lazyPut<CoachRemoteDataSource>(
+      () => CoachRemoteDataSourceImpl(
+        model,
+        onTokenUsage: (promptTokens, outputTokens) {
+          Get.find<CoachCacheLocalDataSource>().recordTokenUsage(
+            promptTokens: promptTokens,
+            outputTokens: outputTokens,
+          );
+        },
+      ),
+    );
     Get.lazyPut<CoachRepository>(() => CoachRepositoryImpl(Get.find()));
 
     Get.lazyPut(() => GetWorkoutSuggestion(Get.find()));
     Get.lazyPut(() => EvaluateWorkout(Get.find()));
     Get.lazyPut(() => AskCoachQuestion(Get.find()));
 
-    Get.lazyPut<CoachCacheLocalDataSource>(() => CoachCacheLocalDataSource());
     Get.lazyPut<CoachIntentCatalogDataSource>(
         () => CoachIntentCatalogDataSource());
     Get.lazyPut<CoachKbDataSource>(() => CoachKbDataSource());

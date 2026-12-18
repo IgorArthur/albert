@@ -3,6 +3,33 @@ import 'package:hive_flutter/hive_flutter.dart';
 
 import '../../domain/services/text_normalizer.dart';
 
+class CoachAiMetrics {
+  const CoachAiMetrics({
+    required this.hits,
+    required this.misses,
+    required this.staticAnswers,
+    required this.unmatched,
+    required this.geminiCalls,
+    required this.promptTokens,
+    required this.outputTokens,
+    required this.estimatedTokensSaved,
+  });
+
+  final int hits;
+  final int misses;
+  final int staticAnswers;
+  final int unmatched;
+  final int geminiCalls;
+  final int promptTokens;
+  final int outputTokens;
+  final int estimatedTokensSaved;
+
+  int get totalTokens => promptTokens + outputTokens;
+  int get totalQueries => hits + misses + staticAnswers + unmatched;
+  double get zeroTokenRate =>
+      totalQueries == 0 ? 0.0 : (hits + staticAnswers) / totalQueries;
+}
+
 class CoachCacheLocalDataSource {
   static const faqBoxName = 'coachFaqCache';
   static const evalBoxName = 'coachEvalCache';
@@ -128,6 +155,43 @@ class CoachCacheLocalDataSource {
   Future<int> getStat(String name) async {
     final box = await _openBox(statsBoxName);
     return (box.get(name) as num?)?.toInt() ?? 0;
+  }
+
+  Future<void> recordTokenUsage({
+    required int promptTokens,
+    required int outputTokens,
+  }) async {
+    final box = await _openBox(statsBoxName);
+    final prevCalls = (box.get('geminiCalls') as num?)?.toInt() ?? 0;
+    final prevIn = (box.get('promptTokens') as num?)?.toInt() ?? 0;
+    final prevOut = (box.get('outputTokens') as num?)?.toInt() ?? 0;
+    await box.putAll({
+      'geminiCalls': prevCalls + 1,
+      'promptTokens': prevIn + (promptTokens < 0 ? 0 : promptTokens),
+      'outputTokens': prevOut + (outputTokens < 0 ? 0 : outputTokens),
+    });
+  }
+
+  Future<void> recordTokensSaved(int estimatedTokens) async {
+    if (estimatedTokens <= 0) return;
+    final box = await _openBox(statsBoxName);
+    final prev = (box.get('estimatedTokensSaved') as num?)?.toInt() ?? 0;
+    await box.put('estimatedTokensSaved', prev + estimatedTokens);
+  }
+
+  Future<CoachAiMetrics> getMetrics() async {
+    final box = await _openBox(statsBoxName);
+    int read(String k) => (box.get(k) as num?)?.toInt() ?? 0;
+    return CoachAiMetrics(
+      hits: read('hit'),
+      misses: read('miss'),
+      staticAnswers: read('static'),
+      unmatched: read('unmatched'),
+      geminiCalls: read('geminiCalls'),
+      promptTokens: read('promptTokens'),
+      outputTokens: read('outputTokens'),
+      estimatedTokensSaved: read('estimatedTokensSaved'),
+    );
   }
 
   Future<void> recordUnmatched(String rawText) async {

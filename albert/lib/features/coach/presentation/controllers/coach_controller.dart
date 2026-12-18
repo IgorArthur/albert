@@ -265,6 +265,10 @@ class CoachController extends GetxController {
     return usageDataSource!.checkQuota();
   }
 
+  Future<CoachAiMetrics?> getAiMetrics() async {
+    return cacheDataSource?.getMetrics();
+  }
+
   Future<void> clearHistory() async {
     messages.clear();
     await _saveHistory();

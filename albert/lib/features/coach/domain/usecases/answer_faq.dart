@@ -50,6 +50,7 @@ class FaqCoachGateway {
 
     if (intent.type == IntentType.staticAnswer) {
       await cache.bumpStat('static');
+      await cache.recordTokensSaved(420);
       final ans = intent.answer[m.lang] ?? intent.answer['en'] ?? '';
       return Right(CoachReply(text: ans, source: ReplySource.staticAnswer));
     }
@@ -58,6 +59,7 @@ class FaqCoachGateway {
     final hit = await cache.getFaq(key, ttl: Duration(days: intent.ttlDays));
     if (hit != null) {
       await cache.bumpStat('hit');
+      await cache.recordTokensSaved(420);
       return Right(CoachReply(text: hit, source: ReplySource.cache));
     }
 

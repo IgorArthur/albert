@@ -83,6 +83,9 @@ class _CoachPageState extends State<CoachPage> {
                 IconButton(
                   onPressed: () async {
                     final quota = await controller.getUsageQuota();
+                    final aiMetrics = quota.isUnlimited
+                        ? await controller.getAiMetrics()
+                        : null;
                     if (!context.mounted) return;
                     const total = 3;
                     final used = total - quota.remaining;
@@ -151,6 +154,50 @@ class _CoachPageState extends State<CoachPage> {
                                 fontSize: 13,
                               ),
                             ),
+                            if (aiMetrics != null) ...[
+                              const SizedBox(height: 14),
+                              const Divider(
+                                color: AppColors.neutral30,
+                                height: 1,
+                                thickness: 0.5,
+                              ),
+                              const SizedBox(height: 12),
+                              const Text(
+                                'AI TELEMETRY (DEV)',
+                                style: TextStyle(
+                                  color: AppColors.primary100,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.8,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'Zero-token rate: ${(aiMetrics.zeroTokenRate * 100).toStringAsFixed(0)}% '
+                                '(${aiMetrics.hits} cache · ${aiMetrics.staticAnswers} static · ${aiMetrics.misses + aiMetrics.unmatched} LLM)',
+                                style: const TextStyle(
+                                  color: AppColors.neutral60,
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Gemini calls: ${aiMetrics.geminiCalls} · '
+                                'Tokens: ${aiMetrics.totalTokens} (${aiMetrics.promptTokens} in / ${aiMetrics.outputTokens} out)',
+                                style: const TextStyle(
+                                  color: AppColors.neutral60,
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Est. tokens saved: ~${aiMetrics.estimatedTokensSaved}',
+                                style: const TextStyle(
+                                  color: AppColors.neutral60,
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                         actions: [
