@@ -2,6 +2,7 @@ import 'package:firebase_ai/firebase_ai.dart';
 import 'package:get/get.dart';
 import '../../data/datasources/coach_cache_local_datasource.dart';
 import '../../data/datasources/coach_intent_catalog_datasource.dart';
+import '../../data/datasources/coach_kb_datasource.dart';
 import '../../data/datasources/coach_remote_datasource.dart';
 import '../../data/datasources/coach_usage_datasource.dart';
 import '../../data/repositories/coach_repository_impl.dart';
@@ -68,6 +69,7 @@ class CoachBinding extends Bindings {
     Get.lazyPut<CoachCacheLocalDataSource>(() => CoachCacheLocalDataSource());
     Get.lazyPut<CoachIntentCatalogDataSource>(
         () => CoachIntentCatalogDataSource());
+    Get.lazyPut<CoachKbDataSource>(() => CoachKbDataSource());
     Get.lazyPut<CoachUsageDataSource>(() => CoachUsageDataSource());
 
     Get.lazyPut(() => CoachController(
@@ -76,6 +78,7 @@ class CoachBinding extends Bindings {
           askCoachQuestion: Get.find<AskCoachQuestion>(),
           cacheDataSource: Get.find<CoachCacheLocalDataSource>(),
           catalogDataSource: Get.find<CoachIntentCatalogDataSource>(),
+          kbDataSource: Get.find<CoachKbDataSource>(),
           remoteDataSource: Get.find<CoachRemoteDataSource>(),
           usageDataSource: Get.find<CoachUsageDataSource>(),
         ));

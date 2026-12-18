@@ -5,6 +5,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
+import '../../../coach/data/datasources/coach_kb_datasource.dart';
+import '../../../coach/domain/services/knowledge_retriever.dart';
 import '../../../workouts/data/hive/exercise.dart';
 import '../../../workouts/data/hive/routine.dart';
 import '../../../utils/hive/files/boxes.dart';
@@ -77,7 +79,25 @@ class OnboardingPlanGenerator {
             ? 'Beginner: prioritize motor control and light loads (weight: 0), moderate volume, no failure.'
             : '';
 
+        var kbBlock = '';
+        try {
+          final kb = await CoachKbDataSource(enableRemote: false).loadFromAsset();
+          final retriever = KnowledgeRetriever(kb);
+          final cards = retriever.retrieve(
+            'workout ${profile.goal} ${profile.sport ?? ''} '
+            '${profile.limitations.join(' ')} ${profile.limitationNote}',
+            context: RetrievalContext(
+              sport: profile.sport,
+              place: profile.place,
+              limitations: profile.limitations,
+            ),
+            topK: 4,
+          );
+          kbBlock = retriever.formatPromptBlock(cards);
+        } catch (_) {}
+
         final prompt =
+            '${kbBlock.isNotEmpty ? '$kbBlock\n\n' : ''}'
             'Create a ${profile.daysPerWeek}-day/week workout plan (${profile.sessionMinutes} min/session) '
             'for a ${profile.experienceLevel} athlete. Goal: ${profile.goal}.$sportPart '
             'Equipment: ${profile.place}.$limPart '

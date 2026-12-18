@@ -8,6 +8,7 @@ import '../../data/datasources/coach_usage_datasource.dart';
 import '../entities/coach_intent.dart';
 import '../services/canonical_prompt_builder.dart';
 import '../services/intent_matcher.dart';
+import '../services/knowledge_retriever.dart';
 
 enum ReplySource { staticAnswer, cache, gemini }
 
@@ -25,6 +26,7 @@ class FaqCoachGateway {
     required this.remote,
     required this.currentLang,
     this.usage,
+    this.retriever,
   });
 
   final CoachIntentCatalog catalog;
@@ -33,6 +35,7 @@ class FaqCoachGateway {
   final CoachRemoteDataSource remote;
   final String Function() currentLang;
   final CoachUsageDataSource? usage;
+  final KnowledgeRetriever? retriever;
 
   Future<Either<Failure, CoachReply?>> tryAnswer(String text) async {
     final m = matcher.match(text, fallbackLang: currentLang());
@@ -69,7 +72,15 @@ class FaqCoachGateway {
       }
     }
     try {
-      final answer = await remote.askCanonical(buildCanonicalPrompt(intent, m));
+      var canonicalPrompt = buildCanonicalPrompt(intent, m);
+      if (retriever != null) {
+        final kbBlock =
+            retriever!.formatPromptBlock(retriever!.retrieve(text, topK: 2));
+        if (kbBlock.isNotEmpty) {
+          canonicalPrompt = '$kbBlock\n\n$canonicalPrompt';
+        }
+      }
+      final answer = await remote.askCanonical(canonicalPrompt);
       if (answer.trim().isNotEmpty) {
         await cache.putFaq(key, answer, intentId: intent.id);
         await usage?.recordQuestion();

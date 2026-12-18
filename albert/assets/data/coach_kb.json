@@ -1,0 +1,360 @@
+{
+  "version": 1,
+  "cards": [
+    {
+      "id": "ex_barbell_squat",
+      "category": "exercise",
+      "title": "Barbell Squat",
+      "pattern": "squat",
+      "equipment": ["full_gym"],
+      "tags": ["squat", "barbell squat", "back squat", "agachamento", "agachamento livre", "quads", "glutes", "pernas", "quadriceps"],
+      "contraindications": ["knee", "lower_back"],
+      "safeFor": [],
+      "snippet": "Barbell Squat (Compound — Quads, Glutes, Core): Brace 360°, knees track toes, controlled descent, explosive ascent. Mistake: butt wink or knee cave. Swap: Box Squat (knee pain) or Supported Leg Press 45° (lower back pain)."
+    },
+    {
+      "id": "ex_box_squat",
+      "category": "exercise",
+      "title": "Box Squat (Pain-Free ROM)",
+      "pattern": "squat",
+      "equipment": ["full_gym", "home", "bodyweight"],
+      "tags": ["box squat", "bench squat", "agachamento na caixa", "agachamento no banco", "knee pain", "dor no joelho", "condromalacia", "femoropatelar", "quads", "glutes"],
+      "contraindications": [],
+      "safeFor": ["knee"],
+      "snippet": "Box Squat (Knee-Safe Compound — Quads, Glutes): Sit back lightly onto a box/bench at a pain-free depth without relaxing spinal tension, drive up through mid-foot. Ideal swap for patellofemoral/chondromalacia discomfort."
+    },
+    {
+      "id": "ex_leg_press_45",
+      "category": "exercise",
+      "title": "Leg Press 45°",
+      "pattern": "squat",
+      "equipment": ["full_gym"],
+      "tags": ["leg press", "leg press 45", "pernas", "quadriceps", "gluteos", "lombar", "joelho"],
+      "contraindications": [],
+      "safeFor": ["knee", "lower_back"],
+      "snippet": "Leg Press 45° (Compound — Quads, Glutes): Keep sacrum/lower back glued to pad in neutral spine; use controlled pain-free ROM without locking knees forcefully. Safe swap for both knee (controlled ROM) and lower-back limitations."
+    },
+    {
+      "id": "ex_leg_press_90",
+      "category": "exercise",
+      "title": "Horizontal Leg Press 90°",
+      "pattern": "squat",
+      "equipment": ["full_gym"],
+      "tags": ["horizontal leg press", "leg press horizontal", "leg press 90", "lombar", "lower back", "protusao", "disco"],
+      "contraindications": [],
+      "safeFor": ["knee", "lower_back"],
+      "snippet": "Horizontal Leg Press 90° (Lower-Back/Knee-Safe Compound — Quads, Glutes): Upright torso angle minimizes lumbar shear/flexion while training lower body safely in controlled ROM."
+    },
+    {
+      "id": "ex_goblet_squat",
+      "category": "exercise",
+      "title": "Goblet Squat",
+      "pattern": "squat",
+      "equipment": ["full_gym", "home"],
+      "tags": ["goblet squat", "agachamento goblet", "halter", "dumbbell squat", "home legs", "perna em casa"],
+      "contraindications": [],
+      "safeFor": ["lower_back"],
+      "snippet": "Goblet Squat (Compound — Quads, Glutes, Core): Hold dumbbell at chest height, elbows tucked, torso upright. Teaches squat mechanics with minimal spinal load; add a box for knee discomfort."
+    },
+    {
+      "id": "ex_bulgarian_split_squat",
+      "category": "exercise",
+      "title": "Bulgarian Split Squat",
+      "pattern": "squat",
+      "equipment": ["full_gym", "home", "bodyweight"],
+      "tags": ["bulgarian split squat", "agachamento bulgaro", "afundo", "lunge", "unilateral", "glutes", "quads"],
+      "contraindications": ["knee"],
+      "safeFor": ["lower_back"],
+      "snippet": "Bulgarian Split Squat (Unilateral Compound — Quads, Glutes): Slight forward torso lean for glutes, front shin controlled, full balance. Builds single-leg stability for sports with low spinal compression."
+    },
+    {
+      "id": "ex_romanian_deadlift",
+      "category": "exercise",
+      "title": "Romanian Deadlift",
+      "pattern": "hinge",
+      "equipment": ["full_gym", "home"],
+      "tags": ["romanian deadlift", "rdl", "stiff", "posterior", "hamstrings", "isquiotibiais", "gluteos"],
+      "contraindications": ["lower_back"],
+      "safeFor": ["knee"],
+      "snippet": "Romanian Deadlift / Stiff (Hinge Compound — Hamstrings, Glutes): Soft knees, push hips back keeping bar/dumbbells shaving thighs, stop when hips stop moving back, neutral spine. Swap for Glute Bridge / Leg Press 90° if lower back hurts."
+    },
+    {
+      "id": "ex_conventional_deadlift",
+      "category": "exercise",
+      "title": "Deadlift",
+      "pattern": "hinge",
+      "equipment": ["full_gym"],
+      "tags": ["deadlift", "levantamento terra", "terra", "posterior chain", "strength", "forca"],
+      "contraindications": ["lower_back"],
+      "safeFor": [],
+      "snippet": "Conventional Deadlift (Compound — Posterior Chain, Quads, Back): Bar over mid-foot, lats engaged, brace hard, push floor away with explosive concentric intent. Never prescribe for active disc/lumbar pain—swap to supported Leg Press + Hip Thrust."
+    },
+    {
+      "id": "ex_hip_thrust",
+      "category": "exercise",
+      "title": "Hip Thrust / Glute Bridge",
+      "pattern": "hinge",
+      "equipment": ["full_gym", "home", "bodyweight"],
+      "tags": ["hip thrust", "glute bridge", "elevacao pelvica", "ponte de gluteo", "glutes", "gluteos"],
+      "contraindications": [],
+      "safeFor": ["knee", "lower_back"],
+      "snippet": "Hip Thrust / Glute Bridge (Compound — Glutes, Hamstrings): Chin tucked, ribs down (avoid lumbar hyperextension), vertical shins at top, 1s glute squeeze. Joint-friendly posterior chain builder."
+    },
+    {
+      "id": "ex_bench_press",
+      "category": "exercise",
+      "title": "Bench Press",
+      "pattern": "horizontal_push",
+      "equipment": ["full_gym"],
+      "tags": ["bench press", "supino", "supino reto", "chest", "peito", "peitoral", "push"],
+      "contraindications": ["shoulder"],
+      "safeFor": ["knee", "lower_back"],
+      "snippet": "Barbell Bench Press (Compound — Chest, Front Delts, Triceps): Retract/depress scapulae, ~45-60° elbow tuck, controlled touch to lower chest, leg drive. Swap to Neutral-Grip Dumbbell Bench/Floor Press for shoulder pain."
+    },
+    {
+      "id": "ex_neutral_db_press",
+      "category": "exercise",
+      "title": "Neutral-Grip Dumbbell Bench Press",
+      "pattern": "horizontal_push",
+      "equipment": ["full_gym", "home"],
+      "tags": ["neutral grip press", "dumbbell bench press", "supino com halteres", "pegada neutra", "ombro", "shoulder pain", "floor press"],
+      "contraindications": [],
+      "safeFor": ["shoulder", "knee", "lower_back"],
+      "snippet": "Neutral-Grip Dumbbell Bench / Floor Press (Shoulder-Safe Compound — Chest, Triceps): Palms facing each other reduces subacromial impingement and anterior shoulder stress while training pressing strength."
+    },
+    {
+      "id": "ex_incline_db_press",
+      "category": "exercise",
+      "title": "Incline Dumbbell Press",
+      "pattern": "horizontal_push",
+      "equipment": ["full_gym", "home"],
+      "tags": ["incline press", "supino inclinado", "upper chest", "peitoral superior", "halteres"],
+      "contraindications": [],
+      "safeFor": ["knee", "lower_back"],
+      "snippet": "Incline Dumbbell Press (Compound — Upper Chest, Front Delts, Triceps): Use a low 15-30° bench angle; use neutral/semi-pronated grip if shoulders are sensitive."
+    },
+    {
+      "id": "ex_push_up",
+      "category": "exercise",
+      "title": "Push-Ups",
+      "pattern": "horizontal_push",
+      "equipment": ["bodyweight", "home", "full_gym"],
+      "tags": ["push up", "pushup", "flexao", "flexao de braco", "bodyweight chest", "calistenia"],
+      "contraindications": ["wrist"],
+      "safeFor": ["knee", "lower_back"],
+      "snippet": "Push-Ups (Bodyweight Compound — Chest, Triceps, Core): Rigid plank line, 45° elbow angle, full scapular protraction at top. Regress to Incline Push-Ups on a bench for beginners."
+    },
+    {
+      "id": "ex_overhead_press",
+      "category": "exercise",
+      "title": "Overhead Press",
+      "pattern": "vertical_push",
+      "equipment": ["full_gym"],
+      "tags": ["overhead press", "military press", "desenvolvimento", "ombros", "shoulders"],
+      "contraindications": ["shoulder", "lower_back"],
+      "safeFor": ["knee"],
+      "snippet": "Overhead Press (Compound — Delts, Triceps, Upper Chest): Squeeze glutes/abs to prevent lumbar arch, press straight overhead. For shoulder pain, swap to seated Neutral-Grip Dumbbell or Articulated Machine Shoulder Press."
+    },
+    {
+      "id": "ex_neutral_shoulder_press",
+      "category": "exercise",
+      "title": "Neutral-Grip Dumbbell Shoulder Press",
+      "pattern": "vertical_push",
+      "equipment": ["full_gym", "home"],
+      "tags": ["neutral shoulder press", "desenvolvimento pegada neutra", "desenvolvimento articulado", "dor no ombro", "shoulder safe"],
+      "contraindications": [],
+      "safeFor": ["shoulder", "knee", "lower_back"],
+      "snippet": "Seated Neutral-Grip Dumbbell / Articulated Shoulder Press (Shoulder-Safe Compound — Delts, Triceps): Palms facing inward in the scapular plane (~30° forward) protects the rotator cuff with back supported."
+    },
+    {
+      "id": "ex_barbell_row",
+      "category": "exercise",
+      "title": "Barbell Row",
+      "pattern": "horizontal_pull",
+      "equipment": ["full_gym"],
+      "tags": ["barbell row", "bent over row", "remada curvada", "back", "costas", "dorsal"],
+      "contraindications": ["lower_back"],
+      "safeFor": ["knee", "shoulder"],
+      "snippet": "Barbell Bent-Over Row (Compound — Lats, Rhomboids, Traps, Biceps): Hinge ~45°, neutral spine, pull toward lower ribs driving elbows back. Avoid for lumbar disc/back pain—swap to Chest-Supported Machine/Bench Row."
+    },
+    {
+      "id": "ex_chest_supported_row",
+      "category": "exercise",
+      "title": "Chest-Supported Machine Row",
+      "pattern": "horizontal_pull",
+      "equipment": ["full_gym", "home"],
+      "tags": ["chest supported row", "remada apoiada", "remada cavalinho apoiada", "remada articulada", "dor na lombar", "lower back safe", "costas"],
+      "contraindications": [],
+      "safeFor": ["lower_back", "knee", "shoulder"],
+      "snippet": "Chest-Supported Machine / Incline Bench Dumbbell Row (Lower-Back-Safe Compound — Lats, Mid-Back, Biceps): Chest pad eliminates lumbar shear force while allowing full scapular retraction."
+    },
+    {
+      "id": "ex_lat_pulldown",
+      "category": "exercise",
+      "title": "Lat Pulldown",
+      "pattern": "vertical_pull",
+      "equipment": ["full_gym", "home"],
+      "tags": ["lat pulldown", "puxada frontal", "puxada alta", "pulldown", "lats", "dorsal", "costas"],
+      "contraindications": [],
+      "safeFor": ["lower_back", "knee"],
+      "snippet": "Lat Pulldown (Compound — Lats, Biceps, Mid-Back): Pull bar to upper chest (never behind neck), depress shoulders first, slight torso lean. Use neutral grip if shoulders feel tight."
+    },
+    {
+      "id": "ex_pull_up",
+      "category": "exercise",
+      "title": "Pull-Ups",
+      "pattern": "vertical_pull",
+      "equipment": ["full_gym", "bodyweight"],
+      "tags": ["pull up", "pullup", "chin up", "barra fixa", "costas", "dorsal"],
+      "contraindications": [],
+      "safeFor": ["lower_back", "knee"],
+      "snippet": "Pull-Ups / Assisted Pull-Ups (Compound — Lats, Biceps, Core): Start from dead hang, depress scapulae, pull chest toward bar. Regress with bands, machine assist, or Inverted Rows."
+    },
+    {
+      "id": "ex_neutral_lateral_raise",
+      "category": "exercise",
+      "title": "Neutral-Grip Lateral Raise",
+      "pattern": "isolation_shoulders",
+      "equipment": ["full_gym", "home"],
+      "tags": ["lateral raise", "elevacao lateral", "ombro lateral", "medial delt", "pegada neutra", "shoulder pain"],
+      "contraindications": [],
+      "safeFor": ["shoulder", "lower_back", "knee"],
+      "snippet": "Lateral Raise / Neutral-Grip Lateral Raise (Isolation — Lateral Delts): Raise in scapular plane (slightly forward); for shoulder discomfort, point palms forward/neutral or use an articulated lateral-raise machine (rest 1-2m)."
+    },
+    {
+      "id": "ex_face_pulls",
+      "category": "exercise",
+      "title": "Face Pulls",
+      "pattern": "isolation_shoulders",
+      "equipment": ["full_gym", "home"],
+      "tags": ["face pull", "posterior de ombro", "rear delt", "rotator cuff", "manguito", "postura"],
+      "contraindications": [],
+      "safeFor": ["shoulder", "lower_back", "knee"],
+      "snippet": "Cable / Band Face Pulls (Isolation — Rear Delts, External Rotators, Mid-Traps): Pull rope toward forehead with external rotation at end range. Great for shoulder health and posture (rest 1-2m)."
+    },
+    {
+      "id": "ex_arm_isolations",
+      "category": "exercise",
+      "title": "Bicep Curls & Tricep Pushdowns",
+      "pattern": "isolation_arms",
+      "equipment": ["full_gym", "home"],
+      "tags": ["bicep curl", "rosca direta", "tricep pushdown", "triceps pulley", "arms", "bracos", "biceps", "triceps"],
+      "contraindications": [],
+      "safeFor": ["knee", "lower_back", "shoulder"],
+      "snippet": "Arm Isolations (Bicep Curls / Tricep Pushdowns): Place at the END of the session after compounds. Keep elbows pinned, full controlled ROM without torso swing, 3x10-12, 1-2 min rest."
+    },
+    {
+      "id": "ex_leg_isolations",
+      "category": "exercise",
+      "title": "Seated Leg Curl & Calf Raises",
+      "pattern": "isolation_legs",
+      "equipment": ["full_gym", "home", "bodyweight"],
+      "tags": ["leg curl", "mesa flexora", "cadeira flexora", "cadeira extensora", "leg extension", "calf raise", "panturrilha"],
+      "contraindications": [],
+      "safeFor": ["knee", "lower_back", "shoulder"],
+      "snippet": "Leg Isolations: Seated Leg Curl & Calf Raises are knee- and back-friendly finishers (1-2m rest). Note: avoid painful-ROM Leg Extensions in patellofemoral/chondromalacia pain."
+    },
+    {
+      "id": "ex_core_stability",
+      "category": "exercise",
+      "title": "Plank & Core Stability",
+      "pattern": "core",
+      "equipment": ["full_gym", "home", "bodyweight"],
+      "tags": ["plank", "prancha", "dead bug", "bird dog", "core", "abdomen", "lombar", "estabilizacao"],
+      "contraindications": [],
+      "safeFor": ["lower_back", "knee", "shoulder"],
+      "snippet": "Core Stability (Plank, Dead Bug, Side Plank, Pallof Press): Essential companion to lower-back rehab/pain prevention. Brace ribs down and glutes tight without spinal flexion/extension."
+    },
+    {
+      "id": "sport_running",
+      "category": "sport",
+      "title": "Sport Prep: Running",
+      "tags": ["running", "runner", "corrida", "corredor", "10k", "half marathon", "maratona"],
+      "snippet": "Running Gym Prep (2-3d/wk): Prioritize unilateral knee/hip stability (Bulgarian Split Squat, Step-Ups), posterior chain (RDL, Hip Thrust), heavy slow Calf/Soleus work for Achilles stiffness, and core anti-rotation. Keep leg volume moderate (3x6-10) so legs stay fresh for runs."
+    },
+    {
+      "id": "sport_cycling",
+      "category": "sport",
+      "title": "Sport Prep: Cycling",
+      "tags": ["cycling", "cyclist", "ciclismo", "bike", "bicicleta", "mtb"],
+      "snippet": "Cycling Gym Prep (2-3d/wk): Build maximal lower-body force (Squat/Leg Press, RDL, Split Squat 3-4x5-8) plus thoracic extension, Face Pulls, and Core Plank stability to counter prolonged hunched riding posture."
+    },
+    {
+      "id": "sport_swimming",
+      "category": "sport",
+      "title": "Sport Prep: Swimming",
+      "tags": ["swimming", "swimmer", "natacao", "nadador"],
+      "snippet": "Swimming Gym Prep (2-3d/wk): Focus on lats/pulling power (Pull-Ups, Lat Pulldown), scapular/rotator-cuff health (Face Pulls, Y-T-W, Neutral-Grip Presses to prevent swimmer's shoulder), explosive leg drive (Squats/Jumps), and streamline core tension."
+    },
+    {
+      "id": "sport_football_soccer",
+      "category": "sport",
+      "title": "Sport Prep: Football / Soccer",
+      "tags": ["football", "soccer", "futebol", "futsal"],
+      "snippet": "Football/Soccer Gym Prep (2-3d/wk): Emphasize hamstring eccentric resilience (RDL, Nordic/Seated Leg Curl), unilateral deceleration & groin/hip stability (Split Squats, Copenhagen/Adductor work), calf power, and balanced upper-body shielding strength."
+    },
+    {
+      "id": "sport_basketball",
+      "category": "sport",
+      "title": "Sport Prep: Basketball",
+      "tags": ["basketball", "basquete", "vertical jump", "salto"],
+      "snippet": "Basketball Gym Prep (2-3d/wk): Develop vertical force & landing mechanics (Squat/Box Squat, Trap-Bar/RDL, Split Squats, Calf/Achilles resilience), overhead shoulder stability (Neutral-Grip Press, Face Pulls), and core stiffness."
+    },
+    {
+      "id": "sport_tennis_padel",
+      "category": "sport",
+      "title": "Sport Prep: Tennis / Padel",
+      "tags": ["tennis", "padel", "tenis", "beach tennis", "racket"],
+      "snippet": "Tennis/Padel Gym Prep (2-3d/wk): Focus on rotational core transfer, lateral deceleration (Lunges, Split Squats, Calf Raises), rotator-cuff/scapular endurance (Face Pulls, External Rotations), and forearm/wrist eccentric strength to prevent tennis elbow."
+    },
+    {
+      "id": "sport_martial_arts",
+      "category": "sport",
+      "title": "Sport Prep: Martial Arts / Boxing",
+      "tags": ["martial arts", "boxing", "jiu jitsu", "bjj", "muay thai", "mma", "luta", "boxe"],
+      "snippet": "Martial Arts/Boxing Gym Prep (2-3d/wk): Prioritize explosive hip extension, pulling/grip endurance (Rows, Pull-Ups), shoulder-safe pressing (Neutral-Grip Press, Landmine/Push-Ups), rotational core power, and low-fatigue strength sets (3-4x4-6) that avoid excessive muscle pump/DOMS."
+    },
+    {
+      "id": "sport_crossfit",
+      "category": "sport",
+      "title": "Sport Prep: CrossFit",
+      "tags": ["crossfit", "functional fitness", "wod"],
+      "snippet": "CrossFit Accessory Gym Prep (2-3d/wk): Fill structural gaps—strict overhead/pulling strength, unilateral leg balance, posterior chain (RDL), rotator cuff/scapular stability, and controlled eccentric work without adding redundant metabolic fatigue."
+    },
+    {
+      "id": "sport_climbing",
+      "category": "sport",
+      "title": "Sport Prep: Climbing",
+      "tags": ["climbing", "bouldering", "escalada"],
+      "snippet": "Climbing Gym Prep (2-3d/wk): Balance heavy pulling with antagonist pushing & shoulder-girdle stability (Push-Ups, Neutral Shoulder Press, Face Pulls, Wrist Extensors), single-leg high-step strength (Split Squats), and high-tension core."
+    },
+    {
+      "id": "nut_protein_staples",
+      "category": "nutrition",
+      "title": "Protein Targets & Whole-Food Equivalents",
+      "tags": ["protein", "proteina", "whey", "chicken", "frango", "eggs", "ovo", "carne", "macros", "diet", "dieta"],
+      "snippet": "Protein Baseline: 1.6-2.2 g/kg/day (2.0-2.4 g/kg in steeper calorie deficits). ~25-30g protein examples: 100g cooked chicken breast (frango) or lean beef (patinho), 120g fish, 4 whole eggs + whites, 1 scoop whey (~30g), or rice + beans paired with lean protein. Refer custom meal plans to a nutritionist."
+    },
+    {
+      "id": "nut_cutting_bulking",
+      "category": "nutrition",
+      "title": "Cutting vs. Bulking Calorie Guidelines",
+      "tags": ["cutting", "bulking", "deficit", "surplus", "superavit", "emagrecer", "ganhar massa", "calories", "calorias"],
+      "snippet": "Cutting: moderate 15-25% deficit (~300-500 kcal/day), high protein (1.8-2.4 g/kg), keep lifting heavy to preserve muscle. Bulking: lean 5-15% surplus (~200-400 kcal/day) to maximize muscle gain without excess fat. Refer individualized plans to a nutritionist."
+    },
+    {
+      "id": "nut_pre_post_hydration",
+      "category": "nutrition",
+      "title": "Pre/Post-Workout Meals, Hydration & Creatine",
+      "tags": ["pre workout", "post workout", "pre treino", "pos treino", "water", "agua", "hidratacao", "creatine", "creatina"],
+      "snippet": "Pre-workout (1-2h prior): easy carbs + lean protein (e.g., banana + oats/yogurt or bread + eggs). Post-workout: 25-40g protein + carbs. Hydration: ~35 mL/kg/day baseline (+ sweat replacement). Creatine monohydrate: 3-5g daily anytime, no loading required."
+    },
+    {
+      "id": "train_warmup_overload",
+      "category": "nutrition",
+      "title": "Warm-Up Protocol & Progressive Overload",
+      "tags": ["warmup", "warm up", "aquecimento", "mobilidade", "progressive overload", "sobrecarga progressiva", "rest", "descanso"],
+      "snippet": "Warm-up: Dynamic joint-specific mobility (ankle/hip/thoracic/shoulder) + 1-2 ramp-up sets on the 1st compound lift (6-15 reps @ 40-60% working load, zero fatigue). Rest: 2-3m compounds (5-6m max strength), 1-2m isolations. Log weights/reps every week for structured progressive overload."
+    }
+  ]
+}

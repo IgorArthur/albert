@@ -48,4 +48,5 @@ flutter:
     - .env
     - assets/logo.png
     - assets/data/coach_intents.json
+    - assets/data/coach_kb.json
 

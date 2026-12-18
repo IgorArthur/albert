@@ -19,10 +19,12 @@ import 'package:hive_flutter/hive_flutter.dart';
 import '../../../workouts/domain/entities/workout.dart';
 import '../../data/datasources/coach_cache_local_datasource.dart';
 import '../../data/datasources/coach_intent_catalog_datasource.dart';
+import '../../data/datasources/coach_kb_datasource.dart';
 import '../../data/datasources/coach_remote_datasource.dart';
 import '../../data/datasources/coach_usage_datasource.dart';
 import '../../domain/entities/coach_message.dart';
 import '../../domain/services/intent_matcher.dart';
+import '../../domain/services/knowledge_retriever.dart';
 import '../../domain/usecases/answer_faq.dart';
 import '../../domain/usecases/ask_coach_question.dart';
 import '../../domain/usecases/evaluate_workout.dart';
@@ -34,10 +36,12 @@ class CoachController extends GetxController {
   final AskCoachQuestion askCoachQuestion;
   final CoachCacheLocalDataSource? cacheDataSource;
   final CoachIntentCatalogDataSource? catalogDataSource;
+  final CoachKbDataSource? kbDataSource;
   final CoachRemoteDataSource? remoteDataSource;
   final CoachUsageDataSource? usageDataSource;
 
   FaqCoachGateway? _faqGateway;
+  KnowledgeRetriever? _kbRetriever;
   OnboardingProfile? _onboardingProfile;
 
   CoachController({
@@ -46,6 +50,7 @@ class CoachController extends GetxController {
     required this.askCoachQuestion,
     this.cacheDataSource,
     this.catalogDataSource,
+    this.kbDataSource,
     this.remoteDataSource,
     this.usageDataSource,
   });
@@ -62,7 +67,7 @@ class CoachController extends GetxController {
   void onInit() {
     super.onInit();
     _loadHistory();
-    _initFaqGateway();
+    _initKnowledgeAndFaq();
     _loadOnboarding();
   }
 
@@ -73,7 +78,16 @@ class CoachController extends GetxController {
     } catch (_) {}
   }
 
-  Future<void> _initFaqGateway() async {
+  Future<void> _initKnowledgeAndFaq() async {
+    if (kbDataSource != null) {
+      try {
+        final kb = await kbDataSource!.load();
+        _kbRetriever = KnowledgeRetriever(kb);
+      } catch (e) {
+        debugPrint('CoachController initKnowledgeBase error: $e');
+      }
+    }
+
     if (cacheDataSource == null ||
         catalogDataSource == null ||
         remoteDataSource == null) {
@@ -89,6 +103,7 @@ class CoachController extends GetxController {
         remote: remoteDataSource!,
         currentLang: () => Get.locale?.languageCode == 'en' ? 'en' : 'pt',
         usage: usageDataSource,
+        retriever: _kbRetriever,
       );
     } catch (e) {
       debugPrint('CoachController initFaqGateway error: $e');
@@ -325,8 +340,13 @@ class CoachController extends GetxController {
         totalPrior > _maxHistoryWindow ? totalPrior - _maxHistoryWindow : 0;
     final priorHistory = messages.sublist(windowStart, totalPrior);
     final contextSummary = _buildUserContext();
-    final prompt = contextSummary.isNotEmpty
-        ? '[Context: $contextSummary]\n\n$question'
+    final kbBlock = _retrieveKnowledgeBlock(question);
+    final promptHeaders = <String>[
+      if (contextSummary.isNotEmpty) '[Context: $contextSummary]',
+      if (kbBlock.isNotEmpty) kbBlock,
+    ];
+    final prompt = promptHeaders.isNotEmpty
+        ? '${promptHeaders.join('\n')}\n\n$question'
         : question;
     final result = await askCoachQuestion(
       AskCoachQuestionParams(question: prompt, history: priorHistory),
@@ -350,6 +370,21 @@ class CoachController extends GetxController {
     );
 
     isLoading.value = false;
+  }
+
+  String _retrieveKnowledgeBlock(String question) {
+    final retriever = _kbRetriever;
+    if (retriever == null) return '';
+    final ob = _onboardingProfile;
+    final ctx = ob == null
+        ? null
+        : RetrievalContext(
+            sport: ob.sport,
+            place: ob.place,
+            limitations: ob.limitations,
+          );
+    final cards = retriever.retrieve(question, context: ctx, topK: 3);
+    return retriever.formatPromptBlock(cards);
   }
 
   ({String cleanText, Map<String, dynamic>? routine}) _extractSuggestedRoutine(

@@ -17,7 +17,13 @@ class ProgressRepositoryImpl implements ProgressRepository {
     required this.localDataSource,
   });
 
-  String? get _uid => FirebaseAuth.instance.currentUser?.uid;
+  String? get _uid {
+    try {
+      return FirebaseAuth.instance.currentUser?.uid;
+    } catch (_) {
+      return null;
+    }
+  }
 
   @override
   Future<Either<Failure, ProgressStats>> getStats() async {
