@@ -1,7 +1,7 @@
 import 'package:albert/features/login/presentation/getx/login_controller.dart';
 import 'package:albert/features/profile/presentation/getx/profile_controller.dart';
 import 'package:albert/features/profile/presentation/widgets/profile_avatar_picker.dart';
-import 'package:albert/features/profile/presentation/widgets/profile_notification_tile.dart';
+import 'package:albert/features/profile/presentation/widgets/profile_language_selector.dart';
 import 'package:albert/features/profile/presentation/widgets/profile_section_card.dart';
 import 'package:albert/features/profile/presentation/widgets/profile_summary_card.dart';
 import 'package:albert/features/profile/presentation/widgets/profile_text_field.dart';
@@ -96,7 +96,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
-                  'Body',
+                  'profile_tab_body'.tr,
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontFamily: 'Montserrat',
@@ -124,7 +124,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
-                  'Account',
+                  'profile_tab_account'.tr,
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontFamily: 'Montserrat',
@@ -152,7 +152,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
-                  'Settings',
+                  'profile_tab_settings'.tr,
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontFamily: 'Montserrat',
@@ -367,7 +367,7 @@ class _ProfilePageState extends State<ProfilePage> {
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          isEditing ? 'Save' : 'Edit',
+                          isEditing ? 'profile_save'.tr : 'profile_edit'.tr,
                           style: const TextStyle(
                             color: AppColors.primary100,
                             fontWeight: FontWeight.bold,
@@ -382,9 +382,9 @@ class _ProfilePageState extends State<ProfilePage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (isLoggedIn) ...[
-                  const Text(
-                    'Auto-filled from your Google account. Tap Edit to override.',
-                    style: TextStyle(
+                  Text(
+                    'profile_google_autofill'.tr,
+                    style: const TextStyle(
                       color: AppColors.neutral60,
                       fontSize: 12,
                     ),
@@ -392,9 +392,9 @@ class _ProfilePageState extends State<ProfilePage> {
                   const SizedBox(height: 16),
                 ],
                 ProfileTextField(
-                  label: 'Name',
+                  label: 'profile_name'.tr,
                   controller: c.nameController,
-                  hint: 'Athlete',
+                  hint: 'profile_name_hint'.tr,
                   enabled: !isLoggedIn || isEditing,
                 ),
                 const SizedBox(height: 20),
@@ -445,7 +445,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 Row(
                   children: [
                     Text(
-                      'Connected with Google',
+                      'profile_connected_google'.tr,
                       style: TextStyle(
                         color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black,
                         fontWeight: FontWeight.bold,
@@ -470,9 +470,9 @@ class _ProfilePageState extends State<ProfilePage> {
                   ],
                 ),
                 const SizedBox(height: 2),
-                const Text(
-                  'Your profile info syncs automatically.',
-                  style: TextStyle(
+                Text(
+                  'profile_syncs_auto'.tr,
+                  style: const TextStyle(
                     color: AppColors.neutral60,
                     fontSize: 12,
                   ),
@@ -520,7 +520,7 @@ class _ProfilePageState extends State<ProfilePage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Sign in for auto-sync',
+            'profile_signin_autosync'.tr,
             style: TextStyle(
               color: isDark ? Colors.white : Colors.black,
               fontWeight: FontWeight.bold,
@@ -528,9 +528,9 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
           ),
           const SizedBox(height: 4),
-          const Text(
-            'Connect Google to fetch your name and avatar automatically — and unlock Albert.AI.',
-            style: TextStyle(
+          Text(
+            'profile_signin_autosync_sub'.tr,
+            style: const TextStyle(
               color: AppColors.neutral60,
               fontSize: 12,
             ),
@@ -548,14 +548,14 @@ class _ProfilePageState extends State<ProfilePage> {
               ),
               padding: const EdgeInsets.symmetric(vertical: 14),
             ),
-            child: const Row(
+            child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                _GoogleLogo(size: 18),
-                SizedBox(width: 10),
+                const _GoogleLogo(size: 18),
+                const SizedBox(width: 10),
                 Text(
-                  'Continue with Google',
-                  style: TextStyle(
+                  'login_continue_google'.tr,
+                  style: const TextStyle(
                     fontFamily: 'Montserrat',
                     fontWeight: FontWeight.bold,
                     fontSize: 14,
@@ -577,11 +577,11 @@ class _ProfilePageState extends State<ProfilePage> {
         // ── Preferences Card ─────────────────────────────────────────
         ProfileSectionCard(
           icon: Icons.palette_outlined,
-          title: 'PREFERENCES',
+          title: 'profile_preferences_overline'.tr,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Units', style: TextStyle(
+              Text('profile_units_label'.tr, style: TextStyle(
                 color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black,
                 fontWeight: FontWeight.bold,
                 fontSize: 13,
@@ -589,83 +589,79 @@ class _ProfilePageState extends State<ProfilePage> {
               const SizedBox(height: 8),
               const ProfileUnitToggle(),
               const SizedBox(height: 20),
-              Text('App theme', style: TextStyle(
+              Text(
+                'profile_language'.tr,
+                style: TextStyle(
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? Colors.white
+                      : Colors.black,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13,
+                ),
+              ),
+              const SizedBox(height: 8),
+              const ProfileLanguageSelector(),
+              const SizedBox(height: 20),
+              Text('profile_app_theme'.tr, style: TextStyle(
                 color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black,
                 fontWeight: FontWeight.bold,
                 fontSize: 13,
               )),
               const SizedBox(height: 8),
-              Obx(() => Container(
-                decoration: BoxDecoration(
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? AppColors.surfaceLight
-                      : Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: Theme.of(context).dividerColor, width: 0.5),
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<String>(
-                    value: c.appTheme.value,
-                    dropdownColor: Theme.of(context).cardColor,
-                    icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.neutral60),
-                    isExpanded: true,
-                    style: TextStyle(
-                      color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black,
-                      fontSize: 15,
-                    ),
-                    items: ['Light', 'Dark', 'System'].map((theme) {
-                      return DropdownMenuItem<String>(
-                        value: theme,
-                        child: Text(theme, style: TextStyle(
-                          color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black,
-                        )),
-                      );
-                    }).toList(),
-                    onChanged: (val) {
-                      if (val != null) {
-                        c.setAppTheme(val);
-                      }
-                    },
+              Obx(() {
+                final themeLabels = {
+                  'Light': 'profile_theme_light'.tr,
+                  'Dark': 'profile_theme_dark'.tr,
+                  'System': 'profile_theme_system'.tr,
+                };
+                return Container(
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? AppColors.surfaceLight
+                        : Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                        color: Theme.of(context).dividerColor, width: 0.5),
                   ),
-                ),
-              )),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<String>(
+                      value: c.appTheme.value,
+                      dropdownColor: Theme.of(context).cardColor,
+                      icon: const Icon(Icons.keyboard_arrow_down_rounded,
+                          color: AppColors.neutral60),
+                      isExpanded: true,
+                      style: TextStyle(
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? Colors.white
+                            : Colors.black,
+                        fontSize: 15,
+                      ),
+                      items: ['Light', 'Dark', 'System'].map((theme) {
+                        return DropdownMenuItem<String>(
+                          value: theme,
+                          child: Text(
+                            themeLabels[theme] ?? theme,
+                            style: TextStyle(
+                              color: Theme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? Colors.white
+                                  : Colors.black,
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                      onChanged: (val) {
+                        if (val != null) {
+                          c.setAppTheme(val);
+                        }
+                      },
+                    ),
+                  ),
+                );
+              }),
             ],
           ),
-        ),
-        const SizedBox(height: 16),
-
-        // ── Notifications Card ───────────────────────────────────────
-        ProfileSectionCard(
-          icon: Icons.notifications_outlined,
-          title: 'profile_notifications'.tr,
-          child: Obx(() => Column(
-                children: [
-                  ProfileNotificationTile(
-                    title: 'profile_workout_reminders'.tr,
-                    subtitle: 'profile_workout_reminders_sub'.tr,
-                    value: c.workoutReminders.value,
-                    onChanged: (v) => c.workoutReminders.value = v,
-                    enabled: true,
-                  ),
-                  const SizedBox(height: 16),
-                  ProfileNotificationTile(
-                    title: 'profile_streak_alerts'.tr,
-                    subtitle: 'profile_streak_alerts_sub'.tr,
-                    value: c.streakAlerts.value,
-                    onChanged: (v) => c.streakAlerts.value = v,
-                    enabled: true,
-                  ),
-                  const SizedBox(height: 16),
-                  ProfileNotificationTile(
-                    title: 'profile_albert_tips'.tr,
-                    subtitle: 'profile_albert_tips_sub'.tr,
-                    value: c.albertTips.value,
-                    onChanged: (v) => c.albertTips.value = v,
-                    enabled: true,
-                  ),
-                ],
-              )),
         ),
         const SizedBox(height: 16),
 
@@ -720,37 +716,74 @@ class _ProfilePageState extends State<ProfilePage> {
         // ── Danger Zone Card ─────────────────────────────────────────
         ProfileSectionCard(
           icon: Icons.restart_alt_rounded,
-          title: 'DANGER ZONE',
+          title: 'profile_danger_zone'.tr,
           borderColor: AppColors.error100.withValues(alpha: 0.3),
           titleColor: AppColors.error100,
           iconColor: AppColors.error100,
           iconBgColor: AppColors.error100.withValues(alpha: 0.15),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              OutlinedButton.icon(
-                onPressed: () => c.confirmReset(context),
-                icon: Icon(
-                  Icons.refresh_rounded,
-                  color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black,
-                  size: 18,
-                ),
-                label: Text(
-                  'Reset settings',
-                  style: TextStyle(
-                    color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black,
-                    fontFamily: 'Montserrat',
-                    fontWeight: FontWeight.bold,
+          child: Obx(() {
+            final isSignedIn = c.email.value.isNotEmpty || c.isGoogleSignedIn;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: () => c.confirmReset(context),
+                  icon: Icon(
+                    Icons.refresh_rounded,
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? Colors.white
+                        : Colors.black,
+                    size: 18,
+                  ),
+                  label: Text(
+                    'profile_reset_settings'.tr,
+                    style: TextStyle(
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? Colors.white
+                          : Colors.black,
+                      fontFamily: 'Montserrat',
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    side: BorderSide(color: Theme.of(context).dividerColor),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(50),
+                    ),
                   ),
                 ),
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  side: BorderSide(color: Theme.of(context).dividerColor),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(50)),
-                ),
-              ),
-            ],
-          ),
+                if (isSignedIn) ...[
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: () => c.confirmDeleteAccount(context),
+                    icon: const Icon(
+                      Icons.delete_forever_rounded,
+                      color: AppColors.error100,
+                      size: 18,
+                    ),
+                    label: Text(
+                      'profile_delete_account_btn'.tr,
+                      style: const TextStyle(
+                        color: AppColors.error100,
+                        fontFamily: 'Montserrat',
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      side: BorderSide(
+                        color: AppColors.error100.withValues(alpha: 0.6),
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(50),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            );
+          }),
         ),
       ],
     );

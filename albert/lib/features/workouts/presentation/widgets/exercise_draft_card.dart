@@ -153,7 +153,7 @@ class _ExerciseDraftCardState extends State<ExerciseDraftCard> {
                           borderRadius: BorderRadius.circular(20),
                         ),
                         title: Text(
-                          'Remove exercise?',
+                          'workouts_remove_ex_title'.tr,
                           style: TextStyle(
                             color: isDark ? Colors.white : Colors.black,
                             fontSize: 18,
@@ -161,7 +161,7 @@ class _ExerciseDraftCardState extends State<ExerciseDraftCard> {
                           ),
                         ),
                         content: Text(
-                          'Are you sure you want to remove "$name"?',
+                          'workouts_remove_ex_body'.trParams({'name': name}),
                           style: const TextStyle(
                             color: AppColors.neutral60,
                             fontSize: 14,
@@ -174,7 +174,7 @@ class _ExerciseDraftCardState extends State<ExerciseDraftCard> {
                             style: TextButton.styleFrom(
                               foregroundColor: AppColors.neutral60,
                             ),
-                            child: const Text('Cancel'),
+                            child: Text('workouts_cancel'.tr),
                           ),
                           ElevatedButton(
                             onPressed: () => Navigator.of(ctx).pop(true),
@@ -186,7 +186,7 @@ class _ExerciseDraftCardState extends State<ExerciseDraftCard> {
                                 borderRadius: BorderRadius.circular(12),
                               ),
                             ),
-                            child: const Text('Remove'),
+                            child: Text('workouts_remove_btn'.tr),
                           ),
                         ],
                       ),

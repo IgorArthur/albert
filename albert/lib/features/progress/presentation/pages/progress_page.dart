@@ -1,3 +1,4 @@
+import 'package:albert/features/profile/presentation/getx/profile_controller.dart';
 import 'package:albert/features/progress/presentation/getx/progress_controller.dart';
 import 'package:albert/features/progress/presentation/widgets/month_range_picker_dialog.dart';
 import 'package:albert/features/utils/colors/app_colors.dart';
@@ -235,7 +236,9 @@ class _ProgressPageState extends State<ProgressPage> {
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                                 child: Text(
-                                  '${controller.totalSetsIn14Days} sets',
+                                  'progress_sets_count'.trParams({
+                                    'count': '${controller.totalSetsIn14Days}',
+                                  }),
                                   style: const TextStyle(
                                     color: AppColors.primary100,
                                     fontFamily: 'Montserrat',
@@ -472,7 +475,7 @@ class _ProgressPageState extends State<ProgressPage> {
                                 size: 40, color: AppColors.neutral60),
                             const SizedBox(height: 8),
                             Text(
-                              'No workout sessions recorded yet.',
+                              'progress_no_sessions'.tr,
                               style: const TextStyle(color: AppColors.neutral60),
                             ),
                           ],
@@ -637,8 +640,10 @@ class _SessionCard extends StatelessWidget {
 
     // Date & Hour formatting
     final date = session.startedAt;
-    final dateStr =
-        '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+    final langCode = Get.isRegistered<ProfileController>()
+        ? ProfileController.to.language.value
+        : (Get.locale?.languageCode == 'pt' ? 'pt' : 'en');
+    final dateStr = ProfileController.formatDateForLanguage(date, langCode);
     final timeStr =
         '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
 
@@ -679,7 +684,7 @@ class _SessionCard extends StatelessWidget {
                       Text(
                         session.routineName.isNotEmpty
                             ? session.routineName
-                            : 'Workout Session',
+                            : 'progress_session_fallback'.tr,
                         style: TextStyle(
                           color: isDark ? Colors.white : Colors.black,
                           fontFamily: 'Montserrat',
@@ -694,7 +699,10 @@ class _SessionCard extends StatelessWidget {
                               size: 12, color: AppColors.neutral60),
                           const SizedBox(width: 4),
                           Text(
-                            '$dateStr at $timeStr',
+                            'progress_date_at_time'.trParams({
+                              'date': dateStr,
+                              'time': timeStr,
+                            }),
                             style: const TextStyle(
                               color: AppColors.neutral60,
                               fontFamily: 'Montserrat',
@@ -715,9 +723,9 @@ class _SessionCard extends StatelessWidget {
                     color: Colors.green.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Text(
-                    'Active',
-                    style: TextStyle(
+                  child: Text(
+                    'progress_active_badge'.tr,
+                    style: const TextStyle(
                       color: Colors.green,
                       fontFamily: 'Montserrat',
                       fontSize: 10,
@@ -739,13 +747,13 @@ class _SessionCard extends StatelessWidget {
               _SessionStatItem(
                 icon: Icons.format_list_bulleted_rounded,
                 value: '$sets',
-                label: 'Sets',
+                label: 'progress_card_sets'.tr,
               ),
               // Time
               _SessionStatItem(
                 icon: Icons.timer_outlined,
                 value: durationStr,
-                label: 'Time',
+                label: 'progress_card_time'.tr,
               ),
             ],
           ),

@@ -721,4 +721,58 @@ class CoachController extends GetxController {
     required List<Workout> recentWorkouts,
   }) =>
       runSuggestOption(CoachSuggestOption.nextWorkout);
+
+  @visibleForTesting
+  static Map<String, dynamic> buildReportPayload({
+    required String uid,
+    required String messageText,
+    required String reason,
+    required String lang,
+    String note = '',
+  }) {
+    final trimmedReason = reason.trim();
+    final safeReason = trimmedReason.length > 100
+        ? trimmedReason.substring(0, 100)
+        : (trimmedReason.isEmpty ? 'Other' : trimmedReason);
+    final safeMessage = messageText.length > 3800
+        ? messageText.substring(0, 3800)
+        : messageText;
+    final trimmedNote = note.trim();
+    final safeNote =
+        trimmedNote.length > 500 ? trimmedNote.substring(0, 500) : trimmedNote;
+    return {
+      'uid': uid,
+      'reason': safeReason,
+      'messageText': safeMessage,
+      if (safeNote.isNotEmpty) 'note': safeNote,
+      'language': lang,
+      'appVersion': '1.0.0',
+    };
+  }
+
+  Future<bool> reportCoachMessage({
+    required String messageText,
+    required String reason,
+    String note = '',
+  }) async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null || uid.isEmpty) return false;
+    try {
+      final payload = buildReportPayload(
+        uid: uid,
+        messageText: messageText,
+        reason: reason,
+        lang: currentAppLanguage,
+        note: note,
+      );
+      await FirebaseFirestore.instance.collection('coach_reports').add({
+        ...payload,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      return true;
+    } catch (e) {
+      debugPrint('Error submitting AI message report: $e');
+      return false;
+    }
+  }
 }

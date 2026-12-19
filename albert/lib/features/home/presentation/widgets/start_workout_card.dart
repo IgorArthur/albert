@@ -39,7 +39,7 @@ class StartWorkoutCard extends StatelessWidget {
                 children: [
                   Text('home_start_now'.tr).overline(color: Colors.black.withValues(alpha: 0.6)),
                   const SizedBox(height: 4),
-                  Text(
+                  Obx(() => Text(
                     "🔥 ${controller.nextWorkoutName}",
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -49,7 +49,7 @@ class StartWorkoutCard extends StatelessWidget {
                       fontWeight: FontWeight.bold,
                       color: Colors.black,
                     ),
-                  ),
+                  )),
                 ],
               ),
             ],

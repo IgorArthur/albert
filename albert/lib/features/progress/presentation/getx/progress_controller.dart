@@ -1,4 +1,5 @@
 import 'package:albert/core/usecases/usecase.dart';
+import 'package:albert/features/profile/presentation/getx/profile_controller.dart';
 import 'package:albert/features/progress/domain/entities/progress_stats.dart';
 import 'package:albert/features/progress/domain/repositories/progress_repository.dart';
 import 'package:albert/features/progress/domain/usecases/get_progress_stats.dart';
@@ -70,11 +71,18 @@ class ProgressController extends GetxController {
   final RxBool isLoadingSessions = false.obs;
 
   String get customRangeLabel {
+    final isPt = Get.isRegistered<ProfileController>()
+        ? ProfileController.to.language.value == 'pt'
+        : Get.locale?.languageCode == 'pt';
     final range = customDateRange.value;
-    if (range == null) return 'Custom';
+    if (range == null) return 'progress_custom_filter'.tr;
     final s = range.start;
     final e = range.end;
-    return '${s.day.toString().padLeft(2, '0')}/${s.month.toString().padLeft(2, '0')} - ${e.day.toString().padLeft(2, '0')}/${e.month.toString().padLeft(2, '0')}';
+    final sd = s.day.toString().padLeft(2, '0');
+    final sm = s.month.toString().padLeft(2, '0');
+    final ed = e.day.toString().padLeft(2, '0');
+    final em = e.month.toString().padLeft(2, '0');
+    return isPt ? '$sd/$sm - $ed/$em' : '$sm/$sd - $em/$ed';
   }
 
   int get maxSetsIn14Days =>
@@ -315,7 +323,12 @@ class ProgressController extends GetxController {
     final List<DailyProgress> dailyList = [];
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    const weekDays = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+    final isPt = Get.isRegistered<ProfileController>()
+        ? ProfileController.to.language.value == 'pt'
+        : Get.locale?.languageCode == 'pt';
+    final weekDays = isPt
+        ? const ['S', 'T', 'Q', 'Q', 'S', 'S', 'D']
+        : const ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
     for (int i = 13; i >= 0; i--) {
       final targetDate = today.subtract(Duration(days: i));

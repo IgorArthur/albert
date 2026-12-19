@@ -1,5 +1,7 @@
+import 'package:albert/features/profile/presentation/getx/profile_controller.dart';
 import 'package:albert/features/utils/colors/app_colors.dart';
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
 /// Shows a single-month calendar range picker with left/right month navigation.
 Future<DateTimeRange?> showMonthRangePicker({
@@ -35,11 +37,16 @@ class _MonthRangePickerDialog extends StatefulWidget {
 }
 
 class _MonthRangePickerDialogState extends State<_MonthRangePickerDialog> {
-  static const _months = [
+  static const _monthsEn = [
     'January', 'February', 'March', 'April', 'May', 'June',
     'July', 'August', 'September', 'October', 'November', 'December',
   ];
-  static const _weekdays = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+  static const _monthsPt = [
+    'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+    'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
+  ];
+  static const _weekdaysEn = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+  static const _weekdaysPt = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 
   late DateTime _visibleMonth;
   DateTime? _start;
@@ -87,6 +94,11 @@ class _MonthRangePickerDialogState extends State<_MonthRangePickerDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final isPt = Get.isRegistered<ProfileController>()
+        ? ProfileController.to.language.value == 'pt'
+        : Get.locale?.languageCode == 'pt';
+    final months = isPt ? _monthsPt : _monthsEn;
+    final weekdays = isPt ? _weekdaysPt : _weekdaysEn;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDark ? Colors.white : Colors.black;
     final daysInMonth =
@@ -133,7 +145,7 @@ class _MonthRangePickerDialogState extends State<_MonthRangePickerDialog> {
                         ),
                       ),
                       Text(
-                        _months[_visibleMonth.month - 1],
+                        months[_visibleMonth.month - 1],
                         style: TextStyle(
                           color: textColor,
                           fontFamily: 'Montserrat',
@@ -153,7 +165,7 @@ class _MonthRangePickerDialogState extends State<_MonthRangePickerDialog> {
             ),
             const SizedBox(height: 12),
             Row(
-              children: _weekdays
+              children: weekdays
                   .map((w) => Expanded(
                         child: Center(
                           child: Text(w,
@@ -183,8 +195,7 @@ class _MonthRangePickerDialogState extends State<_MonthRangePickerDialog> {
                   onPressed: () => Navigator.of(context).pop(),
                   style: TextButton.styleFrom(
                       foregroundColor: AppColors.neutral60),
-                  child: Text(
-                      MaterialLocalizations.of(context).cancelButtonLabel),
+                  child: Text('workouts_cancel'.tr),
                 ),
                 TextButton(
                   onPressed: _start == null
@@ -194,7 +205,7 @@ class _MonthRangePickerDialogState extends State<_MonthRangePickerDialog> {
                           ),
                   style: TextButton.styleFrom(
                       foregroundColor: AppColors.primary100),
-                  child: Text(MaterialLocalizations.of(context).okButtonLabel),
+                  child: const Text('OK'),
                 ),
               ],
             ),

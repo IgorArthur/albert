@@ -276,11 +276,187 @@ class CoachMessageBubble extends StatelessWidget {
                         ),
                       ),
                     ],
+                    if (!isUser && !isError) ...[
+                      const SizedBox(height: 6),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: GestureDetector(
+                          onTap: () => _showReportDialog(context, message.text),
+                          behavior: HitTestBehavior.opaque,
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 2, left: 8),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.flag_outlined,
+                                  size: 12,
+                                  color:
+                                      AppColors.neutral60.withValues(alpha: 0.8),
+                                ),
+                                const SizedBox(width: 3),
+                                Text(
+                                  'coach_report_btn'.tr,
+                                  style: TextStyle(
+                                    color: AppColors.neutral60
+                                        .withValues(alpha: 0.8),
+                                    fontSize: 10.5,
+                                    fontFamily: 'Montserrat',
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  void _showReportDialog(BuildContext context, String messageText) {
+    final reasons = [
+      'coach_report_reason_unsafe'.tr,
+      'coach_report_reason_inappropriate'.tr,
+      'coach_report_reason_other'.tr,
+    ];
+    var selectedReason = reasons.first;
+    final noteCtrl = TextEditingController();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => AlertDialog(
+          backgroundColor: Theme.of(ctx).cardColor,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: Text(
+            'coach_report_title'.tr,
+            style: TextStyle(
+              color: isDark ? Colors.white : Colors.black,
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'coach_report_sub'.tr,
+                  style: const TextStyle(
+                    color: AppColors.neutral60,
+                    fontSize: 13,
+                    height: 1.35,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: reasons.map((r) {
+                    final selected = selectedReason == r;
+                    return ChoiceChip(
+                      label: Text(r),
+                      selected: selected,
+                      selectedColor: AppColors.primary100,
+                      labelStyle: TextStyle(
+                        color: selected
+                            ? Colors.white
+                            : (isDark ? Colors.white70 : Colors.black87),
+                        fontSize: 12,
+                      ),
+                      onSelected: (_) =>
+                          setModalState(() => selectedReason = r),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: noteCtrl,
+                  maxLines: 2,
+                  maxLength: 300,
+                  style: TextStyle(
+                    color: isDark ? Colors.white : Colors.black,
+                    fontSize: 13,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: 'coach_report_note_hint'.tr,
+                    hintStyle: const TextStyle(
+                      color: AppColors.neutral60,
+                      fontSize: 12.5,
+                    ),
+                    filled: true,
+                    fillColor: isDark
+                        ? Colors.white.withValues(alpha: 0.05)
+                        : Colors.black.withValues(alpha: 0.04),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text(
+                'workouts_cancel'.tr,
+                style: const TextStyle(color: AppColors.neutral60),
+              ),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                final note = noteCtrl.text;
+                Navigator.of(ctx).pop();
+                var ok = false;
+                if (Get.isRegistered<CoachController>()) {
+                  ok = await Get.find<CoachController>().reportCoachMessage(
+                    messageText: messageText,
+                    reason: selectedReason,
+                    note: note,
+                  );
+                }
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        ok
+                            ? 'coach_report_success'.tr
+                            : 'coach_report_error'.tr,
+                        style: TextStyle(
+                          color: isDark ? Colors.white : Colors.black,
+                        ),
+                      ),
+                      backgroundColor: Theme.of(context).cardColor,
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                }
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary100,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: Text('coach_report_submit'.tr),
+            ),
+          ],
         ),
       ),
     );

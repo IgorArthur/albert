@@ -23,7 +23,7 @@ class HomeController extends GetxController {
   String get nextWorkoutName =>
       WorkoutsController.to.routines.isNotEmpty
           ? WorkoutsController.to.routines.first.name
-          : 'No routine';
+          : 'home_no_routine'.tr;
 
   RxList<Routine> get routines => WorkoutsController.to.routines;
 

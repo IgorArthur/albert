@@ -4,6 +4,95 @@ import '../../../utils/colors/app_colors.dart';
 import '../../../utils/disclaimer/health_disclaimer_dialog.dart';
 import '../controllers/onboarding_controller.dart';
 
+String _goalDisplay(String canonical) {
+  switch (canonical) {
+    case 'Lose weight':
+      return 'ob_goal_lose_weight'.tr;
+    case 'Gain muscle mass':
+      return 'ob_goal_gain_muscle'.tr;
+    case 'Strength':
+      return 'ob_goal_strength'.tr;
+    case 'Sport preparation':
+      return 'ob_goal_sport'.tr;
+    case 'General fitness':
+      return 'ob_goal_general'.tr;
+    default:
+      return canonical;
+  }
+}
+
+String _sportDisplay(String canonical) {
+  switch (canonical) {
+    case 'Running':
+      return 'ob_sport_running'.tr;
+    case 'Cycling':
+      return 'ob_sport_cycling'.tr;
+    case 'Swimming':
+      return 'ob_sport_swimming'.tr;
+    case 'Football/Soccer':
+      return 'ob_sport_football'.tr;
+    case 'Basketball':
+      return 'ob_sport_basketball'.tr;
+    case 'Tennis/Padel':
+      return 'ob_sport_tennis'.tr;
+    case 'Martial Arts/Boxing':
+      return 'ob_sport_martial'.tr;
+    case 'CrossFit':
+      return 'ob_sport_crossfit'.tr;
+    case 'Climbing':
+      return 'ob_sport_climbing'.tr;
+    case 'Other':
+      return 'ob_sport_other'.tr;
+    default:
+      return canonical;
+  }
+}
+
+String _levelDisplay(String canonical) {
+  switch (canonical) {
+    case 'Beginner':
+      return 'ob_level_beginner'.tr;
+    case 'Intermediate':
+      return 'ob_level_intermediate'.tr;
+    case 'Advanced':
+      return 'ob_level_advanced'.tr;
+    default:
+      return canonical;
+  }
+}
+
+String _placeDisplay(String canonical) {
+  switch (canonical) {
+    case 'Full Gym':
+      return 'ob_place_gym'.tr;
+    case 'Home (Dumbbells/Bands)':
+      return 'ob_place_home'.tr;
+    case 'Bodyweight':
+      return 'ob_place_bodyweight'.tr;
+    default:
+      return canonical;
+  }
+}
+
+String _limitDisplay(String canonical) {
+  switch (canonical) {
+    case 'None':
+      return 'ob_limit_none'.tr;
+    case 'Knee':
+      return 'ob_limit_knee'.tr;
+    case 'Lower back':
+      return 'ob_limit_back'.tr;
+    case 'Shoulder':
+      return 'ob_limit_shoulder'.tr;
+    case 'Wrist/Elbow':
+      return 'ob_limit_wrist'.tr;
+    case 'Mobility/Wheelchair':
+      return 'ob_limit_mobility'.tr;
+    default:
+      return canonical;
+  }
+}
+
 class OnboardingPage extends StatelessWidget {
   const OnboardingPage({super.key});
 
@@ -30,7 +119,7 @@ class OnboardingPage extends StatelessWidget {
                     ),
                     const SizedBox(height: 20),
                     Text(
-                      'Your starter workout is ready!',
+                      'ob_guest_ready_title'.tr,
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: isDark ? Colors.white : Colors.black,
@@ -39,10 +128,10 @@ class OnboardingPage extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    const Text(
-                      'We built a starter workout plan based on your preferences.',
+                    Text(
+                      'ob_guest_ready_sub'.tr,
                       textAlign: TextAlign.center,
-                      style: TextStyle(
+                      style: const TextStyle(
                         color: AppColors.neutral60,
                         fontSize: 14,
                         height: 1.4,
@@ -58,18 +147,18 @@ class OnboardingPage extends StatelessWidget {
                         color: AppColors.primary100.withValues(alpha: 0.10),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Row(
+                      child: Row(
                         children: [
-                          Icon(
+                          const Icon(
                             Icons.info_outline_rounded,
                             color: AppColors.primary100,
                             size: 18,
                           ),
-                          SizedBox(width: 10),
+                          const SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              'Reminder: sign in anytime to ask Coach Albert custom questions and sync your progress.',
-                              style: TextStyle(
+                              'ob_guest_ready_reminder'.tr,
+                              style: const TextStyle(
                                 color: AppColors.neutral60,
                                 fontSize: 12.5,
                                 height: 1.35,
@@ -92,9 +181,9 @@ class OnboardingPage extends StatelessWidget {
                             borderRadius: BorderRadius.circular(14),
                           ),
                         ),
-                        child: const Text(
-                          'Continue to Home',
-                          style: TextStyle(
+                        child: Text(
+                          'ob_continue_home'.tr,
+                          style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
                           ),
@@ -104,9 +193,9 @@ class OnboardingPage extends StatelessWidget {
                     const SizedBox(height: 8),
                     TextButton(
                       onPressed: () => c.goToLogin(context),
-                      child: const Text(
-                        'Sign in now',
-                        style: TextStyle(color: AppColors.neutral60),
+                      child: Text(
+                        'ob_signin_now'.tr,
+                        style: const TextStyle(color: AppColors.neutral60),
                       ),
                     ),
                   ],
@@ -127,7 +216,7 @@ class OnboardingPage extends StatelessWidget {
                     ),
                     const SizedBox(height: 24),
                     Text(
-                      'Generating your custom workout...',
+                      'ob_generating_title'.tr,
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: isDark ? Colors.white : Colors.black,
@@ -136,10 +225,10 @@ class OnboardingPage extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    const Text(
-                      'Coach Albert is tailoring a plan for your goals, schedule, and needs.',
+                    Text(
+                      'ob_generating_sub'.tr,
                       textAlign: TextAlign.center,
-                      style: TextStyle(
+                      style: const TextStyle(
                         color: AppColors.neutral60,
                         fontSize: 14,
                         height: 1.4,
@@ -151,239 +240,244 @@ class OnboardingPage extends StatelessWidget {
             );
           }
           return Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-              child: Row(
-                children: [
-                  Obx(() => c.currentPage.value > 0
-                      ? IconButton(
-                          onPressed: c.previousPage,
-                          icon: Icon(
-                            Icons.arrow_back_ios_new_rounded,
-                            color: isDark ? Colors.white : Colors.black,
-                            size: 20,
-                          ),
-                        )
-                      : const SizedBox(width: 48)),
-                  Expanded(
-                    child: Obx(() => ClipRRect(
-                          borderRadius: BorderRadius.circular(6),
-                          child: LinearProgressIndicator(
-                            value: (c.currentPage.value + 1) / c.totalSteps,
-                            minHeight: 6,
-                            backgroundColor: AppColors.neutral30,
-                            valueColor: const AlwaysStoppedAnimation<Color>(
-                              AppColors.primary100,
-                            ),
-                          ),
-                        )),
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      showDialog(
-                        context: context,
-                        builder: (ctx) => AlertDialog(
-                          backgroundColor: Theme.of(ctx).cardColor,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          title: Text(
-                            'Skip personalization?',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                child: Row(
+                  children: [
+                    Obx(() => c.currentPage.value > 0
+                        ? IconButton(
+                            onPressed: c.previousPage,
+                            icon: Icon(
+                              Icons.arrow_back_ios_new_rounded,
                               color: isDark ? Colors.white : Colors.black,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
+                              size: 20,
                             ),
-                          ),
-                          content: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Text(
-                                'If you skip, Coach Albert won\'t be able to build a workout tailored specifically to your goals, schedule, and physical needs.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: AppColors.neutral60,
-                                  fontSize: 14,
-                                ),
+                          )
+                        : const SizedBox(width: 48)),
+                    Expanded(
+                      child: Obx(() => ClipRRect(
+                            borderRadius: BorderRadius.circular(6),
+                            child: LinearProgressIndicator(
+                              value: (c.currentPage.value + 1) / c.totalSteps,
+                              minHeight: 6,
+                              backgroundColor: AppColors.neutral30,
+                              valueColor: const AlwaysStoppedAnimation<Color>(
+                                AppColors.primary100,
                               ),
-                              const SizedBox(height: 12),
-                              Text(
-                                'disclaimer_skip_note'.tr,
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  color: AppColors.neutral60,
-                                  fontSize: 11.5,
-                                  height: 1.35,
+                            ),
+                          )),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        showDialog(
+                          context: context,
+                          builder: (ctx) => AlertDialog(
+                            backgroundColor: Theme.of(ctx).cardColor,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            title: Text(
+                              'ob_skip_title'.tr,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: isDark ? Colors.white : Colors.black,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            content: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  'ob_skip_body'.tr,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: AppColors.neutral60,
+                                    fontSize: 14,
+                                  ),
                                 ),
+                                const SizedBox(height: 12),
+                                Text(
+                                  'disclaimer_skip_note'.tr,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: AppColors.neutral60,
+                                    fontSize: 11.5,
+                                    height: 1.35,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            actionsAlignment: MainAxisAlignment.center,
+                            actionsOverflowAlignment:
+                                OverflowBarAlignment.center,
+                            actionsPadding:
+                                const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                            actions: [
+                              TextButton(
+                                onPressed: () {
+                                  Navigator.of(ctx).pop();
+                                  c.complete(context, skipped: true);
+                                },
+                                style: TextButton.styleFrom(
+                                  foregroundColor: AppColors.neutral60,
+                                ),
+                                child: Text('ob_skip_create_own'.tr),
+                              ),
+                              ElevatedButton(
+                                onPressed: () => Navigator.of(ctx).pop(),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppColors.primary100,
+                                  foregroundColor: Colors.white,
+                                  elevation: 0,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                                child: Text('ob_skip_continue'.tr),
                               ),
                             ],
                           ),
-                          actionsAlignment: MainAxisAlignment.center,
-                          actionsOverflowAlignment: OverflowBarAlignment.center,
-                          actionsPadding:
-                              const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                          actions: [
-                            TextButton(
-                              onPressed: () {
-                                Navigator.of(ctx).pop();
-                                c.complete(context, skipped: true);
-                              },
-                              style: TextButton.styleFrom(
-                                foregroundColor: AppColors.neutral60,
-                              ),
-                              child: const Text('Create my own workout'),
-                            ),
-                            ElevatedButton(
-                              onPressed: () => Navigator.of(ctx).pop(),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.primary100,
-                                foregroundColor: Colors.white,
-                                elevation: 0,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
-                              child: const Text('Continue setup'),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                    child: const Text(
-                      'Skip',
-                      style: TextStyle(color: AppColors.neutral60),
+                        );
+                      },
+                      child: Text(
+                        'ob_skip_btn'.tr,
+                        style: const TextStyle(color: AppColors.neutral60),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            Expanded(
-              child: PageView(
-                controller: c.pageController,
-                physics: const NeverScrollableScrollPhysics(),
-                onPageChanged: (i) => c.currentPage.value = i,
-                children: [
-                  _WelcomeStep(isDark: isDark),
-                  _GoalStep(c: c, isDark: isDark),
-                  _LevelStep(c: c, isDark: isDark),
-                  _ScheduleStep(c: c, isDark: isDark),
-                  if (c.isSignedIn) _LimitationsStep(c: c, isDark: isDark),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-              child: Obx(() {
-                final isLastStep = c.currentPage.value == c.totalSteps - 1;
-                final canProceed = !c.isSaving.value &&
-                    (!isLastStep || c.disclaimerAccepted.value);
-
-                return Column(
-                  mainAxisSize: MainAxisSize.min,
+              Expanded(
+                child: PageView(
+                  controller: c.pageController,
+                  physics: const NeverScrollableScrollPhysics(),
+                  onPageChanged: (i) => c.currentPage.value = i,
                   children: [
-                    if (isLastStep) ...[
-                      GestureDetector(
-                        onTap: () => c.disclaimerAccepted.value =
-                            !c.disclaimerAccepted.value,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 10,
-                          ),
-                          margin: const EdgeInsets.only(bottom: 12),
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).cardColor,
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: c.disclaimerAccepted.value
-                                  ? AppColors.primary100.withValues(alpha: 0.6)
-                                  : Theme.of(context).dividerColor,
+                    _WelcomeStep(isDark: isDark),
+                    _GoalStep(c: c, isDark: isDark),
+                    _LevelStep(c: c, isDark: isDark),
+                    _ScheduleStep(c: c, isDark: isDark),
+                    if (c.isSignedIn) _LimitationsStep(c: c, isDark: isDark),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                child: Obx(() {
+                  final isLastStep = c.currentPage.value == c.totalSteps - 1;
+                  final canProceed = !c.isSaving.value &&
+                      (!isLastStep || c.disclaimerAccepted.value);
+
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (isLastStep) ...[
+                        GestureDetector(
+                          onTap: () => c.disclaimerAccepted.value =
+                              !c.disclaimerAccepted.value,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
                             ),
-                          ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              SizedBox(
-                                width: 22,
-                                height: 22,
-                                child: Checkbox(
-                                  value: c.disclaimerAccepted.value,
-                                  activeColor: AppColors.primary100,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(5),
-                                  ),
-                                  onChanged: (v) =>
-                                      c.disclaimerAccepted.value = v ?? false,
-                                ),
+                            margin: const EdgeInsets.only(bottom: 12),
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).cardColor,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: c.disclaimerAccepted.value
+                                    ? AppColors.primary100
+                                        .withValues(alpha: 0.6)
+                                    : Theme.of(context).dividerColor,
                               ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'disclaimer_onboarding_ack'.tr,
-                                      style: const TextStyle(
-                                        color: AppColors.neutral60,
-                                        fontSize: 12,
-                                        height: 1.35,
-                                      ),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                SizedBox(
+                                  width: 22,
+                                  height: 22,
+                                  child: Checkbox(
+                                    value: c.disclaimerAccepted.value,
+                                    activeColor: AppColors.primary100,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(5),
                                     ),
-                                    const SizedBox(height: 4),
-                                    GestureDetector(
-                                      onTap: () =>
-                                          showHealthDisclaimerDialog(context),
-                                      child: Text(
-                                        'disclaimer_learn_more'.tr,
+                                    onChanged: (v) =>
+                                        c.disclaimerAccepted.value = v ?? false,
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'disclaimer_onboarding_ack'.tr,
                                         style: const TextStyle(
-                                          color: AppColors.primary100,
+                                          color: AppColors.neutral60,
                                           fontSize: 12,
-                                          fontWeight: FontWeight.w700,
+                                          height: 1.35,
                                         ),
                                       ),
-                                    ),
-                                  ],
+                                      const SizedBox(height: 4),
+                                      GestureDetector(
+                                        onTap: () =>
+                                            showHealthDisclaimerDialog(context),
+                                        child: Text(
+                                          'disclaimer_learn_more'.tr,
+                                          style: const TextStyle(
+                                            color: AppColors.primary100,
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                      SizedBox(
+                        width: double.infinity,
+                        height: 52,
+                        child: ElevatedButton(
+                          onPressed:
+                              canProceed ? () => c.nextPage(context) : null,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary100,
+                            disabledBackgroundColor: AppColors.neutral30,
+                            foregroundColor: Colors.white,
+                            disabledForegroundColor: AppColors.neutral60,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+                          child: Text(
+                            c.currentPage.value == 0
+                                ? 'ob_btn_get_started'.tr
+                                : (isLastStep
+                                    ? 'ob_btn_finish'.tr
+                                    : 'ob_btn_continue'.tr),
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ),
                     ],
-                    SizedBox(
-                      width: double.infinity,
-                      height: 52,
-                      child: ElevatedButton(
-                        onPressed:
-                            canProceed ? () => c.nextPage(context) : null,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary100,
-                          disabledBackgroundColor: AppColors.neutral30,
-                          foregroundColor: Colors.white,
-                          disabledForegroundColor: AppColors.neutral60,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                        ),
-                        child: Text(
-                          c.currentPage.value == 0
-                              ? 'Get Started'
-                              : (isLastStep ? 'Finish' : 'Continue'),
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                );
-              }),
-            ),
-          ],
-        );
+                  );
+                }),
+              ),
+            ],
+          );
         }),
       ),
     );
@@ -416,7 +510,7 @@ class _WelcomeStep extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           Text(
-            'Welcome to Albert',
+            'ob_welcome_title'.tr,
             style: TextStyle(
               color: isDark ? Colors.white : Colors.black,
               fontSize: 28,
@@ -424,9 +518,9 @@ class _WelcomeStep extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          const Text(
-            'Let\'s set up your training profile in under a minute so Coach Albert can tailor workouts to your goals and needs.',
-            style: TextStyle(
+          Text(
+            'ob_welcome_sub'.tr,
+            style: const TextStyle(
               color: AppColors.neutral60,
               fontSize: 15.5,
               height: 1.5,
@@ -451,7 +545,7 @@ class _GoalStep extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'What is your main goal?',
+            'ob_goal_title'.tr,
             style: TextStyle(
               color: isDark ? Colors.white : Colors.black,
               fontSize: 24,
@@ -459,16 +553,16 @@ class _GoalStep extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Coach Albert uses this to tailor your workouts.',
-            style: TextStyle(color: AppColors.neutral60, fontSize: 14),
+          Text(
+            'ob_goal_sub'.tr,
+            style: const TextStyle(color: AppColors.neutral60, fontSize: 14),
           ),
           const SizedBox(height: 24),
           Obx(() => Column(
                 children: c.availableGoals.map((g) {
                   final selected = c.selectedGoal.value == g;
                   return _OptionTile(
-                    label: g,
+                    label: _goalDisplay(g),
                     selected: selected,
                     isDark: isDark,
                     onTap: () => c.selectedGoal.value = g,
@@ -484,7 +578,7 @@ class _GoalStep extends StatelessWidget {
               children: [
                 const SizedBox(height: 16),
                 Text(
-                  'Which sport?',
+                  'ob_sport_label'.tr,
                   style: TextStyle(
                     color: isDark ? Colors.white : Colors.black,
                     fontSize: 16,
@@ -498,7 +592,7 @@ class _GoalStep extends StatelessWidget {
                   children: OnboardingController.sports.map((s) {
                     final selected = c.selectedSport.value == s;
                     return ChoiceChip(
-                      label: Text(s),
+                      label: Text(_sportDisplay(s)),
                       selected: selected,
                       selectedColor: AppColors.primary100,
                       labelStyle: TextStyle(
@@ -532,18 +626,23 @@ class _LevelStep extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Your training experience',
+            'ob_level_title'.tr,
             style: TextStyle(
               color: isDark ? Colors.white : Colors.black,
               fontSize: 24,
               fontWeight: FontWeight.w700,
             ),
           ),
+          const SizedBox(height: 8),
+          Text(
+            'ob_level_sub'.tr,
+            style: const TextStyle(color: AppColors.neutral60, fontSize: 14),
+          ),
           const SizedBox(height: 24),
           Obx(() => Column(
                 children: OnboardingController.levels.map((lvl) {
                   return _OptionTile(
-                    label: lvl,
+                    label: _levelDisplay(lvl),
                     selected: c.selectedLevel.value == lvl,
                     isDark: isDark,
                     onTap: () => c.selectedLevel.value = lvl,
@@ -569,7 +668,7 @@ class _ScheduleStep extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Schedule & equipment',
+            'ob_schedule_title'.tr,
             style: TextStyle(
               color: isDark ? Colors.white : Colors.black,
               fontSize: 24,
@@ -578,7 +677,8 @@ class _ScheduleStep extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           Obx(() => Text(
-                'Days per week: ${c.daysPerWeek.value}',
+                'ob_days_per_week'
+                    .trParams({'days': '${c.daysPerWeek.value}'}),
                 style: TextStyle(
                   color: isDark ? Colors.white : Colors.black,
                   fontWeight: FontWeight.w600,
@@ -594,7 +694,8 @@ class _ScheduleStep extends StatelessWidget {
               )),
           const SizedBox(height: 12),
           Obx(() => Text(
-                'Session duration: ${c.sessionMinutes.value} min',
+                'ob_session_duration'
+                    .trParams({'mins': '${c.sessionMinutes.value}'}),
                 style: TextStyle(
                   color: isDark ? Colors.white : Colors.black,
                   fontWeight: FontWeight.w600,
@@ -606,7 +707,7 @@ class _ScheduleStep extends StatelessWidget {
                 children: [30, 45, 60, 90].map((mins) {
                   final selected = c.sessionMinutes.value == mins;
                   return ChoiceChip(
-                    label: Text('$mins min'),
+                    label: Text('ob_mins_chip'.trParams({'mins': '$mins'})),
                     selected: selected,
                     selectedColor: AppColors.primary100,
                     labelStyle: TextStyle(
@@ -622,7 +723,7 @@ class _ScheduleStep extends StatelessWidget {
           Obx(() => Column(
                 children: OnboardingController.places.map((p) {
                   return _OptionTile(
-                    label: p,
+                    label: _placeDisplay(p),
                     selected: c.selectedPlace.value == p,
                     isDark: isDark,
                     onTap: () => c.selectedPlace.value = p,
@@ -648,7 +749,7 @@ class _LimitationsStep extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Any injuries or limitations?',
+            'ob_limits_title'.tr,
             style: TextStyle(
               color: isDark ? Colors.white : Colors.black,
               fontSize: 24,
@@ -656,9 +757,9 @@ class _LimitationsStep extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
-            'We will keep these in mind when suggesting exercises.',
-            style: TextStyle(color: AppColors.neutral60, fontSize: 14),
+          Text(
+            'ob_limits_sub'.tr,
+            style: const TextStyle(color: AppColors.neutral60, fontSize: 14),
           ),
           const SizedBox(height: 20),
           Obx(() => Wrap(
@@ -667,7 +768,7 @@ class _LimitationsStep extends StatelessWidget {
                 children: OnboardingController.limitationOptions.map((item) {
                   final selected = c.selectedLimitations.contains(item);
                   return FilterChip(
-                    label: Text(item),
+                    label: Text(_limitDisplay(item)),
                     selected: selected,
                     selectedColor: AppColors.primary100,
                     labelStyle: TextStyle(
@@ -685,7 +786,7 @@ class _LimitationsStep extends StatelessWidget {
             maxLines: 3,
             style: TextStyle(color: isDark ? Colors.white : Colors.black),
             decoration: InputDecoration(
-              hintText: 'Optional details (e.g. avoid deep knee flexion)...',
+              hintText: 'ob_limits_hint'.tr,
               hintStyle: const TextStyle(color: AppColors.neutral60),
               filled: true,
               fillColor: Theme.of(context).cardColor,

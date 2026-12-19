@@ -53,7 +53,7 @@ class WorkoutPage extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 6),
-              Text('Logged Workouts history'.tr).body1(color: AppColors.neutral60),
+              Text('workouts_logged_history'.tr).body1(color: AppColors.neutral60),
               const SizedBox(height: 32),
               // Workouts List
               Obx(() {
@@ -90,7 +90,7 @@ class WorkoutPage extends StatelessWidget {
                             size: 48,
                           ),
                           const SizedBox(height: 16),
-                          Text('No workouts logged yet.')
+                          Text('workouts_no_logged'.tr)
                               .subtitle2(color: AppColors.neutral60),
                         ],
                       ),

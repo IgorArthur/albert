@@ -53,4 +53,10 @@ ios/Runner/GoogleServices-Info.plist
 lib/features/utils/firebase/files/firebase_options.dart
 
 # Environment variables
-.env
+.env
+
+# Android release signing secrets
+android/key.properties
+*.jks
+*.keystore
+

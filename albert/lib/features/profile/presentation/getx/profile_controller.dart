@@ -10,6 +10,7 @@ import 'package:albert/features/workouts/data/models/workout_model.dart';
 import 'package:albert/features/workouts/presentation/getx/session_controller.dart';
 import 'package:albert/features/workouts/presentation/getx/workouts_controller.dart';
 import 'package:albert/features/workouts/presentation/controllers/workout_controller.dart';
+import 'package:albert/features/profile/data/services/account_deletion_service.dart';
 import 'package:albert/features/profile/domain/models/user_profile.dart';
 import 'package:albert/features/profile/domain/repositories/profile_repository.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -466,52 +467,60 @@ class ProfileController extends GetxController {
     );
   }
 
+  bool get isGoogleSignedIn => FirebaseAuth.instance.currentUser != null;
+
+  Future<void> _clearAllLocalUserState() async {
+    await Get.find<ProfileRepository>().clearProfile();
+    await boxRoutines.clear();
+    await boxWorkoutSessions.clear();
+    await boxActiveSession.clear();
+    await OnboardingLocalDataSourceImpl().clear();
+    if (Hive.isBoxOpen('workoutCacheBox')) {
+      await Hive.box<WorkoutModel>('workoutCacheBox').clear();
+    }
+    if (Hive.isBoxOpen('coachChatBox')) {
+      await Hive.box('coachChatBox').clear();
+    }
+    if (Hive.isBoxOpen('coachUsageBox')) {
+      await Hive.box('coachUsageBox').clear();
+    }
+
+    displayName.value = 'Athlete';
+    email.value = '';
+    photoUrl.value = '';
+    selectedAvatar.value = '💪';
+    nameController.text = 'Athlete';
+    emailController.text = '';
+    dateOfBirth.value = null;
+    birthdayController.text = '';
+
+    if (Get.isRegistered<OnboardingController>()) {
+      Get.delete<OnboardingController>(force: true);
+    }
+    if (Get.isRegistered<SessionController>()) {
+      SessionController.to.activeSession.value = null;
+      SessionController.to.pendingSession.value = null;
+    }
+    if (Get.isRegistered<WorkoutsController>()) {
+      WorkoutsController.to.reloadLocalOnly();
+    }
+    if (Get.isRegistered<WorkoutController>()) {
+      Get.find<WorkoutController>().loadWorkouts();
+    }
+    if (Get.isRegistered<ProgressController>()) {
+      await ProgressController.to.reloadFromLocalOnly();
+    }
+    if (Get.isRegistered<CoachController>()) {
+      Get.find<CoachController>().messages.clear();
+    }
+  }
+
   void signOut(BuildContext context) async {
     showLoadingOverlay(context, 'logout_loading'.tr);
     try {
-      await Get.find<ProfileRepository>().clearProfile();
       await FirebaseAuth.instance.signOut();
       await GoogleSignIn.instance.signOut();
-
-      // Clear user-scoped local caches so guest mode starts clean
-      await boxRoutines.clear();
-      await boxWorkoutSessions.clear();
-      await boxActiveSession.clear();
-      await OnboardingLocalDataSourceImpl().clear();
-      if (Hive.isBoxOpen('workoutCacheBox')) {
-        await Hive.box<WorkoutModel>('workoutCacheBox').clear();
-      }
-      if (Hive.isBoxOpen('coachChatBox')) {
-        await Hive.box('coachChatBox').clear();
-      }
-
-      displayName.value = 'Athlete';
-      email.value = '';
-      photoUrl.value = '';
-      selectedAvatar.value = '💪';
-      dateOfBirth.value = null;
-      birthdayController.text = '';
-
-      if (Get.isRegistered<OnboardingController>()) {
-        Get.delete<OnboardingController>(force: true);
-      }
-      if (Get.isRegistered<SessionController>()) {
-        SessionController.to.activeSession.value = null;
-        SessionController.to.pendingSession.value = null;
-      }
-      if (Get.isRegistered<WorkoutsController>()) {
-        WorkoutsController.to.reloadLocalOnly();
-      }
-      if (Get.isRegistered<WorkoutController>()) {
-        Get.find<WorkoutController>().loadWorkouts();
-      }
-      if (Get.isRegistered<ProgressController>()) {
-        await ProgressController.to.reloadFromLocalOnly();
-      }
-      if (Get.isRegistered<CoachController>()) {
-        CoachController controller = Get.find<CoachController>();
-        controller.messages.clear();
-      }
+      await _clearAllLocalUserState();
     } catch (e) {
       debugPrint('Error during sign out: $e');
     } finally {
@@ -521,5 +530,94 @@ class ProfileController extends GetxController {
     }
     // Navigate back to the Login page.
     router.go(Routes.loginPage);
+  }
+
+  void confirmDeleteAccount(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Theme.of(ctx).cardColor,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          'profile_delete_account_title'.tr,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: isDark ? Colors.white : Colors.black,
+            fontWeight: FontWeight.bold,
+            fontSize: 18,
+          ),
+        ),
+        content: Text(
+          'profile_delete_account_body'.tr,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            color: AppColors.neutral60,
+            fontSize: 14,
+            height: 1.4,
+          ),
+        ),
+        actionsAlignment: MainAxisAlignment.center,
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(
+              'profile_reset_cancel'.tr,
+              style: const TextStyle(color: AppColors.neutral60),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              deleteAccount(context);
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.error100,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            child: Text(
+              'profile_delete_account_confirm'.tr,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> deleteAccount(BuildContext context) async {
+    showLoadingOverlay(context, 'profile_delete_account_loading'.tr);
+    var deleted = false;
+    try {
+      await AccountDeletionService().deleteCurrentAccountAndData();
+      await _clearAllLocalUserState();
+      deleted = true;
+    } catch (e) {
+      debugPrint('Error deleting account: $e');
+    } finally {
+      if (context.mounted) {
+        Navigator.of(context, rootNavigator: true).pop();
+      }
+    }
+
+    if (deleted) {
+      router.go(Routes.loginPage);
+    } else if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'profile_delete_account_error'.tr,
+            style: const TextStyle(color: Colors.white),
+          ),
+          backgroundColor: AppColors.error100,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 }

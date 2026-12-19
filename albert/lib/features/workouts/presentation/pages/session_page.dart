@@ -1,3 +1,4 @@
+import 'package:albert/features/profile/presentation/getx/profile_controller.dart';
 import 'package:albert/features/utils/colors/app_colors.dart';
 import 'package:albert/features/utils/fonts/app_fonts.dart';
 import 'package:albert/features/workouts/presentation/getx/session_controller.dart';
@@ -435,11 +436,16 @@ class _ExerciseInfo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final unit = Get.isRegistered<ProfileController>()
+        ? ProfileController.to.weightUnitDisplay
+        : 'KG';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          name.isEmpty ? 'Exercise ${index + 1}' : name,
+          name.isEmpty
+              ? 'session_exercise_fallback'.trParams({'index': '${index + 1}'})
+              : name,
           style: TextStyle(
             color: done ? AppColors.neutral60 : Colors.white,
             fontFamily: 'Montserrat',
@@ -453,12 +459,12 @@ class _ExerciseInfo extends StatelessWidget {
         const SizedBox(height: 8),
         Row(
           children: [
-            _Chip(label: '$sets SETS'),
+            _Chip(label: '$sets ${'workouts_sets'.tr}'),
             const SizedBox(width: 8),
-            _Chip(label: '$reps REPS'),
+            _Chip(label: '$reps ${'workouts_reps'.tr}'),
             if (kg > 0) ...[
               const SizedBox(width: 8),
-              _Chip(label: '${kg % 1 == 0 ? kg.toInt() : kg} KG'),
+              _Chip(label: '${kg % 1 == 0 ? kg.toInt() : kg} $unit'),
             ],
           ],
         ),

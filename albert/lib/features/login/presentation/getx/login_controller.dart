@@ -102,9 +102,9 @@ class LoginController extends GetxController {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text(
-              'Failed to sign in with Google. Please try again.',
-              style: TextStyle(color: Colors.white),
+            content: Text(
+              'login_google_error'.tr,
+              style: const TextStyle(color: Colors.white),
             ),
             backgroundColor: Colors.red.withValues(alpha: 0.85),
             behavior: SnackBarBehavior.floating,
