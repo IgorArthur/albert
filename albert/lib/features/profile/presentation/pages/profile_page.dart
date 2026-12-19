@@ -214,14 +214,14 @@ class _ProfilePageState extends State<ProfilePage> {
         // ── Birthday Card ────────────────────────────────────────────
         ProfileSectionCard(
           icon: Icons.cake_outlined,
-          title: 'BIRTHDAY',
+          title: 'profile_birthday_overline'.tr,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Date of birth').body2Bold(
+                  Text('profile_dob_label'.tr).body2Bold(
                     color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black,
                   ),
                   const SizedBox(height: 8),
@@ -241,8 +241,12 @@ class _ProfilePageState extends State<ProfilePage> {
                         children: [
                           Obx(() {
                             final hasBirthday = c.dateOfBirth.value != null;
+                            // Subscribe to language changes so placeholder/date flips live
+                            c.language.value;
                             return Text(
-                              hasBirthday ? c.formattedBirthday : 'dd/mm/aaaa',
+                              hasBirthday
+                                  ? c.formattedBirthday
+                                  : 'profile_dob_placeholder'.tr,
                               style: TextStyle(
                                 color: hasBirthday
                                     ? (Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black)
@@ -290,9 +294,9 @@ class _ProfilePageState extends State<ProfilePage> {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Age',
-                          style: TextStyle(
+                        Text(
+                          'profile_age_label'.tr,
+                          style: const TextStyle(
                             color: AppColors.neutral60,
                             fontSize: 12,
                           ),
@@ -318,7 +322,7 @@ class _ProfilePageState extends State<ProfilePage> {
         // Save body info button
         _PrimaryButtonWithIcon(
           icon: Icons.shopping_bag_outlined,
-          label: 'Save body info',
+          label: 'profile_save_body_info'.tr,
           onTap: c.saveBodyInfo,
         ),
       ],
@@ -662,6 +666,54 @@ class _ProfilePageState extends State<ProfilePage> {
                   ),
                 ],
               )),
+        ),
+        const SizedBox(height: 16),
+
+        // ── Health & AI Notice Card ───────────────────────────────────
+        ProfileSectionCard(
+          icon: Icons.health_and_safety_outlined,
+          title: 'disclaimer_section_overline'.tr,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'disclaimer_settings_summary'.tr,
+                style: const TextStyle(
+                  color: AppColors.neutral60,
+                  fontSize: 13,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 14),
+              OutlinedButton.icon(
+                onPressed: () => showHealthDisclaimerDialog(context),
+                icon: Icon(
+                  Icons.info_outline_rounded,
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? Colors.white
+                      : Colors.black,
+                  size: 18,
+                ),
+                label: Text(
+                  'disclaimer_read_btn'.tr,
+                  style: TextStyle(
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? Colors.white
+                        : Colors.black,
+                    fontFamily: 'Montserrat',
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  side: BorderSide(color: Theme.of(context).dividerColor),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(50),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 16),
 

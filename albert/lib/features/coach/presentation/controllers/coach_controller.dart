@@ -19,10 +19,13 @@ import 'package:hive_flutter/hive_flutter.dart';
 import '../../../workouts/domain/entities/workout.dart';
 import '../../data/datasources/coach_cache_local_datasource.dart';
 import '../../data/datasources/coach_intent_catalog_datasource.dart';
+import '../../data/datasources/coach_kb_datasource.dart';
 import '../../data/datasources/coach_remote_datasource.dart';
 import '../../data/datasources/coach_usage_datasource.dart';
 import '../../domain/entities/coach_message.dart';
+import '../../domain/services/coach_suggest_service.dart';
 import '../../domain/services/intent_matcher.dart';
+import '../../domain/services/knowledge_retriever.dart';
 import '../../domain/usecases/answer_faq.dart';
 import '../../domain/usecases/ask_coach_question.dart';
 import '../../domain/usecases/evaluate_workout.dart';
@@ -34,10 +37,12 @@ class CoachController extends GetxController {
   final AskCoachQuestion askCoachQuestion;
   final CoachCacheLocalDataSource? cacheDataSource;
   final CoachIntentCatalogDataSource? catalogDataSource;
+  final CoachKbDataSource? kbDataSource;
   final CoachRemoteDataSource? remoteDataSource;
   final CoachUsageDataSource? usageDataSource;
 
   FaqCoachGateway? _faqGateway;
+  KnowledgeRetriever? _kbRetriever;
   OnboardingProfile? _onboardingProfile;
 
   CoachController({
@@ -46,6 +51,7 @@ class CoachController extends GetxController {
     required this.askCoachQuestion,
     this.cacheDataSource,
     this.catalogDataSource,
+    this.kbDataSource,
     this.remoteDataSource,
     this.usageDataSource,
   });
@@ -62,7 +68,7 @@ class CoachController extends GetxController {
   void onInit() {
     super.onInit();
     _loadHistory();
-    _initFaqGateway();
+    _initKnowledgeAndFaq();
     _loadOnboarding();
   }
 
@@ -73,7 +79,22 @@ class CoachController extends GetxController {
     } catch (_) {}
   }
 
-  Future<void> _initFaqGateway() async {
+  Future<void> reloadForAuthChange() async {
+    messages.clear();
+    await _loadHistory();
+    await _loadOnboarding();
+  }
+
+  Future<void> _initKnowledgeAndFaq() async {
+    if (kbDataSource != null) {
+      try {
+        final kb = await kbDataSource!.load();
+        _kbRetriever = KnowledgeRetriever(kb);
+      } catch (e) {
+        debugPrint('CoachController initKnowledgeBase error: $e');
+      }
+    }
+
     if (cacheDataSource == null ||
         catalogDataSource == null ||
         remoteDataSource == null) {
@@ -87,8 +108,9 @@ class CoachController extends GetxController {
         matcher: IntentMatcher(catalog),
         cache: cacheDataSource!,
         remote: remoteDataSource!,
-        currentLang: () => Get.locale?.languageCode == 'en' ? 'en' : 'pt',
+        currentLang: () => currentAppLanguage,
         usage: usageDataSource,
+        retriever: _kbRetriever,
       );
     } catch (e) {
       debugPrint('CoachController initFaqGateway error: $e');
@@ -117,14 +139,23 @@ class CoachController extends GetxController {
           : MessageSender.user;
       final ts = DateTime.tryParse(item['timestamp'] as String? ?? '') ??
           DateTime.now();
+      final rawText = item['text'] as String? ?? '';
+      Map<String, dynamic>? savedRoutine = item['suggestedRoutine'] is Map
+          ? Map<String, dynamic>.from(item['suggestedRoutine'] as Map)
+          : null;
+      var displayText = rawText;
+      if (sender == MessageSender.coach &&
+          (rawText.contains('```') || rawText.contains('"action"'))) {
+        final extracted = extractSuggestedRoutine(rawText);
+        displayText = extracted.cleanText;
+        savedRoutine ??= extracted.routine;
+      }
       return CoachMessage(
-        text: item['text'] as String? ?? '',
+        text: displayText,
         sender: sender,
         timestamp: ts,
         isError: item['isError'] as bool? ?? false,
-        suggestedRoutine: item['suggestedRoutine'] is Map
-            ? Map<String, dynamic>.from(item['suggestedRoutine'] as Map)
-            : null,
+        suggestedRoutine: savedRoutine,
       );
     }).toList();
   }
@@ -250,12 +281,49 @@ class CoachController extends GetxController {
     return usageDataSource!.checkQuota();
   }
 
+  Future<CoachAiMetrics?> getAiMetrics() async {
+    return cacheDataSource?.getMetrics();
+  }
+
+  String get currentAppLanguage {
+    if (Get.isRegistered<ProfileController>()) {
+      return ProfileController.to.language.value == 'pt' ? 'pt' : 'en';
+    }
+    return Get.locale?.languageCode == 'pt' ? 'pt' : 'en';
+  }
+
+  @visibleForTesting
+  static String buildLanguageDirective(String langCode) {
+    if (langCode == 'pt') {
+      return '[IMPORTANT — App Language: Brazilian Portuguese (pt-BR). You MUST write your entire response in Portuguese (pt-BR), regardless of the language of prior messages, context headers, or the user\'s question. When creating a new routine in routine_json, write routine and exercise names in Portuguese.]';
+    }
+    return '[IMPORTANT — App Language: English (en-US). You MUST write your entire response in English (en-US), regardless of the language of prior messages or the user\'s question. When creating a new routine in routine_json, write routine and exercise names in English.]';
+  }
+
+  bool _isLimitReachedMessage(String msg) =>
+      msg.startsWith('Coach Albert limit usage reached') ||
+      msg.startsWith('Limite de uso do Coach Albert atingido');
+
+  String _limitReachedText(int hours) =>
+      currentAppLanguage == 'pt'
+          ? 'Limite de uso do Coach Albert atingido. Reinicia em $hours hora(s).'
+          : 'Coach Albert limit usage reached. Resets in $hours hour(s).';
+
   Future<void> clearHistory() async {
     messages.clear();
     await _saveHistory();
   }
 
+  bool get _isUserSignedIn {
+    try {
+      return FirebaseAuth.instance.currentUser != null;
+    } catch (_) {
+      return true;
+    }
+  }
+
   Future<void> sendQuestion(String question) async {
+    if (!_isUserSignedIn) return;
     if (question.trim().isEmpty) return;
 
     isLoading.value = true;
@@ -274,7 +342,7 @@ class CoachController extends GetxController {
       final handled = faqResult.fold(
         (failure) {
           debugPrint('CoachController FAQ error: ${failure.message}');
-          if (failure.message.startsWith('Coach Albert limit usage reached')) {
+          if (_isLimitReachedMessage(failure.message)) {
             messages.add(CoachMessage(
               text: failure.message,
               sender: MessageSender.coach,
@@ -309,7 +377,7 @@ class CoachController extends GetxController {
       if (!quota.allowed) {
         final hours = (quota.resetsIn?.inHours ?? 0) + 1;
         messages.add(CoachMessage(
-          text: 'Coach Albert limit usage reached. Resets in $hours hour(s).',
+          text: _limitReachedText(hours),
           sender: MessageSender.coach,
           timestamp: DateTime.now(),
           isError: true,
@@ -325,9 +393,14 @@ class CoachController extends GetxController {
         totalPrior > _maxHistoryWindow ? totalPrior - _maxHistoryWindow : 0;
     final priorHistory = messages.sublist(windowStart, totalPrior);
     final contextSummary = _buildUserContext();
-    final prompt = contextSummary.isNotEmpty
-        ? '[Context: $contextSummary]\n\n$question'
-        : question;
+    final kbBlock = _retrieveKnowledgeBlock(question);
+    final langHeader = buildLanguageDirective(currentAppLanguage);
+    final promptHeaders = <String>[
+      langHeader,
+      if (contextSummary.isNotEmpty) '[Context: $contextSummary]',
+      if (kbBlock.isNotEmpty) kbBlock,
+    ];
+    final prompt = '${promptHeaders.join('\n')}\n\n$question';
     final result = await askCoachQuestion(
       AskCoachQuestionParams(question: prompt, history: priorHistory),
     );
@@ -352,23 +425,100 @@ class CoachController extends GetxController {
     isLoading.value = false;
   }
 
-  ({String cleanText, Map<String, dynamic>? routine}) _extractSuggestedRoutine(
-      String raw) {
-    final regex = RegExp(r'```routine_json\s*([\s\S]*?)\s*```');
-    final match = regex.firstMatch(raw);
-    if (match == null) return (cleanText: raw, routine: null);
-    try {
-      final decoded = jsonDecode(match.group(1)!) as Map<String, dynamic>;
-      final exercises = decoded['exercises'];
-      final hasExercises = exercises is List &&
-          exercises.any((e) =>
-              e is Map && (e['name'] as String? ?? '').trim().isNotEmpty);
-      final cleanText = raw.replaceAll(regex, '').trim();
-      return (cleanText: cleanText, routine: hasExercises ? decoded : null);
-    } catch (_) {
-      return (cleanText: raw, routine: null);
-    }
+  String _retrieveKnowledgeBlock(String question) {
+    final retriever = _kbRetriever;
+    if (retriever == null) return '';
+    final ob = _onboardingProfile;
+    final ctx = ob == null
+        ? null
+        : RetrievalContext(
+            sport: ob.sport,
+            place: ob.place,
+            limitations: ob.limitations,
+          );
+    final cards = retriever.retrieve(question, context: ctx, topK: 3);
+    return retriever.formatPromptBlock(cards);
   }
+
+  @visibleForTesting
+  static ({String cleanText, Map<String, dynamic>? routine})
+      extractSuggestedRoutine(String raw) {
+    Map<String, dynamic>? parsedRoutine;
+    var working = raw;
+
+    Map<String, dynamic>? tryDecodeRoutine(String candidate) {
+      try {
+        final decoded = jsonDecode(candidate.trim());
+        Map<String, dynamic>? map;
+        if (decoded is Map) {
+          map = Map<String, dynamic>.from(decoded);
+        } else if (decoded is List) {
+          final firstMap = decoded.whereType<Map>().firstOrNull;
+          if (firstMap != null) {
+            map = Map<String, dynamic>.from(firstMap);
+          }
+        }
+        if (map == null) return null;
+        final exercises = map['exercises'];
+        final hasExercises = exercises is List &&
+            exercises.any((e) =>
+                e is Map && (e['name'] as String? ?? '').trim().isNotEmpty);
+        return hasExercises ? map : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    // 1. Extract and ALWAYS strip any fenced ```routine_json or ```json blocks
+    final fencedRegex = RegExp(
+      r'```(?:routine_json|json)?\s*([\s\S]*?)\s*```',
+      caseSensitive: false,
+    );
+    for (final match in fencedRegex.allMatches(working)) {
+      final inner = (match.group(1) ?? '').trim();
+      if (inner.startsWith('{') || inner.startsWith('[')) {
+        parsedRoutine ??= tryDecodeRoutine(inner);
+      }
+    }
+    working = working.replaceAllMapped(fencedRegex, (match) {
+      final inner = (match.group(1) ?? '').trim();
+      if (inner.startsWith('{') || inner.startsWith('[')) return '';
+      return match.group(0) ?? '';
+    });
+
+    // 2. Strip any unclosed trailing ```routine_json / ```json block (if output truncated)
+    final unclosedFence = RegExp(
+      r'```(?:routine_json|json)\s*[\s\S]*$',
+      caseSensitive: false,
+    );
+    working = working.replaceAll(unclosedFence, '');
+
+    // 3. Catch bare trailing JSON object/array with "action" + "exercises" (no backticks)
+    final bareJsonRegex = RegExp(
+      r'(\{\s*"action"\s*:\s*"(?:create|update)"[\s\S]*\}|\[\s*\{\s*"action"\s*:[\s\S]*\]\s*)\s*$',
+    );
+    final bareMatch = bareJsonRegex.firstMatch(working);
+    if (bareMatch != null) {
+      parsedRoutine ??= tryDecodeRoutine(bareMatch.group(1)!);
+      working = working.replaceRange(bareMatch.start, bareMatch.end, '');
+    }
+
+    // 4. If the entire response was raw JSON with no prose, provide a friendly summary
+    var cleanText = working.trim();
+    if (cleanText.isEmpty && parsedRoutine != null) {
+      final rName =
+          (parsedRoutine['name'] as String? ?? 'Workout').trim();
+      cleanText = Get.locale?.languageCode == 'pt'
+          ? 'Preparei uma sugestão para o treino "$rName". Toque abaixo para visualizar.'
+          : 'I put together a suggestion for "$rName". Tap below to review it.';
+    }
+
+    return (cleanText: cleanText, routine: parsedRoutine);
+  }
+
+  ({String cleanText, Map<String, dynamic>? routine}) _extractSuggestedRoutine(
+          String raw) =>
+      extractSuggestedRoutine(raw);
 
   Future<void> applySuggestedRoutine(
     BuildContext context,
@@ -419,6 +569,20 @@ class CoachController extends GetxController {
       await boxRoutines.put(routine.id, routine);
     }
 
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid != null && uid.isNotEmpty) {
+      try {
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(uid)
+            .collection('routines')
+            .doc(routine.id)
+            .set(routineToMap(routine));
+      } catch (e) {
+        debugPrint('Error syncing coach suggested routine to Firestore: $e');
+      }
+    }
+
     if (Get.isRegistered<WorkoutsController>()) {
       WorkoutsController.to.refreshRoutines();
       WorkoutsController.to.setPendingEditRoutine(routine);
@@ -428,20 +592,133 @@ class CoachController extends GetxController {
     }
   }
 
+  List<Routine> _currentRoutines() {
+    if (Get.isRegistered<WorkoutsController>()) {
+      return WorkoutsController.to.routines.toList();
+    }
+    return boxRoutines.values.whereType<Routine>().toList();
+  }
+
+  List<WorkoutSession> _finishedSessions() => boxWorkoutSessions.values
+      .whereType<WorkoutSession>()
+      .where((s) => s.finishedAt != null)
+      .toList();
+
+  bool get hasSavedRoutines =>
+      _currentRoutines().any((r) => r.exercises.isNotEmpty);
+
+  Future<void> runSuggestOption(CoachSuggestOption option) async {
+    if (!_isUserSignedIn || isLoading.value) return;
+
+    errorMessage.value = null;
+    final appLang = currentAppLanguage;
+    final isPt = appLang == 'pt';
+    final routines = _currentRoutines();
+    final sessions = _finishedSessions();
+    final limitations = _onboardingProfile?.limitations ?? const <String>[];
+
+    if (option == CoachSuggestOption.warmUp) {
+      final nextDue = CoachSuggestService.pickNextDueRoutine(routines, sessions);
+      final wu = CoachSuggestService.buildZeroTokenWarmUp(
+        nextRoutine: nextDue,
+        isPt: isPt,
+      );
+      final now = DateTime.now();
+      messages.add(CoachMessage(
+        text: wu.userMessage,
+        sender: MessageSender.user,
+        timestamp: now,
+      ));
+      messages.add(CoachMessage(
+        text: wu.coachReply,
+        sender: MessageSender.coach,
+        timestamp: now.add(const Duration(milliseconds: 50)),
+      ));
+      await _saveHistory();
+      await cacheDataSource?.bumpStat('static');
+      await cacheDataSource?.recordTokensSaved(280);
+      return;
+    }
+
+    isLoading.value = true;
+
+    final built = CoachSuggestService.buildSuggestPrompt(
+      option: option,
+      routines: routines,
+      finishedSessions: sessions,
+      limitations: limitations,
+      isPt: isPt,
+    );
+
+    messages.add(CoachMessage(
+      text: built.userMessage,
+      sender: MessageSender.user,
+      timestamp: DateTime.now(),
+    ));
+    _saveHistory();
+
+    if (usageDataSource != null) {
+      final quota = await usageDataSource!.checkQuota();
+      if (!quota.allowed) {
+        final hours = (quota.resetsIn?.inHours ?? 0) + 1;
+        messages.add(CoachMessage(
+          text: _limitReachedText(hours),
+          sender: MessageSender.coach,
+          timestamp: DateTime.now(),
+          isError: true,
+        ));
+        _saveHistory();
+        isLoading.value = false;
+        return;
+      }
+    }
+
+    final totalPrior = messages.length - 1;
+    final windowStart =
+        totalPrior > _maxHistoryWindow ? totalPrior - _maxHistoryWindow : 0;
+    final priorHistory = messages.sublist(windowStart, totalPrior);
+    final contextSummary = _buildUserContext();
+    final kbBlock = _retrieveKnowledgeBlock(built.userMessage);
+    final headers = <String>[
+      buildLanguageDirective(appLang),
+      if (contextSummary.isNotEmpty) '[Context: $contextSummary]',
+      if (kbBlock.isNotEmpty) kbBlock,
+    ];
+    final prompt = '${headers.join('\n')}\n\n${built.llmPrompt}';
+
+    final result = await askCoachQuestion(
+      AskCoachQuestionParams(question: prompt, history: priorHistory),
+    );
+    result.fold(
+      (failure) {
+        debugPrint('CoachController suggest option error: ${failure.message}');
+        errorMessage.value = failure.message;
+      },
+      (answer) {
+        final parsed = _extractSuggestedRoutine(answer.text);
+        final prefix =
+            isPt ? '🔥 Sugestão do Coach:' : '🔥 Coach suggestion:';
+        var clean = parsed.cleanText.trim();
+        if (!clean.startsWith('🔥')) {
+          clean = '$prefix\n$clean';
+        }
+        messages.add(CoachMessage(
+          text: clean,
+          sender: MessageSender.coach,
+          timestamp: answer.timestamp,
+          suggestedRoutine: parsed.routine,
+        ));
+        _saveHistory();
+        usageDataSource?.recordQuestion();
+      },
+    );
+
+    isLoading.value = false;
+  }
+
   Future<void> suggestNextWorkout({
     required String goal,
     required List<Workout> recentWorkouts,
-  }) async {
-    isLoading.value = true;
-    final result = await getWorkoutSuggestion(GetWorkoutSuggestionParams(goal: goal, recentWorkouts: recentWorkouts));
-    result.fold(
-      (failure) => errorMessage.value = failure.message,
-      (suggestion) => messages.add(CoachMessage(
-        text: '🔥 Suggested Suggestion:\n${suggestion.exerciseName}: ${suggestion.sets}x${suggestion.reps}\n\nReasoning: ${suggestion.reasoning}',
-        sender: MessageSender.coach,
-        timestamp: DateTime.now(),
-      )),
-    );
-    isLoading.value = false;
-  }
+  }) =>
+      runSuggestOption(CoachSuggestOption.nextWorkout);
 }

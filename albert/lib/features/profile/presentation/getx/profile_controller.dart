@@ -1,8 +1,13 @@
+import 'package:albert/features/coach/presentation/controllers/coach_controller.dart';
+import 'package:albert/features/onboarding/data/datasources/onboarding_local_datasource.dart';
+import 'package:albert/features/onboarding/presentation/controllers/onboarding_controller.dart';
 import 'package:albert/features/utils/colors/app_colors.dart';
 import 'package:albert/features/utils/fonts/app_fonts.dart';
 import 'package:albert/features/utils/hive/files/boxes.dart';
 import 'package:albert/features/utils/utils.dart';
 import 'package:albert/features/progress/presentation/getx/progress_controller.dart';
+import 'package:albert/features/workouts/data/models/workout_model.dart';
+import 'package:albert/features/workouts/presentation/getx/session_controller.dart';
 import 'package:albert/features/workouts/presentation/getx/workouts_controller.dart';
 import 'package:albert/features/workouts/presentation/controllers/workout_controller.dart';
 import 'package:albert/features/profile/domain/models/user_profile.dart';
@@ -11,6 +16,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 
 class ProfileController extends GetxController {
   static ProfileController get to => Get.find();
@@ -50,10 +56,17 @@ class ProfileController extends GetxController {
       isMetric.value ? 'profile_weight_kg'.tr : 'profile_weight_lb'.tr;
   String get weightUnitDisplay => isMetric.value ? 'KG' : 'LB';
 
+  static String formatDateForLanguage(DateTime d, String langCode) {
+    final day = d.day.toString().padLeft(2, '0');
+    final month = d.month.toString().padLeft(2, '0');
+    final year = d.year.toString();
+    return langCode == 'pt' ? '$day/$month/$year' : '$month/$day/$year';
+  }
+
   String get formattedBirthday {
+    final currentLang = language.value;
     if (dateOfBirth.value == null) return '';
-    final d = dateOfBirth.value!.toLocal();
-    return '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+    return formatDateForLanguage(dateOfBirth.value!.toLocal(), currentLang);
   }
 
   int? get age {
@@ -113,6 +126,9 @@ class ProfileController extends GetxController {
   void setLanguage(String lang) {
     language.value = lang;
     Get.updateLocale(currentLocale);
+    if (dateOfBirth.value != null) {
+      birthdayController.text = formattedBirthday;
+    }
   }
 
   // ─── Gamification (read-only) ─────────────────────────────────────────────
@@ -282,20 +298,33 @@ class ProfileController extends GetxController {
   }
 
   Future<void> selectBirthday(BuildContext context) async {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final DateTime? picked = await showDatePicker(
       context: context,
       initialDate: dateOfBirth.value ?? DateTime(2000),
       firstDate: DateTime(1900),
       lastDate: DateTime.now(),
+      helpText: 'profile_dob_label'.tr,
+      cancelText: 'workouts_cancel'.tr,
+      confirmText: 'session_confirm'.tr,
+      fieldHintText: 'profile_dob_placeholder'.tr,
+      fieldLabelText: 'profile_dob_label'.tr,
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.dark(
-              primary: AppColors.primary100,
-              onPrimary: Colors.white,
-              surface: AppColors.surfaceCard,
-              onSurface: Colors.white,
-            ),
+            colorScheme: isDark
+                ? const ColorScheme.dark(
+                    primary: AppColors.primary100,
+                    onPrimary: Colors.white,
+                    surface: AppColors.surfaceCard,
+                    onSurface: Colors.white,
+                  )
+                : const ColorScheme.light(
+                    primary: AppColors.primary100,
+                    onPrimary: Colors.white,
+                    surface: Colors.white,
+                    onSurface: Colors.black,
+                  ),
           ),
           child: child!,
         );
@@ -443,6 +472,19 @@ class ProfileController extends GetxController {
       await Get.find<ProfileRepository>().clearProfile();
       await FirebaseAuth.instance.signOut();
       await GoogleSignIn.instance.signOut();
+
+      // Clear user-scoped local caches so guest mode starts clean
+      await boxRoutines.clear();
+      await boxWorkoutSessions.clear();
+      await boxActiveSession.clear();
+      await OnboardingLocalDataSourceImpl().clear();
+      if (Hive.isBoxOpen('workoutCacheBox')) {
+        await Hive.box<WorkoutModel>('workoutCacheBox').clear();
+      }
+      if (Hive.isBoxOpen('coachChatBox')) {
+        await Hive.box('coachChatBox').clear();
+      }
+
       displayName.value = 'Athlete';
       email.value = '';
       photoUrl.value = '';
@@ -450,11 +492,25 @@ class ProfileController extends GetxController {
       dateOfBirth.value = null;
       birthdayController.text = '';
 
+      if (Get.isRegistered<OnboardingController>()) {
+        Get.delete<OnboardingController>(force: true);
+      }
+      if (Get.isRegistered<SessionController>()) {
+        SessionController.to.activeSession.value = null;
+        SessionController.to.pendingSession.value = null;
+      }
       if (Get.isRegistered<WorkoutsController>()) {
-        WorkoutsController.to.refreshRoutines();
+        WorkoutsController.to.reloadLocalOnly();
       }
       if (Get.isRegistered<WorkoutController>()) {
         Get.find<WorkoutController>().loadWorkouts();
+      }
+      if (Get.isRegistered<ProgressController>()) {
+        await ProgressController.to.reloadFromLocalOnly();
+      }
+      if (Get.isRegistered<CoachController>()) {
+        CoachController controller = Get.find<CoachController>();
+        controller.messages.clear();
       }
     } catch (e) {
       debugPrint('Error during sign out: $e');

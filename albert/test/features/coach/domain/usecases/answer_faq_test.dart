@@ -11,10 +11,12 @@ import 'package:mocktail/mocktail.dart';
 
 class _FakeRemote extends Fake implements CoachRemoteDataSource {
   int canonicalCalls = 0;
+  String? lastPrompt;
 
   @override
   Future<String> askCanonical(String prompt) async {
     canonicalCalls++;
+    lastPrompt = prompt;
     return 'Cached beginner exercises response';
   }
 }
@@ -65,5 +67,31 @@ void main() {
     expect(r.isRight(), isTrue);
     expect(r.getOrElse(() => null)?.source, ReplySource.staticAnswer);
     expect(remote.canonicalCalls, 0);
+  });
+
+  test('always returns static and canonical answers in active app language', () async {
+    final raw = File('assets/data/coach_intents.json').readAsStringSync();
+    final catalog = CoachIntentCatalogDataSource().parseJson(raw);
+    var activeLang = 'pt';
+    final localizedGateway = FaqCoachGateway(
+      catalog: catalog,
+      matcher: IntentMatcher(catalog),
+      cache: cache,
+      remote: remote,
+      currentLang: () => activeLang,
+    );
+
+    // Even if query is typed in English, app language 'pt' forces Portuguese static reply
+    final staticPt = await localizedGateway.tryAnswer('what is the streak');
+    expect(staticPt.getOrElse(() => null)?.text, contains('sequência'));
+
+    // Canonical LLM FAQ prompt enforces Brazilian Portuguese when app is in 'pt'
+    await localizedGateway.tryAnswer('give me starter exercises');
+    expect(remote.lastPrompt, contains('Brazilian Portuguese (pt-BR)'));
+
+    // Switching app language to 'en' uses separate 'en' cache bucket & enforces English
+    activeLang = 'en';
+    await localizedGateway.tryAnswer('me passe exercicios para iniciante');
+    expect(remote.lastPrompt, contains('English (en-US)'));
   });
 }

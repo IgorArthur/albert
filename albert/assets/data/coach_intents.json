@@ -8,7 +8,7 @@
     "like", "from", "that", "this", "o", "os", "um", "uma", "de", "da", "do", "das", "dos", "para",
     "pra", "pro", "por", "com", "em", "no", "na", "que", "qual", "quais", "quem", "como", "quanto",
     "quantos", "quero", "preciso", "queria", "posso", "pode", "voce", "e", "ou", "esta", "melhor",
-    "algum", "favor", "sobre", "se", "mais"
+    "algum", "favor", "sobre", "se", "mais", "where", "at", "will", "make", "onde"
   ],
   "blockers": [
     "my", "mine", "meu", "minha", "meus", "minhas", "i have", "tenho", "estou", "sou",
@@ -96,7 +96,7 @@
       "group": "training",
       "triggers": [
         ["often", "frequency", "frequencia", "times a week", "vezes por semana"],
-        ["workout", "train", "treinar", "treino"]
+        ["workout", "work out", "train", "treinar", "treino"]
       ],
       "slots": {
         "level": {

@@ -350,9 +350,20 @@ class ProgressController extends GetxController {
     syncProgressToFirestore();
   }
 
+  /// Clears cached remote sessions and recalculates strictly from local Hive.
+  Future<void> reloadFromLocalOnly() async {
+    _remoteAllSessions = [];
+    _calculateStats();
+    final now = DateTime.now();
+    final endDate = DateTime(now.year, now.month, now.day, 23, 59, 59);
+    final startDate =
+        DateTime(now.year, now.month, now.day).subtract(const Duration(days: 7));
+    _filterLocalSessions(startDate, endDate);
+  }
+
   /// Sync calculated progress stats to Firestore under `users/{uid}/progress/stats`.
   Future<void> syncProgressToFirestore() async {
-    if (!Get.isRegistered<ProgressRepository>()) return;
+    if (_userId == null || !Get.isRegistered<ProgressRepository>()) return;
 
     final stats = ProgressStats(
       level: level.value,

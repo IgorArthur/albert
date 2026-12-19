@@ -71,4 +71,20 @@ void main() {
     expect(await repo.isCompleted(), isTrue);
     verify(() => mockLocal.isCompleted()).called(1);
   });
+
+  test('OnboardingProfile round-trips disclaimerAcceptedAt timestamp', () {
+    final ts = DateTime.utc(2026, 12, 19, 14, 30);
+    final profile = OnboardingProfile(
+      goal: 'Strength',
+      experienceLevel: 'Beginner',
+      daysPerWeek: 3,
+      sessionMinutes: 45,
+      place: 'Full Gym',
+      completed: true,
+      disclaimerAcceptedAt: ts,
+    );
+    final restored = OnboardingProfile.fromJson(profile.toJson());
+    expect(restored.disclaimerAcceptedAt, ts);
+    expect(restored, profile);
+  });
 }

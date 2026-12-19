@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 import '../../../utils/colors/app_colors.dart';
+import '../../../utils/disclaimer/health_disclaimer_dialog.dart';
 import '../../../utils/fonts/app_fonts.dart';
 import '../../../utils/go_router/files/routes.dart';
 import '../controllers/coach_controller.dart';
 import '../widgets/coach_message_bubble.dart';
+import '../widgets/coach_suggest_sheet.dart';
 
 class CoachPage extends StatefulWidget {
   const CoachPage({super.key});
@@ -39,9 +41,14 @@ class _CoachPageState extends State<CoachPage> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+      body: StreamBuilder<User?>(
+        stream: FirebaseAuth.instance.authStateChanges(),
+        initialData: FirebaseAuth.instance.currentUser,
+        builder: (context, authSnapshot) {
+          final isSignedIn = authSnapshot.data != null;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
           // Header with simulated safe area top padding
           Padding(
             padding: EdgeInsets.fromLTRB(20.0, topPadding + 24.0, 20.0, 16.0),
@@ -74,15 +81,19 @@ class _CoachPageState extends State<CoachPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('AI COACH'.tr).overline(color: AppColors.primary100),
+                      Text('coach_header_overline'.tr)
+                          .overline(color: AppColors.primary100),
                       const SizedBox(height: 2),
-                      Text('Coach Albert').headline(),
+                      Text('home_coach_albert'.tr).headline(),
                     ],
                   ),
                 ),
                 IconButton(
                   onPressed: () async {
                     final quota = await controller.getUsageQuota();
+                    final aiMetrics = quota.isUnlimited
+                        ? await controller.getAiMetrics()
+                        : null;
                     if (!context.mounted) return;
                     const total = 3;
                     final used = total - quota.remaining;
@@ -102,7 +113,7 @@ class _CoachPageState extends State<CoachPage> {
                                 color: AppColors.primary100),
                             const SizedBox(width: 8),
                             Text(
-                              'Coach Usage',
+                              'coach_usage_title'.tr,
                               style: TextStyle(
                                 color: isDark ? Colors.white : Colors.black,
                                 fontSize: 18,
@@ -117,8 +128,11 @@ class _CoachPageState extends State<CoachPage> {
                           children: [
                             Text(
                               quota.isUnlimited
-                                  ? 'Unlimited (Dev)'
-                                  : '${quota.remaining} of $total questions remaining',
+                                  ? 'coach_usage_unlimited'.tr
+                                  : 'coach_usage_remaining'.trParams({
+                                      'remaining': '${quota.remaining}',
+                                      'total': '$total',
+                                    }),
                               style: TextStyle(
                                 color: isDark ? Colors.white : Colors.black87,
                                 fontSize: 15,
@@ -142,15 +156,60 @@ class _CoachPageState extends State<CoachPage> {
                             const SizedBox(height: 12),
                             Text(
                               quota.isUnlimited
-                                  ? 'No usage limit applied.'
+                                  ? 'coach_usage_no_limit'.tr
                                   : hours != null
-                                      ? 'Resets in $hours hour(s).'
-                                      : 'Timer starts on your first question.',
+                                      ? 'coach_usage_resets_in'
+                                          .trParams({'hours': '$hours'})
+                                      : 'coach_usage_timer_hint'.tr,
                               style: const TextStyle(
                                 color: AppColors.neutral60,
                                 fontSize: 13,
                               ),
                             ),
+                            if (aiMetrics != null) ...[
+                              const SizedBox(height: 14),
+                              const Divider(
+                                color: AppColors.neutral30,
+                                height: 1,
+                                thickness: 0.5,
+                              ),
+                              const SizedBox(height: 12),
+                              const Text(
+                                'AI TELEMETRY (DEV)',
+                                style: TextStyle(
+                                  color: AppColors.primary100,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.8,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'Zero-token rate: ${(aiMetrics.zeroTokenRate * 100).toStringAsFixed(0)}% '
+                                '(${aiMetrics.hits} cache · ${aiMetrics.staticAnswers} static · ${aiMetrics.misses + aiMetrics.unmatched} LLM)',
+                                style: const TextStyle(
+                                  color: AppColors.neutral60,
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Gemini calls: ${aiMetrics.geminiCalls} · '
+                                'Tokens: ${aiMetrics.totalTokens} (${aiMetrics.promptTokens} in / ${aiMetrics.outputTokens} out)',
+                                style: const TextStyle(
+                                  color: AppColors.neutral60,
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Est. tokens saved: ~${aiMetrics.estimatedTokensSaved}',
+                                style: const TextStyle(
+                                  color: AppColors.neutral60,
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                         actions: [
@@ -165,38 +224,66 @@ class _CoachPageState extends State<CoachPage> {
                   },
                   icon: const Icon(Icons.speed_rounded,
                       color: AppColors.neutral60),
-                  tooltip: 'Usage limit',
+                  tooltip: 'coach_usage_tooltip'.tr,
                 ),
                 const SizedBox(width: 4),
-                GestureDetector(
-                  onTap: () => controller.suggestNextWorkout(
-                    goal: "Get stronger and improve endurance",
-                    recentWorkouts: [],
-                  ),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary100,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: const Text(
-                      'Suggest',
-                      style: TextStyle(
-                        fontFamily: 'Montserrat',
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12,
+                Obx(() {
+                  final canSuggest = isSignedIn && !controller.isLoading.value;
+                  return GestureDetector(
+                    onTap: canSuggest
+                        ? () async {
+                            final selected = await showCoachSuggestSheet(
+                              context,
+                              hasRoutines: controller.hasSavedRoutines,
+                            );
+                            if (selected != null) {
+                              await controller.runSuggestOption(selected);
+                            }
+                          }
+                        : null,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: canSuggest
+                            ? AppColors.primary100
+                            : AppColors.neutral30,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.auto_awesome_rounded,
+                            size: 14,
+                            color: canSuggest
+                                ? Colors.white
+                                : AppColors.neutral60,
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            'coach_suggest_btn'.tr,
+                            style: TextStyle(
+                              fontFamily: 'Montserrat',
+                              color: canSuggest
+                                  ? Colors.white
+                                  : AppColors.neutral60,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-                ),
+                  );
+                }),
               ],
             ),
           ),
           const Divider(height: 1, thickness: 0.5),
           // Message List
           Expanded(
-            child: FirebaseAuth.instance.currentUser == null
+            child: !isSignedIn
                 ? Center(
                     child: Padding(
                       padding: const EdgeInsets.all(32),
@@ -210,7 +297,7 @@ class _CoachPageState extends State<CoachPage> {
                           ),
                           const SizedBox(height: 16),
                           Text(
-                            'Sign in required',
+                            'coach_signin_title'.tr,
                             style: TextStyle(
                               color: isDark ? Colors.white : Colors.black,
                               fontSize: 20,
@@ -218,10 +305,10 @@ class _CoachPageState extends State<CoachPage> {
                             ),
                           ),
                           const SizedBox(height: 8),
-                          const Text(
-                            'Sign in with Google to chat with Coach Albert and get AI-tailored workout plans.',
+                          Text(
+                            'coach_signin_body'.tr,
                             textAlign: TextAlign.center,
-                            style: TextStyle(
+                            style: const TextStyle(
                               color: AppColors.neutral60,
                               fontSize: 14,
                               height: 1.4,
@@ -241,9 +328,10 @@ class _CoachPageState extends State<CoachPage> {
                                 vertical: 12,
                               ),
                             ),
-                            child: const Text(
-                              'Sign In',
-                              style: TextStyle(fontWeight: FontWeight.w700),
+                            child: Text(
+                              'coach_signin_btn'.tr,
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w700),
                             ),
                           ),
                         ],
@@ -265,7 +353,8 @@ class _CoachPageState extends State<CoachPage> {
                         size: 48,
                       ),
                       const SizedBox(height: 16),
-                      Text('Ask Coach Albert any fitness question!').subtitle2(color: AppColors.neutral60),
+                      Text('coach_empty_prompt'.tr)
+                          .subtitle2(color: AppColors.neutral60),
                     ],
                   ),
                 );
@@ -306,6 +395,36 @@ class _CoachPageState extends State<CoachPage> {
             }
             return const SizedBox.shrink();
           }),
+          // AI Educational Guidance banner at bottom of chat area, just above input
+          GestureDetector(
+            onTap: () => showHealthDisclaimerDialog(context),
+            behavior: HitTestBehavior.opaque,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(
+                    Icons.warning_amber_rounded,
+                    size: 14,
+                    color: AppColors.neutral60,
+                  ),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      'disclaimer_coach_footer'.tr,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: AppColors.neutral60,
+                        fontSize: 11,
+                        height: 1.3,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
           // Input Box with bottom safe area padding
           Container(
             padding: EdgeInsets.only(
@@ -316,7 +435,9 @@ class _CoachPageState extends State<CoachPage> {
             ),
             decoration: BoxDecoration(
               color: isDark ? AppColors.surfaceCard : Colors.grey.shade100,
-              border: Border(top: BorderSide(color: Theme.of(context).dividerColor, width: 0.5)),
+              border: Border(
+                  top: BorderSide(
+                      color: Theme.of(context).dividerColor, width: 0.5)),
             ),
             child: Row(
               children: [
@@ -325,44 +446,62 @@ class _CoachPageState extends State<CoachPage> {
                     decoration: BoxDecoration(
                       color: isDark ? AppColors.surfaceLight : Colors.white,
                       borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: Theme.of(context).dividerColor, width: 0.5),
+                      border: Border.all(
+                          color: Theme.of(context).dividerColor, width: 0.5),
                     ),
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: TextField(
                       controller: _textController,
-                      style: TextStyle(color: isDark ? Colors.white : Colors.black, fontSize: 15),
-                      decoration: const InputDecoration(
-                        hintText: 'Type your message...',
-                        hintStyle: TextStyle(color: AppColors.neutral60),
+                      enabled: isSignedIn,
+                      style: TextStyle(
+                          color: isDark ? Colors.white : Colors.black,
+                          fontSize: 15),
+                      decoration: InputDecoration(
+                        hintText: isSignedIn
+                            ? 'coach_input_hint'.tr
+                            : 'coach_input_signin_hint'.tr,
+                        hintStyle: const TextStyle(color: AppColors.neutral60),
                         border: InputBorder.none,
                       ),
-                      onSubmitted: (val) {
-                        controller.sendQuestion(val);
-                        _textController.clear();
-                      },
+                      onSubmitted: isSignedIn
+                          ? (val) {
+                              controller.sendQuestion(val);
+                              _textController.clear();
+                            }
+                          : null,
                     ),
                   ),
                 ),
                 const SizedBox(width: 12),
                 GestureDetector(
-                  onTap: () {
-                    controller.sendQuestion(_textController.text);
-                    _textController.clear();
-                  },
+                  onTap: isSignedIn
+                      ? () {
+                          controller.sendQuestion(_textController.text);
+                          _textController.clear();
+                        }
+                      : null,
                   child: Container(
                     width: 46,
                     height: 46,
-                    decoration: const BoxDecoration(
-                      color: AppColors.primary100,
+                    decoration: BoxDecoration(
+                      color: isSignedIn
+                          ? AppColors.primary100
+                          : AppColors.neutral30,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.send_rounded, color: Colors.white, size: 20),
+                    child: Icon(
+                      Icons.send_rounded,
+                      color: isSignedIn ? Colors.white : AppColors.neutral60,
+                      size: 20,
+                    ),
                   ),
                 ),
               ],
             ),
           ),
         ],
+      );
+        },
       ),
     );
   }

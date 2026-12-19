@@ -22,8 +22,16 @@ abstract class CoachRemoteDataSource {
 
 class CoachRemoteDataSourceImpl implements CoachRemoteDataSource {
   final GenerativeModel model;
+  final void Function(int promptTokens, int outputTokens)? onTokenUsage;
 
-  CoachRemoteDataSourceImpl(this.model);
+  CoachRemoteDataSourceImpl(this.model, {this.onTokenUsage});
+
+  void _reportUsage(GenerateContentResponse response) {
+    final cb = onTokenUsage;
+    if (cb == null) return;
+    final meta = response.usageMetadata;
+    cb(meta?.promptTokenCount ?? 0, meta?.candidatesTokenCount ?? 0);
+  }
 
   @override
   Future<WorkoutSuggestion> getWorkoutSuggestion({
@@ -45,6 +53,7 @@ exerciseName (string), sets (int), reps (int), reasoning (string).
 ''';
 
       final response = await model.generateContent([Content.text(prompt)]);
+      _reportUsage(response);
       final text = response.text ?? '{}';
       final cleanedText = _stripCodeFences(text);
       final json = jsonDecode(cleanedText);
@@ -71,6 +80,7 @@ summary (string), improvementTips (array of strings), qualityScore (int 0-100).
 ''';
 
       final response = await model.generateContent([Content.text(prompt)]);
+      _reportUsage(response);
       final text = response.text ?? '{}';
       final cleanedText = _stripCodeFences(text);
       final json = jsonDecode(cleanedText);
@@ -97,6 +107,7 @@ summary (string), improvementTips (array of strings), qualityScore (int 0-100).
 
       final chat = model.startChat(history: chatHistory);
       final response = await chat.sendMessage(Content.text(question));
+      _reportUsage(response);
       return response.text ?? '';
     } catch (e) {
       throw ServerException('Coach AI error: $e');
@@ -128,6 +139,7 @@ summary (string), improvementTips (array of strings), qualityScore (int 0-100).
           temperature: 0.3,
         ),
       );
+      _reportUsage(response);
       return response.text?.trim() ?? '';
     } catch (e) {
       throw ServerException('Coach AI error: $e');

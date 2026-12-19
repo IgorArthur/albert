@@ -2,6 +2,7 @@ import 'package:firebase_ai/firebase_ai.dart';
 import 'package:get/get.dart';
 import '../../data/datasources/coach_cache_local_datasource.dart';
 import '../../data/datasources/coach_intent_catalog_datasource.dart';
+import '../../data/datasources/coach_kb_datasource.dart';
 import '../../data/datasources/coach_remote_datasource.dart';
 import '../../data/datasources/coach_usage_datasource.dart';
 import '../../data/repositories/coach_repository_impl.dart';
@@ -50,24 +51,37 @@ class CoachBinding extends Bindings {
         'Water ~35 mL/kg/d, Cutting -15-25% (-300-500 kcal), Bulking +5-15% (+200-400 kcal). '
         'Warn beginners against ego lifting/early failure, untracked improvisation, and '
         'neglecting sleep/nutrition.\n'
-        '- Routine JSON: Whenever you suggest a routine OR recommend adding/changing an '
-        'exercise in the user\'s routines, append a ```routine_json block at the end with: '
+        '- Routine JSON: Only when proposing ONE specific routine to create or '
+        'update (never during a multi-routine library review, and never output raw '
+        'JSON in your visible message), append a single JSON object (NOT an array) '
+        'inside a ```routine_json block at the end: '
         '{"action":"create","name":"Routine Name","exercises":[{"name":"Exercise","sets":3,"reps":10,"weight":0}]}. '
         'If updating an existing routine, set "action":"update", '
         '"targetName":"Exact Existing Routine Name", and include the full updated exercise list.',
       ),
     );
 
-    Get.lazyPut<CoachRemoteDataSource>(() => CoachRemoteDataSourceImpl(model));
+    Get.lazyPut<CoachCacheLocalDataSource>(() => CoachCacheLocalDataSource());
+    Get.lazyPut<CoachRemoteDataSource>(
+      () => CoachRemoteDataSourceImpl(
+        model,
+        onTokenUsage: (promptTokens, outputTokens) {
+          Get.find<CoachCacheLocalDataSource>().recordTokenUsage(
+            promptTokens: promptTokens,
+            outputTokens: outputTokens,
+          );
+        },
+      ),
+    );
     Get.lazyPut<CoachRepository>(() => CoachRepositoryImpl(Get.find()));
 
     Get.lazyPut(() => GetWorkoutSuggestion(Get.find()));
     Get.lazyPut(() => EvaluateWorkout(Get.find()));
     Get.lazyPut(() => AskCoachQuestion(Get.find()));
 
-    Get.lazyPut<CoachCacheLocalDataSource>(() => CoachCacheLocalDataSource());
     Get.lazyPut<CoachIntentCatalogDataSource>(
         () => CoachIntentCatalogDataSource());
+    Get.lazyPut<CoachKbDataSource>(() => CoachKbDataSource());
     Get.lazyPut<CoachUsageDataSource>(() => CoachUsageDataSource());
 
     Get.lazyPut(() => CoachController(
@@ -76,6 +90,7 @@ class CoachBinding extends Bindings {
           askCoachQuestion: Get.find<AskCoachQuestion>(),
           cacheDataSource: Get.find<CoachCacheLocalDataSource>(),
           catalogDataSource: Get.find<CoachIntentCatalogDataSource>(),
+          kbDataSource: Get.find<CoachKbDataSource>(),
           remoteDataSource: Get.find<CoachRemoteDataSource>(),
           usageDataSource: Get.find<CoachUsageDataSource>(),
         ));

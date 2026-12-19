@@ -4,6 +4,7 @@ import 'package:albert/core/usecases/usecase.dart';
 import 'package:albert/features/progress/data/datasources/progress_local_datasource.dart';
 import 'package:albert/features/progress/data/datasources/progress_remote_datasource.dart';
 import 'package:albert/features/progress/data/repositories/progress_repository_impl.dart';
+import 'package:albert/features/progress/domain/entities/daily_progress.dart';
 import 'package:albert/features/progress/domain/entities/progress_stats.dart';
 import 'package:albert/features/progress/domain/usecases/get_daily_progress.dart';
 import 'package:albert/features/progress/domain/usecases/get_progress_stats.dart';
@@ -89,7 +90,7 @@ void main() {
   group('GetDailyProgress', () {
     test('should return empty list by default', () async {
       final result = await getDailyProgress(const GetDailyProgressParams(days: 14));
-      expect(result, equals(const Right([])));
+      expect(result, equals(const Right<Failure, List<DailyProgressEntity>>([])));
     });
   });
 }

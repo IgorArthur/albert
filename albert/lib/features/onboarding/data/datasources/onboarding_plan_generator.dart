@@ -1,12 +1,16 @@
 import 'dart:convert';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_ai/firebase_ai.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
+import '../../../coach/data/datasources/coach_kb_datasource.dart';
+import '../../../coach/domain/services/knowledge_retriever.dart';
 import '../../../workouts/data/hive/exercise.dart';
 import '../../../workouts/data/hive/routine.dart';
+import '../../../workouts/presentation/getx/workouts_controller.dart';
 import '../../../utils/hive/files/boxes.dart';
 import '../../domain/entities/onboarding_profile.dart';
 
@@ -23,6 +27,22 @@ class OnboardingPlanGenerator {
   String _cacheKey(OnboardingProfile p) =>
       '$_generatorVersion|${_norm(p.goal)}|${_norm(p.sport ?? 'none')}|${_norm(p.experienceLevel)}|${p.daysPerWeek}|${_norm(p.place)}';
 
+  Future<void> _saveRoutineLocalAndRemote(Routine r) async {
+    await boxRoutines.put(r.id, r);
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null || uid.isEmpty) return;
+    try {
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .collection('routines')
+          .doc(r.id)
+          .set(routineToMap(r));
+    } catch (e) {
+      debugPrint('OnboardingPlanGenerator Firestore sync error: $e');
+    }
+  }
+
   Future<void> generateAndSave(OnboardingProfile profile) async {
     final isSignedIn = FirebaseAuth.instance.currentUser != null;
     final hasLimitations =
@@ -32,7 +52,7 @@ class OnboardingPlanGenerator {
     if (!isSignedIn || (!hasLimitations && !isSport)) {
       final defaults = buildDefaultRoutines(profile);
       for (final r in defaults) {
-        await boxRoutines.put(r.id, r);
+        await _saveRoutineLocalAndRemote(r);
       }
       return;
     }
@@ -77,7 +97,25 @@ class OnboardingPlanGenerator {
             ? 'Beginner: prioritize motor control and light loads (weight: 0), moderate volume, no failure.'
             : '';
 
+        var kbBlock = '';
+        try {
+          final kb = await CoachKbDataSource(enableRemote: false).loadFromAsset();
+          final retriever = KnowledgeRetriever(kb);
+          final cards = retriever.retrieve(
+            'workout ${profile.goal} ${profile.sport ?? ''} '
+            '${profile.limitations.join(' ')} ${profile.limitationNote}',
+            context: RetrievalContext(
+              sport: profile.sport,
+              place: profile.place,
+              limitations: profile.limitations,
+            ),
+            topK: 4,
+          );
+          kbBlock = retriever.formatPromptBlock(cards);
+        } catch (_) {}
+
         final prompt =
+            '${kbBlock.isNotEmpty ? '$kbBlock\n\n' : ''}'
             'Create a ${profile.daysPerWeek}-day/week workout plan (${profile.sessionMinutes} min/session) '
             'for a ${profile.experienceLevel} athlete. Goal: ${profile.goal}.$sportPart '
             'Equipment: ${profile.place}.$limPart '
@@ -101,7 +139,7 @@ class OnboardingPlanGenerator {
       } catch (e) {
         debugPrint('OnboardingPlanGenerator error: $e');
         for (final r in buildDefaultRoutines(profile)) {
-          await boxRoutines.put(r.id, r);
+          await _saveRoutineLocalAndRemote(r);
         }
         return;
       }
@@ -132,7 +170,7 @@ class OnboardingPlanGenerator {
           icon: '🏋️',
           createdAt: now,
         );
-        await boxRoutines.put(routine.id, routine);
+        await _saveRoutineLocalAndRemote(routine);
       }
     } catch (e) {
       debugPrint('OnboardingPlanGenerator parse error: $e');

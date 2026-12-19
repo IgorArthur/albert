@@ -23,6 +23,16 @@ const Map<String, String> _en = {
   'login_guest_proceed': 'Continue without account',
   'login_loading': 'Logging in...',
   'logout_loading': 'Logging out...',
+  'login_sync_title': 'Cloud data found',
+  'login_sync_body':
+      'We found existing data in your Google account alongside workouts created on this device. How would you like to proceed?',
+  'login_sync_use_cloud': 'Override local info (Use cloud)',
+  'login_sync_use_cloud_sub':
+      'Load @cloudCount cloud workout(s) and replace this device\'s data.',
+  'login_sync_use_local': 'Override cloud info (Keep local)',
+  'login_sync_use_local_sub':
+      'Save @localCount device workout(s) to your Google account.',
+  'login_sync_applying': 'Syncing your workouts...',
 
   // ── Home ──────────────────────────────────────────────────────────────────
   'home_welcome_back': 'WELCOME BACK',
@@ -146,6 +156,11 @@ const Map<String, String> _en = {
   'profile_weight_kg': 'Weight (kg)',
   'profile_weight_lb': 'Weight (lb)',
   'profile_save_body': 'Save body stats',
+  'profile_save_body_info': 'Save body info',
+  'profile_birthday_overline': 'BIRTHDAY',
+  'profile_dob_label': 'Date of birth',
+  'profile_dob_placeholder': 'mm/dd/yyyy',
+  'profile_age_label': 'Age',
   'profile_body_saved_title': 'Body stats saved',
   'profile_body_saved_body': 'Your stats have been updated.',
   'profile_units': 'UNITS',
@@ -182,6 +197,71 @@ const Map<String, String> _en = {
   'profile_xp_label': '@xp/@max XP',
   'profile_no_email': 'No email set',
   'progress_total_time_label': 'TOTAL TIME',
+
+  // ── Coach Suggest Sheet ──────────────────────────────────────────────────
+  'coach_header_overline': 'AI COACH',
+  'coach_usage_tooltip': 'Usage limit',
+  'coach_usage_title': 'Coach Usage',
+  'coach_usage_unlimited': 'Unlimited (Dev)',
+  'coach_usage_remaining': '@remaining of @total questions remaining',
+  'coach_usage_no_limit': 'No usage limit applied.',
+  'coach_usage_resets_in': 'Resets in @hours hour(s).',
+  'coach_usage_timer_hint': 'Timer starts on your first question.',
+  'coach_limit_reached_msg':
+      'Coach Albert limit usage reached. Resets in @hours hour(s).',
+  'coach_signin_title': 'Sign in required',
+  'coach_signin_body':
+      'Sign in with Google to chat with Coach Albert and get AI-tailored workout plans.',
+  'coach_signin_btn': 'Sign In',
+  'coach_empty_prompt': 'Ask Coach Albert any fitness question!',
+  'coach_input_hint': 'Type your message...',
+  'coach_input_signin_hint': 'Sign in to message Coach Albert...',
+  'coach_see_suggestion': 'See Workout Suggestion',
+  'coach_routine_default_name': 'Coach Routine',
+  'coach_routine_update_info':
+      'Accepting will update your existing "@name" routine.',
+  'coach_routine_create_info': 'Accepting will create a new workout routine.',
+  'coach_routine_accept': 'Accept',
+  'coach_suggest_btn': 'Suggest',
+  'coach_suggest_sheet_title': 'What should Albert suggest?',
+  'coach_suggest_sheet_sub': 'Pick a quick coaching action tailored to your data.',
+  'coach_suggest_free_badge': 'FREE',
+  'coach_suggest_next_title': 'Next workout suggestion',
+  'coach_suggest_next_sub': 'Pick the best routine for today with set & load targets.',
+  'coach_suggest_starter_title': 'Build my starter workout',
+  'coach_suggest_starter_sub': 'Generate a tailored first workout based on your goal.',
+  'coach_suggest_library_title': 'Review my workout library',
+  'coach_suggest_library_sub': 'Audit split balance, weekly volume, and exercise order.',
+  'coach_suggest_adapt_title': 'Adapt for pain or equipment',
+  'coach_suggest_adapt_sub': 'Get joint-safe exercise swaps or busy-gym alternatives.',
+  'coach_suggest_warmup_title': 'Warm-up for my next workout',
+  'coach_suggest_warmup_sub': 'Joint mobility + feeder sets for your upcoming session.',
+
+  // ── Health & AI Disclaimer ───────────────────────────────────────────────
+  'disclaimer_section_overline': 'HEALTH & AI NOTICE',
+  'disclaimer_settings_summary':
+      'Albert is an educational and self-tracking fitness tool and does not replace certified professionals.',
+  'disclaimer_read_btn': 'Health & AI Disclaimer',
+  'disclaimer_learn_more': 'Read full notice',
+  'disclaimer_onboarding_ack':
+      'I understand Albert provides educational training guidance and does not replace a certified coach, nutritionist, or physician.',
+  'disclaimer_skip_note':
+      'Note: Albert provides educational tools and does not replace a certified coach or doctor.',
+  'disclaimer_coach_footer':
+      'AI educational guidance — does not replace a certified coach or doctor.',
+  'disclaimer_routine_modal':
+      'Educational suggestion — adjust loads to your level and consult a professional if you feel pain.',
+  'disclaimer_modal_title': 'Health & AI Disclaimer',
+  'disclaimer_modal_p1_title': 'Educational Coaching Tool',
+  'disclaimer_modal_p1_body':
+      'Albert helps you organize workouts and understand training concepts. It does not replace individualized supervision by a certified Physical Education professional or strength coach.',
+  'disclaimer_modal_p2_title': 'Medical Clearance & Joint Pain',
+  'disclaimer_modal_p2_body':
+      'Make sure you are medically cleared before exercising. Stop immediately if you feel sharp, radiating, or persistent pain and consult a physician, orthopedist, or physiotherapist.',
+  'disclaimer_modal_p3_title': 'Nutrition & AI Limitations',
+  'disclaimer_modal_p3_body':
+      'Nutrition notes are general educational baselines — consult a registered nutritionist for personalized diets. Coach Albert uses AI, which may occasionally make mistakes.',
+  'disclaimer_modal_close': 'Got it',
 };
 
 // ── Portuguese (Brazil) ───────────────────────────────────────────────────
@@ -199,6 +279,16 @@ const Map<String, String> _pt = {
   'login_guest_proceed': 'Continuar sem conta',
   'login_loading': 'Entrando...',
   'logout_loading': 'Saindo...',
+  'login_sync_title': 'Dados encontrados na nuvem',
+  'login_sync_body':
+      'Encontramos dados salvos na sua conta Google e também treinos criados neste dispositivo. Como deseja prosseguir?',
+  'login_sync_use_cloud': 'Substituir dados locais (Usar nuvem)',
+  'login_sync_use_cloud_sub':
+      'Carregar @cloudCount treino(s) da nuvem e substituir os dados deste dispositivo.',
+  'login_sync_use_local': 'Substituir dados da nuvem (Manter locais)',
+  'login_sync_use_local_sub':
+      'Salvar @localCount treino(s) deste dispositivo na sua conta Google.',
+  'login_sync_applying': 'Sincronizando seus treinos...',
 
   // ── Home ──────────────────────────────────────────────────────────────────
   'home_welcome_back': 'BEM-VINDO DE VOLTA',
@@ -328,6 +418,11 @@ const Map<String, String> _pt = {
   'profile_weight_kg': 'Peso (kg)',
   'profile_weight_lb': 'Peso (lb)',
   'profile_save_body': 'Salvar medidas',
+  'profile_save_body_info': 'Salvar medidas',
+  'profile_birthday_overline': 'ANIVERSÁRIO',
+  'profile_dob_label': 'Data de nascimento',
+  'profile_dob_placeholder': 'dd/mm/aaaa',
+  'profile_age_label': 'Idade',
   'profile_body_saved_title': 'Medidas salvas',
   'profile_body_saved_body': 'Suas medidas foram atualizadas.',
   'profile_units': 'UNIDADES',
@@ -364,4 +459,70 @@ const Map<String, String> _pt = {
   'profile_xp_label': '@xp/@max XP',
   'profile_no_email': 'Nenhum e-mail definido',
   'progress_total_time_label': 'TEMPO TOTAL',
+
+  // ── Coach Suggest Sheet ──────────────────────────────────────────────────
+  'coach_header_overline': 'TREINADOR IA',
+  'coach_usage_tooltip': 'Limite de uso',
+  'coach_usage_title': 'Uso do Coach',
+  'coach_usage_unlimited': 'Ilimitado (Dev)',
+  'coach_usage_remaining': '@remaining de @total perguntas restantes',
+  'coach_usage_no_limit': 'Nenhum limite de uso aplicado.',
+  'coach_usage_resets_in': 'Reinicia em @hours hora(s).',
+  'coach_usage_timer_hint': 'O contador inicia na sua primeira pergunta.',
+  'coach_limit_reached_msg':
+      'Limite de uso do Coach Albert atingido. Reinicia em @hours hora(s).',
+  'coach_signin_title': 'Login necessário',
+  'coach_signin_body':
+      'Entre com o Google para conversar com o Coach Albert e receber treinos personalizados com IA.',
+  'coach_signin_btn': 'Entrar',
+  'coach_empty_prompt': 'Faça qualquer pergunta de treino ao Coach Albert!',
+  'coach_input_hint': 'Digite sua mensagem...',
+  'coach_input_signin_hint': 'Faça login para falar com o Coach Albert...',
+  'coach_see_suggestion': 'Ver sugestão de treino',
+  'coach_routine_default_name': 'Treino do Coach',
+  'coach_routine_update_info':
+      'Ao aceitar, sua rotina "@name" será atualizada.',
+  'coach_routine_create_info':
+      'Ao aceitar, uma nova rotina de treino será criada.',
+  'coach_routine_accept': 'Aceitar',
+  'coach_suggest_btn': 'Sugerir',
+  'coach_suggest_sheet_title': 'O que o Albert deve sugerir?',
+  'coach_suggest_sheet_sub': 'Escolha uma ação rápida personalizada com seus dados.',
+  'coach_suggest_free_badge': 'GRÁTIS',
+  'coach_suggest_next_title': 'Sugestão para o próximo treino',
+  'coach_suggest_next_sub': 'Melhor treino para hoje com metas de séries e carga.',
+  'coach_suggest_starter_title': 'Criar meu treino inicial',
+  'coach_suggest_starter_sub': 'Gere seu primeiro treino personalizado para seu objetivo.',
+  'coach_suggest_library_title': 'Avaliar minha biblioteca de treinos',
+  'coach_suggest_library_sub': 'Analise divisão semanal, equilíbrio muscular e ordem.',
+  'coach_suggest_adapt_title': 'Adaptar para dor ou equipamento',
+  'coach_suggest_adapt_sub': 'Trocas seguras para articulações ou aparelhos ocupados.',
+  'coach_suggest_warmup_title': 'Aquecimento para o próximo treino',
+  'coach_suggest_warmup_sub': 'Mobilidade articular + séries de aproximação do dia.',
+
+  // ── Health & AI Disclaimer ───────────────────────────────────────────────
+  'disclaimer_section_overline': 'AVISO DE SAÚDE E IA',
+  'disclaimer_settings_summary':
+      'O Albert é uma ferramenta educacional e de registro de treinos e não substitui profissionais habilitados.',
+  'disclaimer_read_btn': 'Aviso de Saúde e IA',
+  'disclaimer_learn_more': 'Ver aviso completo',
+  'disclaimer_onboarding_ack':
+      'Entendo que o Albert oferece orientações educacionais de treino e não substitui um profissional de Educação Física (CREF), nutricionista ou médico.',
+  'disclaimer_skip_note':
+      'Nota: o Albert oferece ferramentas educacionais e não substitui um profissional de Ed. Física ou médico.',
+  'disclaimer_coach_footer':
+      'Orientação educacional por IA — não substitui profissional de Ed. Física ou médico.',
+  'disclaimer_routine_modal':
+      'Sugestão educacional — ajuste as cargas ao seu nível e procure um profissional se sentir dor.',
+  'disclaimer_modal_title': 'Aviso de Saúde e IA',
+  'disclaimer_modal_p1_title': 'Ferramenta Educacional de Treino',
+  'disclaimer_modal_p1_body':
+      'O Albert ajuda você a organizar rotinas e compreender princípios de treino. Ele não substitui a prescrição e o acompanhamento presencial de um profissional de Educação Física (CREF).',
+  'disclaimer_modal_p2_title': 'Liberação Médica e Dores Articulares',
+  'disclaimer_modal_p2_body':
+      'Certifique-se de estar apto para praticar atividades físicas. Interrompa o exercício imediatamente em caso de dor aguda, irradiada ou persistente e procure um médico, ortopedista ou fisioterapeuta.',
+  'disclaimer_modal_p3_title': 'Nutrição e Limitações da IA',
+  'disclaimer_modal_p3_body':
+      'Informações nutricionais são referências gerais — consulte um nutricionista (CRN) para um plano alimentar individual. O Coach Albert usa IA e pode cometer imprecisões.',
+  'disclaimer_modal_close': 'Entendi',
 };
