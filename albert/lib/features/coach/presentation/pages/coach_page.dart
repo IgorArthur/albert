@@ -81,9 +81,10 @@ class _CoachPageState extends State<CoachPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('AI COACH'.tr).overline(color: AppColors.primary100),
+                      Text('coach_header_overline'.tr)
+                          .overline(color: AppColors.primary100),
                       const SizedBox(height: 2),
-                      Text('Coach Albert').headline(),
+                      Text('home_coach_albert'.tr).headline(),
                     ],
                   ),
                 ),
@@ -112,7 +113,7 @@ class _CoachPageState extends State<CoachPage> {
                                 color: AppColors.primary100),
                             const SizedBox(width: 8),
                             Text(
-                              'Coach Usage',
+                              'coach_usage_title'.tr,
                               style: TextStyle(
                                 color: isDark ? Colors.white : Colors.black,
                                 fontSize: 18,
@@ -127,8 +128,11 @@ class _CoachPageState extends State<CoachPage> {
                           children: [
                             Text(
                               quota.isUnlimited
-                                  ? 'Unlimited (Dev)'
-                                  : '${quota.remaining} of $total questions remaining',
+                                  ? 'coach_usage_unlimited'.tr
+                                  : 'coach_usage_remaining'.trParams({
+                                      'remaining': '${quota.remaining}',
+                                      'total': '$total',
+                                    }),
                               style: TextStyle(
                                 color: isDark ? Colors.white : Colors.black87,
                                 fontSize: 15,
@@ -152,10 +156,11 @@ class _CoachPageState extends State<CoachPage> {
                             const SizedBox(height: 12),
                             Text(
                               quota.isUnlimited
-                                  ? 'No usage limit applied.'
+                                  ? 'coach_usage_no_limit'.tr
                                   : hours != null
-                                      ? 'Resets in $hours hour(s).'
-                                      : 'Timer starts on your first question.',
+                                      ? 'coach_usage_resets_in'
+                                          .trParams({'hours': '$hours'})
+                                      : 'coach_usage_timer_hint'.tr,
                               style: const TextStyle(
                                 color: AppColors.neutral60,
                                 fontSize: 13,
@@ -219,7 +224,7 @@ class _CoachPageState extends State<CoachPage> {
                   },
                   icon: const Icon(Icons.speed_rounded,
                       color: AppColors.neutral60),
-                  tooltip: 'Usage limit',
+                  tooltip: 'coach_usage_tooltip'.tr,
                 ),
                 const SizedBox(width: 4),
                 Obx(() {
@@ -292,7 +297,7 @@ class _CoachPageState extends State<CoachPage> {
                           ),
                           const SizedBox(height: 16),
                           Text(
-                            'Sign in required',
+                            'coach_signin_title'.tr,
                             style: TextStyle(
                               color: isDark ? Colors.white : Colors.black,
                               fontSize: 20,
@@ -300,10 +305,10 @@ class _CoachPageState extends State<CoachPage> {
                             ),
                           ),
                           const SizedBox(height: 8),
-                          const Text(
-                            'Sign in with Google to chat with Coach Albert and get AI-tailored workout plans.',
+                          Text(
+                            'coach_signin_body'.tr,
                             textAlign: TextAlign.center,
-                            style: TextStyle(
+                            style: const TextStyle(
                               color: AppColors.neutral60,
                               fontSize: 14,
                               height: 1.4,
@@ -323,9 +328,10 @@ class _CoachPageState extends State<CoachPage> {
                                 vertical: 12,
                               ),
                             ),
-                            child: const Text(
-                              'Sign In',
-                              style: TextStyle(fontWeight: FontWeight.w700),
+                            child: Text(
+                              'coach_signin_btn'.tr,
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w700),
                             ),
                           ),
                         ],
@@ -347,7 +353,8 @@ class _CoachPageState extends State<CoachPage> {
                         size: 48,
                       ),
                       const SizedBox(height: 16),
-                      Text('Ask Coach Albert any fitness question!').subtitle2(color: AppColors.neutral60),
+                      Text('coach_empty_prompt'.tr)
+                          .subtitle2(color: AppColors.neutral60),
                     ],
                   ),
                 );
@@ -451,8 +458,8 @@ class _CoachPageState extends State<CoachPage> {
                           fontSize: 15),
                       decoration: InputDecoration(
                         hintText: isSignedIn
-                            ? 'Type your message...'
-                            : 'Sign in to message Coach Albert...',
+                            ? 'coach_input_hint'.tr
+                            : 'coach_input_signin_hint'.tr,
                         hintStyle: const TextStyle(color: AppColors.neutral60),
                         border: InputBorder.none,
                       ),

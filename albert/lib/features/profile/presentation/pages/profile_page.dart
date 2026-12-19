@@ -214,14 +214,14 @@ class _ProfilePageState extends State<ProfilePage> {
         // ── Birthday Card ────────────────────────────────────────────
         ProfileSectionCard(
           icon: Icons.cake_outlined,
-          title: 'BIRTHDAY',
+          title: 'profile_birthday_overline'.tr,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Date of birth').body2Bold(
+                  Text('profile_dob_label'.tr).body2Bold(
                     color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black,
                   ),
                   const SizedBox(height: 8),
@@ -241,8 +241,12 @@ class _ProfilePageState extends State<ProfilePage> {
                         children: [
                           Obx(() {
                             final hasBirthday = c.dateOfBirth.value != null;
+                            // Subscribe to language changes so placeholder/date flips live
+                            c.language.value;
                             return Text(
-                              hasBirthday ? c.formattedBirthday : 'dd/mm/aaaa',
+                              hasBirthday
+                                  ? c.formattedBirthday
+                                  : 'profile_dob_placeholder'.tr,
                               style: TextStyle(
                                 color: hasBirthday
                                     ? (Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black)
@@ -290,9 +294,9 @@ class _ProfilePageState extends State<ProfilePage> {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Age',
-                          style: TextStyle(
+                        Text(
+                          'profile_age_label'.tr,
+                          style: const TextStyle(
                             color: AppColors.neutral60,
                             fontSize: 12,
                           ),
@@ -318,7 +322,7 @@ class _ProfilePageState extends State<ProfilePage> {
         // Save body info button
         _PrimaryButtonWithIcon(
           icon: Icons.shopping_bag_outlined,
-          label: 'Save body info',
+          label: 'profile_save_body_info'.tr,
           onTap: c.saveBodyInfo,
         ),
       ],

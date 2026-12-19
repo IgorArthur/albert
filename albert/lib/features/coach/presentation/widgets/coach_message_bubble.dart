@@ -87,13 +87,17 @@ class CoachMessageBubble extends StatelessWidget {
                                   .toLowerCase();
                           final targetName =
                               (routine['targetName'] as String? ?? '').trim();
-                          final routineName =
-                              (routine['name'] as String? ?? 'Coach Routine')
-                                  .trim();
+                          final routineName = (routine['name'] as String? ??
+                                  'coach_routine_default_name'.tr)
+                              .trim();
                           final isUpdate = action == 'update';
                           final actionLabel = isUpdate
-                              ? 'Accepting will update your existing "${targetName.isNotEmpty ? targetName : routineName}" routine.'
-                              : 'Accepting will create a new workout routine.';
+                              ? 'coach_routine_update_info'.trParams({
+                                  'name': targetName.isNotEmpty
+                                      ? targetName
+                                      : routineName,
+                                })
+                              : 'coach_routine_create_info'.tr;
                           final exercises =
                               (routine['exercises'] as List? ?? const [])
                                   .whereType<Map>()
@@ -108,7 +112,7 @@ class CoachMessageBubble extends StatelessWidget {
                               ),
                               title: Text(
                                 routineName.isEmpty
-                                    ? 'Coach Routine'
+                                    ? 'coach_routine_default_name'.tr
                                     : routineName,
                                 style: TextStyle(
                                   color: isDark ? Colors.white : Colors.black,
@@ -229,7 +233,7 @@ class CoachMessageBubble extends StatelessWidget {
                                   style: TextButton.styleFrom(
                                     foregroundColor: AppColors.neutral60,
                                   ),
-                                  child: const Text('Cancel'),
+                                  child: Text('workouts_cancel'.tr),
                                 ),
                                 ElevatedButton(
                                   onPressed: () {
@@ -250,14 +254,14 @@ class CoachMessageBubble extends StatelessWidget {
                                       borderRadius: BorderRadius.circular(12),
                                     ),
                                   ),
-                                  child: const Text('Accept'),
+                                  child: Text('coach_routine_accept'.tr),
                                 ),
                               ],
                             ),
                           );
                         },
                         icon: const Icon(Icons.visibility_outlined, size: 18),
-                        label: const Text('See Workout Suggestion'),
+                        label: Text('coach_see_suggestion'.tr),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primary100,
                           foregroundColor: Colors.white,

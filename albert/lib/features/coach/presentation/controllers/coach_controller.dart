@@ -108,7 +108,7 @@ class CoachController extends GetxController {
         matcher: IntentMatcher(catalog),
         cache: cacheDataSource!,
         remote: remoteDataSource!,
-        currentLang: () => Get.locale?.languageCode == 'en' ? 'en' : 'pt',
+        currentLang: () => currentAppLanguage,
         usage: usageDataSource,
         retriever: _kbRetriever,
       );
@@ -285,6 +285,30 @@ class CoachController extends GetxController {
     return cacheDataSource?.getMetrics();
   }
 
+  String get currentAppLanguage {
+    if (Get.isRegistered<ProfileController>()) {
+      return ProfileController.to.language.value == 'pt' ? 'pt' : 'en';
+    }
+    return Get.locale?.languageCode == 'pt' ? 'pt' : 'en';
+  }
+
+  @visibleForTesting
+  static String buildLanguageDirective(String langCode) {
+    if (langCode == 'pt') {
+      return '[IMPORTANT — App Language: Brazilian Portuguese (pt-BR). You MUST write your entire response in Portuguese (pt-BR), regardless of the language of prior messages, context headers, or the user\'s question. When creating a new routine in routine_json, write routine and exercise names in Portuguese.]';
+    }
+    return '[IMPORTANT — App Language: English (en-US). You MUST write your entire response in English (en-US), regardless of the language of prior messages or the user\'s question. When creating a new routine in routine_json, write routine and exercise names in English.]';
+  }
+
+  bool _isLimitReachedMessage(String msg) =>
+      msg.startsWith('Coach Albert limit usage reached') ||
+      msg.startsWith('Limite de uso do Coach Albert atingido');
+
+  String _limitReachedText(int hours) =>
+      currentAppLanguage == 'pt'
+          ? 'Limite de uso do Coach Albert atingido. Reinicia em $hours hora(s).'
+          : 'Coach Albert limit usage reached. Resets in $hours hour(s).';
+
   Future<void> clearHistory() async {
     messages.clear();
     await _saveHistory();
@@ -318,7 +342,7 @@ class CoachController extends GetxController {
       final handled = faqResult.fold(
         (failure) {
           debugPrint('CoachController FAQ error: ${failure.message}');
-          if (failure.message.startsWith('Coach Albert limit usage reached')) {
+          if (_isLimitReachedMessage(failure.message)) {
             messages.add(CoachMessage(
               text: failure.message,
               sender: MessageSender.coach,
@@ -353,7 +377,7 @@ class CoachController extends GetxController {
       if (!quota.allowed) {
         final hours = (quota.resetsIn?.inHours ?? 0) + 1;
         messages.add(CoachMessage(
-          text: 'Coach Albert limit usage reached. Resets in $hours hour(s).',
+          text: _limitReachedText(hours),
           sender: MessageSender.coach,
           timestamp: DateTime.now(),
           isError: true,
@@ -370,13 +394,13 @@ class CoachController extends GetxController {
     final priorHistory = messages.sublist(windowStart, totalPrior);
     final contextSummary = _buildUserContext();
     final kbBlock = _retrieveKnowledgeBlock(question);
+    final langHeader = buildLanguageDirective(currentAppLanguage);
     final promptHeaders = <String>[
+      langHeader,
       if (contextSummary.isNotEmpty) '[Context: $contextSummary]',
       if (kbBlock.isNotEmpty) kbBlock,
     ];
-    final prompt = promptHeaders.isNotEmpty
-        ? '${promptHeaders.join('\n')}\n\n$question'
-        : question;
+    final prompt = '${promptHeaders.join('\n')}\n\n$question';
     final result = await askCoachQuestion(
       AskCoachQuestionParams(question: prompt, history: priorHistory),
     );
@@ -587,7 +611,8 @@ class CoachController extends GetxController {
     if (!_isUserSignedIn || isLoading.value) return;
 
     errorMessage.value = null;
-    final isPt = Get.locale?.languageCode == 'pt';
+    final appLang = currentAppLanguage;
+    final isPt = appLang == 'pt';
     final routines = _currentRoutines();
     final sessions = _finishedSessions();
     final limitations = _onboardingProfile?.limitations ?? const <String>[];
@@ -637,7 +662,7 @@ class CoachController extends GetxController {
       if (!quota.allowed) {
         final hours = (quota.resetsIn?.inHours ?? 0) + 1;
         messages.add(CoachMessage(
-          text: 'Coach Albert limit usage reached. Resets in $hours hour(s).',
+          text: _limitReachedText(hours),
           sender: MessageSender.coach,
           timestamp: DateTime.now(),
           isError: true,
@@ -655,12 +680,11 @@ class CoachController extends GetxController {
     final contextSummary = _buildUserContext();
     final kbBlock = _retrieveKnowledgeBlock(built.userMessage);
     final headers = <String>[
+      buildLanguageDirective(appLang),
       if (contextSummary.isNotEmpty) '[Context: $contextSummary]',
       if (kbBlock.isNotEmpty) kbBlock,
     ];
-    final prompt = headers.isNotEmpty
-        ? '${headers.join('\n')}\n\n${built.llmPrompt}'
-        : built.llmPrompt;
+    final prompt = '${headers.join('\n')}\n\n${built.llmPrompt}';
 
     final result = await askCoachQuestion(
       AskCoachQuestionParams(question: prompt, history: priorHistory),

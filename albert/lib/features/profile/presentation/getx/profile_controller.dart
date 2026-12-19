@@ -56,10 +56,17 @@ class ProfileController extends GetxController {
       isMetric.value ? 'profile_weight_kg'.tr : 'profile_weight_lb'.tr;
   String get weightUnitDisplay => isMetric.value ? 'KG' : 'LB';
 
+  static String formatDateForLanguage(DateTime d, String langCode) {
+    final day = d.day.toString().padLeft(2, '0');
+    final month = d.month.toString().padLeft(2, '0');
+    final year = d.year.toString();
+    return langCode == 'pt' ? '$day/$month/$year' : '$month/$day/$year';
+  }
+
   String get formattedBirthday {
+    final currentLang = language.value;
     if (dateOfBirth.value == null) return '';
-    final d = dateOfBirth.value!.toLocal();
-    return '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+    return formatDateForLanguage(dateOfBirth.value!.toLocal(), currentLang);
   }
 
   int? get age {
@@ -119,6 +126,9 @@ class ProfileController extends GetxController {
   void setLanguage(String lang) {
     language.value = lang;
     Get.updateLocale(currentLocale);
+    if (dateOfBirth.value != null) {
+      birthdayController.text = formattedBirthday;
+    }
   }
 
   // ─── Gamification (read-only) ─────────────────────────────────────────────
@@ -288,20 +298,33 @@ class ProfileController extends GetxController {
   }
 
   Future<void> selectBirthday(BuildContext context) async {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final DateTime? picked = await showDatePicker(
       context: context,
       initialDate: dateOfBirth.value ?? DateTime(2000),
       firstDate: DateTime(1900),
       lastDate: DateTime.now(),
+      helpText: 'profile_dob_label'.tr,
+      cancelText: 'workouts_cancel'.tr,
+      confirmText: 'session_confirm'.tr,
+      fieldHintText: 'profile_dob_placeholder'.tr,
+      fieldLabelText: 'profile_dob_label'.tr,
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.dark(
-              primary: AppColors.primary100,
-              onPrimary: Colors.white,
-              surface: AppColors.surfaceCard,
-              onSurface: Colors.white,
-            ),
+            colorScheme: isDark
+                ? const ColorScheme.dark(
+                    primary: AppColors.primary100,
+                    onPrimary: Colors.white,
+                    surface: AppColors.surfaceCard,
+                    onSurface: Colors.white,
+                  )
+                : const ColorScheme.light(
+                    primary: AppColors.primary100,
+                    onPrimary: Colors.white,
+                    surface: Colors.white,
+                    onSurface: Colors.black,
+                  ),
           ),
           child: child!,
         );
