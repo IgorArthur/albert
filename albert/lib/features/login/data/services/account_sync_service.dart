@@ -14,6 +14,7 @@ import 'package:albert/features/utils/hive/files/boxes.dart';
 import 'package:albert/features/workouts/data/hive/exercise.dart';
 import 'package:albert/features/workouts/data/hive/routine.dart';
 import 'package:albert/features/workouts/data/hive/workout_session.dart';
+import 'package:albert/features/workouts/data/models/workout_model.dart';
 import 'package:albert/features/workouts/domain/usecases/get_workouts.dart';
 import 'package:albert/features/workouts/presentation/controllers/workout_controller.dart';
 import 'package:albert/features/workouts/presentation/getx/session_controller.dart';
@@ -52,12 +53,16 @@ class LocalAccountSnapshot {
   final OnboardingProfile? onboardingProfile;
   final int onboardingStep;
 
+  /// Count of routines that contain at least one exercise.
+  int get validWorkoutCount =>
+      routines.where((r) => r.exercises.isNotEmpty).length;
+
   bool hasGuestDataForUser(String signedInUid) {
     final ownedBySameUser = previousUid != null &&
         previousUid!.isNotEmpty &&
         previousUid == signedInUid;
     if (ownedBySameUser) return false;
-    return routines.isNotEmpty || sessions.isNotEmpty;
+    return validWorkoutCount > 0;
   }
 }
 
@@ -84,14 +89,18 @@ class CloudAccountSnapshot {
   final OnboardingProfile? onboardingStateProfile;
   final int onboardingStep;
 
+  /// Count of cloud routines that contain at least one exercise.
+  int get validWorkoutCount =>
+      routines.where((r) => r.exercises.isNotEmpty).length;
+
   bool get hasMeaningfulData => AccountSyncService.hasMeaningfulCloudData(
-        cloudRoutinesCount: routines.length,
-        cloudSessionsCount: sessions.length,
+        cloudRoutinesCount: validWorkoutCount,
       );
 
   bool get hasOnboardingData => AccountSyncService.hasCloudOnboardingData(
         userData: userData,
         hasOnboardingProfileDoc: onboardingProfile != null,
+        cloudSessionsCount: sessions.length,
       );
 
   bool get effectiveOnboarded => AccountSyncService.resolveCloudOnboarded(
@@ -127,9 +136,10 @@ class AccountSyncService {
       _onboardingRemote ?? OnboardingRemoteDataSourceImpl();
 
   /// Pure decision matrix for unit testing and login orchestration.
-  /// [hasCloudData] = cloud has workouts or sessions (the only data that can
-  /// conflict). [hasCloudOnboarding] = cloud only has onboarding answers; it
-  /// never triggers a conflict, but is restored when the device has nothing.
+  /// [hasLocalData] / [hasCloudData] = whether local / cloud has at least 1
+  /// workout routine with exercises. Only when BOTH sides have workouts do we
+  /// show the override conflict dialog; if cloud has 0 workouts and local has
+  /// workouts, local automatically overrides cloud.
   static SyncDecision resolveSyncDecision({
     required bool hasLocalData,
     required bool hasCloudData,
@@ -142,18 +152,22 @@ class AccountSyncService {
     return SyncDecision.freshAccount;
   }
 
-  /// Only workouts and sessions count as cloud data that could be lost.
+  /// Only non-empty cloud workout routines count as conflicting cloud data.
+  /// Leftover session history or onboarding flags with 0 cloud workouts must
+  /// never trigger the conflict popup.
   static bool hasMeaningfulCloudData({
     required int cloudRoutinesCount,
-    required int cloudSessionsCount,
   }) =>
-      cloudRoutinesCount > 0 || cloudSessionsCount > 0;
+      cloudRoutinesCount > 0;
 
   static bool hasCloudOnboardingData({
     required Map<String, dynamic>? userData,
     required bool hasOnboardingProfileDoc,
+    int cloudSessionsCount = 0,
   }) =>
-      hasOnboardingProfileDoc || userData?['onboarded'] == true;
+      hasOnboardingProfileDoc ||
+      userData?['onboarded'] == true ||
+      cloudSessionsCount > 0;
 
   /// Resolves whether a cloud account has completed onboarding, respecting an
   /// explicit `onboarded: false` flag while healing accounts whose `onboarded`
@@ -279,7 +293,7 @@ class AccountSyncService {
     await boxWorkoutSessions.clear();
     await boxActiveSession.clear();
     await _localOnboarding.clear();
-    await _clearOptionalBox('workoutCacheBox');
+    await _clearWorkoutCacheBox();
     await _clearOptionalBox('coachChatBox');
 
     // 2. Save merged cloud profile (preserving remote height/weight/avatar/dob)
@@ -504,9 +518,23 @@ class AccountSyncService {
     }
   }
 
+  Future<void> _clearWorkoutCacheBox() async {
+    try {
+      if (Hive.isBoxOpen('workoutCacheBox')) {
+        await Hive.box<WorkoutModel>('workoutCacheBox').clear();
+      }
+    } catch (e) {
+      debugPrint('Error clearing workoutCacheBox: $e');
+    }
+  }
+
   Future<void> _clearOptionalBox(String name) async {
-    if (Hive.isBoxOpen(name)) {
-      await Hive.box(name).clear();
+    try {
+      if (Hive.isBoxOpen(name)) {
+        await Hive.box(name).clear();
+      }
+    } catch (e) {
+      debugPrint('Error clearing box $name: $e');
     }
   }
 

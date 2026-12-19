@@ -6,6 +6,7 @@ import 'package:albert/features/utils/fonts/app_fonts.dart';
 import 'package:albert/features/utils/hive/files/boxes.dart';
 import 'package:albert/features/utils/utils.dart';
 import 'package:albert/features/progress/presentation/getx/progress_controller.dart';
+import 'package:albert/features/workouts/data/models/workout_model.dart';
 import 'package:albert/features/workouts/presentation/getx/session_controller.dart';
 import 'package:albert/features/workouts/presentation/getx/workouts_controller.dart';
 import 'package:albert/features/workouts/presentation/controllers/workout_controller.dart';
@@ -455,7 +456,7 @@ class ProfileController extends GetxController {
       await boxActiveSession.clear();
       await OnboardingLocalDataSourceImpl().clear();
       if (Hive.isBoxOpen('workoutCacheBox')) {
-        await Hive.box('workoutCacheBox').clear();
+        await Hive.box<WorkoutModel>('workoutCacheBox').clear();
       }
       if (Hive.isBoxOpen('coachChatBox')) {
         await Hive.box('coachChatBox').clear();

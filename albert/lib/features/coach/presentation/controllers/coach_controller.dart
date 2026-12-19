@@ -473,6 +473,20 @@ class CoachController extends GetxController {
       await boxRoutines.put(routine.id, routine);
     }
 
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid != null && uid.isNotEmpty) {
+      try {
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(uid)
+            .collection('routines')
+            .doc(routine.id)
+            .set(routineToMap(routine));
+      } catch (e) {
+        debugPrint('Error syncing coach suggested routine to Firestore: $e');
+      }
+    }
+
     if (Get.isRegistered<WorkoutsController>()) {
       WorkoutsController.to.refreshRoutines();
       WorkoutsController.to.setPendingEditRoutine(routine);

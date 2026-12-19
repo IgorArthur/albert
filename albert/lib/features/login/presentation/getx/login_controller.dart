@@ -69,8 +69,8 @@ class LoginController extends GetxController {
             if (!context.mounted) return;
             final choice = await showSyncConflictDialog(
               context,
-              localRoutines: local.routines.length,
-              cloudRoutines: cloud.routines.length,
+              localRoutines: local.validWorkoutCount,
+              cloudRoutines: cloud.validWorkoutCount,
             );
             if (!context.mounted) return;
             showLoadingOverlay(context, 'login_sync_applying'.tr);
@@ -98,13 +98,19 @@ class LoginController extends GetxController {
     } catch (e) {
       debugPrint('Error during Google Sign-In: $e');
       onboarded = null;
-      Get.snackbar(
-        'Error',
-        'Failed to sign in with Google. Please try again.',
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.red.withValues(alpha: 0.8),
-        colorText: Colors.white,
-      );
+      closeOverlay();
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text(
+              'Failed to sign in with Google. Please try again.',
+              style: TextStyle(color: Colors.white),
+            ),
+            backgroundColor: Colors.red.withValues(alpha: 0.85),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
     } finally {
       closeOverlay();
     }
