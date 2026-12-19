@@ -209,6 +209,15 @@ class CoachMessageBubble extends StatelessWidget {
                                         },
                                       ),
                                     ),
+                                    const SizedBox(height: 12),
+                                    Text(
+                                      'disclaimer_routine_modal'.tr,
+                                      style: const TextStyle(
+                                        color: AppColors.neutral60,
+                                        fontSize: 11.5,
+                                        height: 1.35,
+                                      ),
+                                    ),
                                   ],
                                 ),
                               ),

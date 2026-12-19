@@ -192,6 +192,48 @@ const Map<String, String> _en = {
   'profile_xp_label': '@xp/@max XP',
   'profile_no_email': 'No email set',
   'progress_total_time_label': 'TOTAL TIME',
+
+  // ── Coach Suggest Sheet ──────────────────────────────────────────────────
+  'coach_suggest_btn': 'Suggest',
+  'coach_suggest_sheet_title': 'What should Albert suggest?',
+  'coach_suggest_sheet_sub': 'Pick a quick coaching action tailored to your data.',
+  'coach_suggest_free_badge': 'FREE',
+  'coach_suggest_next_title': 'Next workout suggestion',
+  'coach_suggest_next_sub': 'Pick the best routine for today with set & load targets.',
+  'coach_suggest_starter_title': 'Build my starter workout',
+  'coach_suggest_starter_sub': 'Generate a tailored first workout based on your goal.',
+  'coach_suggest_library_title': 'Review my workout library',
+  'coach_suggest_library_sub': 'Audit split balance, weekly volume, and exercise order.',
+  'coach_suggest_adapt_title': 'Adapt for pain or equipment',
+  'coach_suggest_adapt_sub': 'Get joint-safe exercise swaps or busy-gym alternatives.',
+  'coach_suggest_warmup_title': 'Warm-up for my next workout',
+  'coach_suggest_warmup_sub': 'Joint mobility + feeder sets for your upcoming session.',
+
+  // ── Health & AI Disclaimer ───────────────────────────────────────────────
+  'disclaimer_section_overline': 'HEALTH & AI NOTICE',
+  'disclaimer_settings_summary':
+      'Albert is an educational and self-tracking fitness tool and does not replace certified professionals.',
+  'disclaimer_read_btn': 'Health & AI Disclaimer',
+  'disclaimer_learn_more': 'Read full notice',
+  'disclaimer_onboarding_ack':
+      'I understand Albert provides educational training guidance and does not replace a certified coach, nutritionist, or physician.',
+  'disclaimer_skip_note':
+      'Note: Albert provides educational tools and does not replace a certified coach or doctor.',
+  'disclaimer_coach_footer':
+      'AI educational guidance — does not replace a certified coach or doctor.',
+  'disclaimer_routine_modal':
+      'Educational suggestion — adjust loads to your level and consult a professional if you feel pain.',
+  'disclaimer_modal_title': 'Health & AI Disclaimer',
+  'disclaimer_modal_p1_title': 'Educational Coaching Tool',
+  'disclaimer_modal_p1_body':
+      'Albert helps you organize workouts and understand training concepts. It does not replace individualized supervision by a certified Physical Education professional or strength coach.',
+  'disclaimer_modal_p2_title': 'Medical Clearance & Joint Pain',
+  'disclaimer_modal_p2_body':
+      'Make sure you are medically cleared before exercising. Stop immediately if you feel sharp, radiating, or persistent pain and consult a physician, orthopedist, or physiotherapist.',
+  'disclaimer_modal_p3_title': 'Nutrition & AI Limitations',
+  'disclaimer_modal_p3_body':
+      'Nutrition notes are general educational baselines — consult a registered nutritionist for personalized diets. Coach Albert uses AI, which may occasionally make mistakes.',
+  'disclaimer_modal_close': 'Got it',
 };
 
 // ── Portuguese (Brazil) ───────────────────────────────────────────────────
@@ -384,4 +426,46 @@ const Map<String, String> _pt = {
   'profile_xp_label': '@xp/@max XP',
   'profile_no_email': 'Nenhum e-mail definido',
   'progress_total_time_label': 'TEMPO TOTAL',
+
+  // ── Coach Suggest Sheet ──────────────────────────────────────────────────
+  'coach_suggest_btn': 'Sugerir',
+  'coach_suggest_sheet_title': 'O que o Albert deve sugerir?',
+  'coach_suggest_sheet_sub': 'Escolha uma ação rápida personalizada com seus dados.',
+  'coach_suggest_free_badge': 'GRÁTIS',
+  'coach_suggest_next_title': 'Sugestão para o próximo treino',
+  'coach_suggest_next_sub': 'Melhor treino para hoje com metas de séries e carga.',
+  'coach_suggest_starter_title': 'Criar meu treino inicial',
+  'coach_suggest_starter_sub': 'Gere seu primeiro treino personalizado para seu objetivo.',
+  'coach_suggest_library_title': 'Avaliar minha biblioteca de treinos',
+  'coach_suggest_library_sub': 'Analise divisão semanal, equilíbrio muscular e ordem.',
+  'coach_suggest_adapt_title': 'Adaptar para dor ou equipamento',
+  'coach_suggest_adapt_sub': 'Trocas seguras para articulações ou aparelhos ocupados.',
+  'coach_suggest_warmup_title': 'Aquecimento para o próximo treino',
+  'coach_suggest_warmup_sub': 'Mobilidade articular + séries de aproximação do dia.',
+
+  // ── Health & AI Disclaimer ───────────────────────────────────────────────
+  'disclaimer_section_overline': 'AVISO DE SAÚDE E IA',
+  'disclaimer_settings_summary':
+      'O Albert é uma ferramenta educacional e de registro de treinos e não substitui profissionais habilitados.',
+  'disclaimer_read_btn': 'Aviso de Saúde e IA',
+  'disclaimer_learn_more': 'Ver aviso completo',
+  'disclaimer_onboarding_ack':
+      'Entendo que o Albert oferece orientações educacionais de treino e não substitui um profissional de Educação Física (CREF), nutricionista ou médico.',
+  'disclaimer_skip_note':
+      'Nota: o Albert oferece ferramentas educacionais e não substitui um profissional de Ed. Física ou médico.',
+  'disclaimer_coach_footer':
+      'Orientação educacional por IA — não substitui profissional de Ed. Física ou médico.',
+  'disclaimer_routine_modal':
+      'Sugestão educacional — ajuste as cargas ao seu nível e procure um profissional se sentir dor.',
+  'disclaimer_modal_title': 'Aviso de Saúde e IA',
+  'disclaimer_modal_p1_title': 'Ferramenta Educacional de Treino',
+  'disclaimer_modal_p1_body':
+      'O Albert ajuda você a organizar rotinas e compreender princípios de treino. Ele não substitui a prescrição e o acompanhamento presencial de um profissional de Educação Física (CREF).',
+  'disclaimer_modal_p2_title': 'Liberação Médica e Dores Articulares',
+  'disclaimer_modal_p2_body':
+      'Certifique-se de estar apto para praticar atividades físicas. Interrompa o exercício imediatamente em caso de dor aguda, irradiada ou persistente e procure um médico, ortopedista ou fisioterapeuta.',
+  'disclaimer_modal_p3_title': 'Nutrição e Limitações da IA',
+  'disclaimer_modal_p3_body':
+      'Informações nutricionais são referências gerais — consulte um nutricionista (CRN) para um plano alimentar individual. O Coach Albert usa IA e pode cometer imprecisões.',
+  'disclaimer_modal_close': 'Entendi',
 };

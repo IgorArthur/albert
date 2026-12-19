@@ -11,6 +11,7 @@ class OnboardingProfile extends Equatable {
     this.limitations = const [],
     this.limitationNote = '',
     this.completed = false,
+    this.disclaimerAcceptedAt,
   });
 
   final String goal;
@@ -22,6 +23,7 @@ class OnboardingProfile extends Equatable {
   final List<String> limitations;
   final String limitationNote;
   final bool completed;
+  final DateTime? disclaimerAcceptedAt;
 
   Map<String, dynamic> toJson() => {
         'goal': goal,
@@ -33,9 +35,12 @@ class OnboardingProfile extends Equatable {
         'limitations': limitations,
         'limitationNote': limitationNote,
         'completed': completed,
+        if (disclaimerAcceptedAt != null)
+          'disclaimerAcceptedAt': disclaimerAcceptedAt!.toIso8601String(),
       };
 
   factory OnboardingProfile.fromJson(Map<String, dynamic> json) {
+    final rawDisclaimer = json['disclaimerAcceptedAt'];
     return OnboardingProfile(
       goal: json['goal'] as String? ?? 'General fitness',
       sport: json['sport'] as String?,
@@ -46,6 +51,9 @@ class OnboardingProfile extends Equatable {
       limitations: (json['limitations'] as List? ?? const []).cast<String>(),
       limitationNote: json['limitationNote'] as String? ?? '',
       completed: json['completed'] as bool? ?? false,
+      disclaimerAcceptedAt: rawDisclaimer is String
+          ? DateTime.tryParse(rawDisclaimer)
+          : null,
     );
   }
 
@@ -60,5 +68,6 @@ class OnboardingProfile extends Equatable {
         limitations,
         limitationNote,
         completed,
+        disclaimerAcceptedAt,
       ];
 }

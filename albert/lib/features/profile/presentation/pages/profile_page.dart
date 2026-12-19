@@ -665,6 +665,54 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
         const SizedBox(height: 16),
 
+        // ── Health & AI Notice Card ───────────────────────────────────
+        ProfileSectionCard(
+          icon: Icons.health_and_safety_outlined,
+          title: 'disclaimer_section_overline'.tr,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'disclaimer_settings_summary'.tr,
+                style: const TextStyle(
+                  color: AppColors.neutral60,
+                  fontSize: 13,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 14),
+              OutlinedButton.icon(
+                onPressed: () => showHealthDisclaimerDialog(context),
+                icon: Icon(
+                  Icons.info_outline_rounded,
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? Colors.white
+                      : Colors.black,
+                  size: 18,
+                ),
+                label: Text(
+                  'disclaimer_read_btn'.tr,
+                  style: TextStyle(
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? Colors.white
+                        : Colors.black,
+                    fontFamily: 'Montserrat',
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  side: BorderSide(color: Theme.of(context).dividerColor),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(50),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+
         // ── Danger Zone Card ─────────────────────────────────────────
         ProfileSectionCard(
           icon: Icons.restart_alt_rounded,

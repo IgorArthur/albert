@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../utils/colors/app_colors.dart';
+import '../../../utils/disclaimer/health_disclaimer_dialog.dart';
 import '../controllers/onboarding_controller.dart';
 
 class OnboardingPage extends StatelessWidget {
@@ -196,13 +197,28 @@ class OnboardingPage extends StatelessWidget {
                               fontWeight: FontWeight.w700,
                             ),
                           ),
-                          content: const Text(
-                            'If you skip, Coach Albert won\'t be able to build a workout tailored specifically to your goals, schedule, and physical needs.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: AppColors.neutral60,
-                              fontSize: 14,
-                            ),
+                          content: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Text(
+                                'If you skip, Coach Albert won\'t be able to build a workout tailored specifically to your goals, schedule, and physical needs.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: AppColors.neutral60,
+                                  fontSize: 14,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                'disclaimer_skip_note'.tr,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: AppColors.neutral60,
+                                  fontSize: 11.5,
+                                  height: 1.35,
+                                ),
+                              ),
+                            ],
                           ),
                           actionsAlignment: MainAxisAlignment.center,
                           actionsOverflowAlignment: OverflowBarAlignment.center,
@@ -259,32 +275,112 @@ class OnboardingPage extends StatelessWidget {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-              child: SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: Obx(() => ElevatedButton(
-                      onPressed:
-                          c.isSaving.value ? null : () => c.nextPage(context),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary100,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
+              child: Obx(() {
+                final isLastStep = c.currentPage.value == c.totalSteps - 1;
+                final canProceed = !c.isSaving.value &&
+                    (!isLastStep || c.disclaimerAccepted.value);
+
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (isLastStep) ...[
+                      GestureDetector(
+                        onTap: () => c.disclaimerAccepted.value =
+                            !c.disclaimerAccepted.value,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          margin: const EdgeInsets.only(bottom: 12),
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).cardColor,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: c.disclaimerAccepted.value
+                                  ? AppColors.primary100.withValues(alpha: 0.6)
+                                  : Theme.of(context).dividerColor,
+                            ),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: Checkbox(
+                                  value: c.disclaimerAccepted.value,
+                                  activeColor: AppColors.primary100,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(5),
+                                  ),
+                                  onChanged: (v) =>
+                                      c.disclaimerAccepted.value = v ?? false,
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'disclaimer_onboarding_ack'.tr,
+                                      style: const TextStyle(
+                                        color: AppColors.neutral60,
+                                        fontSize: 12,
+                                        height: 1.35,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    GestureDetector(
+                                      onTap: () =>
+                                          showHealthDisclaimerDialog(context),
+                                      child: Text(
+                                        'disclaimer_learn_more'.tr,
+                                        style: const TextStyle(
+                                          color: AppColors.primary100,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                      child: Text(
-                        c.currentPage.value == 0
-                            ? 'Get Started'
-                            : (c.currentPage.value == c.totalSteps - 1
-                                ? 'Finish'
-                                : 'Continue'),
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
+                    ],
+                    SizedBox(
+                      width: double.infinity,
+                      height: 52,
+                      child: ElevatedButton(
+                        onPressed:
+                            canProceed ? () => c.nextPage(context) : null,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primary100,
+                          disabledBackgroundColor: AppColors.neutral30,
+                          foregroundColor: Colors.white,
+                          disabledForegroundColor: AppColors.neutral60,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                        ),
+                        child: Text(
+                          c.currentPage.value == 0
+                              ? 'Get Started'
+                              : (isLastStep ? 'Finish' : 'Continue'),
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
-                    )),
-              ),
+                    ),
+                  ],
+                );
+              }),
             ),
           ],
         );

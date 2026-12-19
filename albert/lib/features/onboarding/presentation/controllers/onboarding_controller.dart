@@ -51,6 +51,7 @@ class OnboardingController extends GetxController {
   final currentPage = 0.obs;
   final isSaving = false.obs;
   final guestPlanReady = false.obs;
+  final disclaimerAccepted = false.obs;
 
   final selectedGoal = 'Gain muscle mass'.obs;
   final selectedSport = RxnString();
@@ -93,6 +94,7 @@ class OnboardingController extends GetxController {
           saved.limitations.isEmpty ? ['None'] : saved.limitations,
         );
         limitationNoteController.text = saved.limitationNote;
+        disclaimerAccepted.value = saved.disclaimerAcceptedAt != null;
       }
 
       final clampedStep = step.clamp(0, 4);
@@ -190,6 +192,7 @@ class OnboardingController extends GetxController {
           : selectedLimitations.where((e) => e != 'None').toList(),
       limitationNote: skipped ? '' : limitationNoteController.text.trim(),
       completed: true,
+      disclaimerAcceptedAt: DateTime.now(),
     );
     await saveOnboardingProfile(profile);
     if (!skipped) {

@@ -51,8 +51,10 @@ class CoachBinding extends Bindings {
         'Water ~35 mL/kg/d, Cutting -15-25% (-300-500 kcal), Bulking +5-15% (+200-400 kcal). '
         'Warn beginners against ego lifting/early failure, untracked improvisation, and '
         'neglecting sleep/nutrition.\n'
-        '- Routine JSON: Whenever you suggest a routine OR recommend adding/changing an '
-        'exercise in the user\'s routines, append a ```routine_json block at the end with: '
+        '- Routine JSON: Only when proposing ONE specific routine to create or '
+        'update (never during a multi-routine library review, and never output raw '
+        'JSON in your visible message), append a single JSON object (NOT an array) '
+        'inside a ```routine_json block at the end: '
         '{"action":"create","name":"Routine Name","exercises":[{"name":"Exercise","sets":3,"reps":10,"weight":0}]}. '
         'If updating an existing routine, set "action":"update", '
         '"targetName":"Exact Existing Routine Name", and include the full updated exercise list.',

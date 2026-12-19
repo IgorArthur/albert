@@ -23,6 +23,7 @@ import '../../data/datasources/coach_kb_datasource.dart';
 import '../../data/datasources/coach_remote_datasource.dart';
 import '../../data/datasources/coach_usage_datasource.dart';
 import '../../domain/entities/coach_message.dart';
+import '../../domain/services/coach_suggest_service.dart';
 import '../../domain/services/intent_matcher.dart';
 import '../../domain/services/knowledge_retriever.dart';
 import '../../domain/usecases/answer_faq.dart';
@@ -138,14 +139,23 @@ class CoachController extends GetxController {
           : MessageSender.user;
       final ts = DateTime.tryParse(item['timestamp'] as String? ?? '') ??
           DateTime.now();
+      final rawText = item['text'] as String? ?? '';
+      Map<String, dynamic>? savedRoutine = item['suggestedRoutine'] is Map
+          ? Map<String, dynamic>.from(item['suggestedRoutine'] as Map)
+          : null;
+      var displayText = rawText;
+      if (sender == MessageSender.coach &&
+          (rawText.contains('```') || rawText.contains('"action"'))) {
+        final extracted = extractSuggestedRoutine(rawText);
+        displayText = extracted.cleanText;
+        savedRoutine ??= extracted.routine;
+      }
       return CoachMessage(
-        text: item['text'] as String? ?? '',
+        text: displayText,
         sender: sender,
         timestamp: ts,
         isError: item['isError'] as bool? ?? false,
-        suggestedRoutine: item['suggestedRoutine'] is Map
-            ? Map<String, dynamic>.from(item['suggestedRoutine'] as Map)
-            : null,
+        suggestedRoutine: savedRoutine,
       );
     }).toList();
   }
@@ -406,23 +416,85 @@ class CoachController extends GetxController {
     return retriever.formatPromptBlock(cards);
   }
 
-  ({String cleanText, Map<String, dynamic>? routine}) _extractSuggestedRoutine(
-      String raw) {
-    final regex = RegExp(r'```routine_json\s*([\s\S]*?)\s*```');
-    final match = regex.firstMatch(raw);
-    if (match == null) return (cleanText: raw, routine: null);
-    try {
-      final decoded = jsonDecode(match.group(1)!) as Map<String, dynamic>;
-      final exercises = decoded['exercises'];
-      final hasExercises = exercises is List &&
-          exercises.any((e) =>
-              e is Map && (e['name'] as String? ?? '').trim().isNotEmpty);
-      final cleanText = raw.replaceAll(regex, '').trim();
-      return (cleanText: cleanText, routine: hasExercises ? decoded : null);
-    } catch (_) {
-      return (cleanText: raw, routine: null);
+  @visibleForTesting
+  static ({String cleanText, Map<String, dynamic>? routine})
+      extractSuggestedRoutine(String raw) {
+    Map<String, dynamic>? parsedRoutine;
+    var working = raw;
+
+    Map<String, dynamic>? tryDecodeRoutine(String candidate) {
+      try {
+        final decoded = jsonDecode(candidate.trim());
+        Map<String, dynamic>? map;
+        if (decoded is Map) {
+          map = Map<String, dynamic>.from(decoded);
+        } else if (decoded is List) {
+          final firstMap = decoded.whereType<Map>().firstOrNull;
+          if (firstMap != null) {
+            map = Map<String, dynamic>.from(firstMap);
+          }
+        }
+        if (map == null) return null;
+        final exercises = map['exercises'];
+        final hasExercises = exercises is List &&
+            exercises.any((e) =>
+                e is Map && (e['name'] as String? ?? '').trim().isNotEmpty);
+        return hasExercises ? map : null;
+      } catch (_) {
+        return null;
+      }
     }
+
+    // 1. Extract and ALWAYS strip any fenced ```routine_json or ```json blocks
+    final fencedRegex = RegExp(
+      r'```(?:routine_json|json)?\s*([\s\S]*?)\s*```',
+      caseSensitive: false,
+    );
+    for (final match in fencedRegex.allMatches(working)) {
+      final inner = (match.group(1) ?? '').trim();
+      if (inner.startsWith('{') || inner.startsWith('[')) {
+        parsedRoutine ??= tryDecodeRoutine(inner);
+      }
+    }
+    working = working.replaceAllMapped(fencedRegex, (match) {
+      final inner = (match.group(1) ?? '').trim();
+      if (inner.startsWith('{') || inner.startsWith('[')) return '';
+      return match.group(0) ?? '';
+    });
+
+    // 2. Strip any unclosed trailing ```routine_json / ```json block (if output truncated)
+    final unclosedFence = RegExp(
+      r'```(?:routine_json|json)\s*[\s\S]*$',
+      caseSensitive: false,
+    );
+    working = working.replaceAll(unclosedFence, '');
+
+    // 3. Catch bare trailing JSON object/array with "action" + "exercises" (no backticks)
+    final bareJsonRegex = RegExp(
+      r'(\{\s*"action"\s*:\s*"(?:create|update)"[\s\S]*\}|\[\s*\{\s*"action"\s*:[\s\S]*\]\s*)\s*$',
+    );
+    final bareMatch = bareJsonRegex.firstMatch(working);
+    if (bareMatch != null) {
+      parsedRoutine ??= tryDecodeRoutine(bareMatch.group(1)!);
+      working = working.replaceRange(bareMatch.start, bareMatch.end, '');
+    }
+
+    // 4. If the entire response was raw JSON with no prose, provide a friendly summary
+    var cleanText = working.trim();
+    if (cleanText.isEmpty && parsedRoutine != null) {
+      final rName =
+          (parsedRoutine['name'] as String? ?? 'Workout').trim();
+      cleanText = Get.locale?.languageCode == 'pt'
+          ? 'Preparei uma sugestão para o treino "$rName". Toque abaixo para visualizar.'
+          : 'I put together a suggestion for "$rName". Tap below to review it.';
+    }
+
+    return (cleanText: cleanText, routine: parsedRoutine);
   }
+
+  ({String cleanText, Map<String, dynamic>? routine}) _extractSuggestedRoutine(
+          String raw) =>
+      extractSuggestedRoutine(raw);
 
   Future<void> applySuggestedRoutine(
     BuildContext context,
@@ -496,20 +568,133 @@ class CoachController extends GetxController {
     }
   }
 
+  List<Routine> _currentRoutines() {
+    if (Get.isRegistered<WorkoutsController>()) {
+      return WorkoutsController.to.routines.toList();
+    }
+    return boxRoutines.values.whereType<Routine>().toList();
+  }
+
+  List<WorkoutSession> _finishedSessions() => boxWorkoutSessions.values
+      .whereType<WorkoutSession>()
+      .where((s) => s.finishedAt != null)
+      .toList();
+
+  bool get hasSavedRoutines =>
+      _currentRoutines().any((r) => r.exercises.isNotEmpty);
+
+  Future<void> runSuggestOption(CoachSuggestOption option) async {
+    if (!_isUserSignedIn || isLoading.value) return;
+
+    errorMessage.value = null;
+    final isPt = Get.locale?.languageCode == 'pt';
+    final routines = _currentRoutines();
+    final sessions = _finishedSessions();
+    final limitations = _onboardingProfile?.limitations ?? const <String>[];
+
+    if (option == CoachSuggestOption.warmUp) {
+      final nextDue = CoachSuggestService.pickNextDueRoutine(routines, sessions);
+      final wu = CoachSuggestService.buildZeroTokenWarmUp(
+        nextRoutine: nextDue,
+        isPt: isPt,
+      );
+      final now = DateTime.now();
+      messages.add(CoachMessage(
+        text: wu.userMessage,
+        sender: MessageSender.user,
+        timestamp: now,
+      ));
+      messages.add(CoachMessage(
+        text: wu.coachReply,
+        sender: MessageSender.coach,
+        timestamp: now.add(const Duration(milliseconds: 50)),
+      ));
+      await _saveHistory();
+      await cacheDataSource?.bumpStat('static');
+      await cacheDataSource?.recordTokensSaved(280);
+      return;
+    }
+
+    isLoading.value = true;
+
+    final built = CoachSuggestService.buildSuggestPrompt(
+      option: option,
+      routines: routines,
+      finishedSessions: sessions,
+      limitations: limitations,
+      isPt: isPt,
+    );
+
+    messages.add(CoachMessage(
+      text: built.userMessage,
+      sender: MessageSender.user,
+      timestamp: DateTime.now(),
+    ));
+    _saveHistory();
+
+    if (usageDataSource != null) {
+      final quota = await usageDataSource!.checkQuota();
+      if (!quota.allowed) {
+        final hours = (quota.resetsIn?.inHours ?? 0) + 1;
+        messages.add(CoachMessage(
+          text: 'Coach Albert limit usage reached. Resets in $hours hour(s).',
+          sender: MessageSender.coach,
+          timestamp: DateTime.now(),
+          isError: true,
+        ));
+        _saveHistory();
+        isLoading.value = false;
+        return;
+      }
+    }
+
+    final totalPrior = messages.length - 1;
+    final windowStart =
+        totalPrior > _maxHistoryWindow ? totalPrior - _maxHistoryWindow : 0;
+    final priorHistory = messages.sublist(windowStart, totalPrior);
+    final contextSummary = _buildUserContext();
+    final kbBlock = _retrieveKnowledgeBlock(built.userMessage);
+    final headers = <String>[
+      if (contextSummary.isNotEmpty) '[Context: $contextSummary]',
+      if (kbBlock.isNotEmpty) kbBlock,
+    ];
+    final prompt = headers.isNotEmpty
+        ? '${headers.join('\n')}\n\n${built.llmPrompt}'
+        : built.llmPrompt;
+
+    final result = await askCoachQuestion(
+      AskCoachQuestionParams(question: prompt, history: priorHistory),
+    );
+    result.fold(
+      (failure) {
+        debugPrint('CoachController suggest option error: ${failure.message}');
+        errorMessage.value = failure.message;
+      },
+      (answer) {
+        final parsed = _extractSuggestedRoutine(answer.text);
+        final prefix =
+            isPt ? '🔥 Sugestão do Coach:' : '🔥 Coach suggestion:';
+        var clean = parsed.cleanText.trim();
+        if (!clean.startsWith('🔥')) {
+          clean = '$prefix\n$clean';
+        }
+        messages.add(CoachMessage(
+          text: clean,
+          sender: MessageSender.coach,
+          timestamp: answer.timestamp,
+          suggestedRoutine: parsed.routine,
+        ));
+        _saveHistory();
+        usageDataSource?.recordQuestion();
+      },
+    );
+
+    isLoading.value = false;
+  }
+
   Future<void> suggestNextWorkout({
     required String goal,
     required List<Workout> recentWorkouts,
-  }) async {
-    isLoading.value = true;
-    final result = await getWorkoutSuggestion(GetWorkoutSuggestionParams(goal: goal, recentWorkouts: recentWorkouts));
-    result.fold(
-      (failure) => errorMessage.value = failure.message,
-      (suggestion) => messages.add(CoachMessage(
-        text: '🔥 Suggested Suggestion:\n${suggestion.exerciseName}: ${suggestion.sets}x${suggestion.reps}\n\nReasoning: ${suggestion.reasoning}',
-        sender: MessageSender.coach,
-        timestamp: DateTime.now(),
-      )),
-    );
-    isLoading.value = false;
-  }
+  }) =>
+      runSuggestOption(CoachSuggestOption.nextWorkout);
 }

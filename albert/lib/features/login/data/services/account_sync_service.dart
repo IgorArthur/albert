@@ -336,6 +336,7 @@ class AccountSyncService {
         limitations: profileToCache.limitations,
         limitationNote: profileToCache.limitationNote,
         completed: onboarded,
+        disclaimerAcceptedAt: profileToCache.disclaimerAcceptedAt,
       );
       if (onboarded) {
         await _localOnboarding.cacheProfile(normalized);
@@ -423,6 +424,7 @@ class AccountSyncService {
       limitations: baseOnboarding?.limitations ?? const [],
       limitationNote: baseOnboarding?.limitationNote ?? '',
       completed: localCompleted,
+      disclaimerAcceptedAt: baseOnboarding?.disclaimerAcceptedAt,
     );
 
     await _localOnboarding.cacheProfile(effectiveOnboarding);

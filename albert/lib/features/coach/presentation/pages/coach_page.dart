@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 import '../../../utils/colors/app_colors.dart';
+import '../../../utils/disclaimer/health_disclaimer_dialog.dart';
 import '../../../utils/fonts/app_fonts.dart';
 import '../../../utils/go_router/files/routes.dart';
 import '../controllers/coach_controller.dart';
 import '../widgets/coach_message_bubble.dart';
+import '../widgets/coach_suggest_sheet.dart';
 
 class CoachPage extends StatefulWidget {
   const CoachPage({super.key});
@@ -220,32 +222,56 @@ class _CoachPageState extends State<CoachPage> {
                   tooltip: 'Usage limit',
                 ),
                 const SizedBox(width: 4),
-                GestureDetector(
-                  onTap: isSignedIn
-                      ? () => controller.suggestNextWorkout(
-                            goal: "Get stronger and improve endurance",
-                            recentWorkouts: [],
-                          )
-                      : null,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: isSignedIn
-                          ? AppColors.primary100
-                          : AppColors.neutral30,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      'Suggest',
-                      style: TextStyle(
-                        fontFamily: 'Montserrat',
-                        color: isSignedIn ? Colors.white : AppColors.neutral60,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12,
+                Obx(() {
+                  final canSuggest = isSignedIn && !controller.isLoading.value;
+                  return GestureDetector(
+                    onTap: canSuggest
+                        ? () async {
+                            final selected = await showCoachSuggestSheet(
+                              context,
+                              hasRoutines: controller.hasSavedRoutines,
+                            );
+                            if (selected != null) {
+                              await controller.runSuggestOption(selected);
+                            }
+                          }
+                        : null,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: canSuggest
+                            ? AppColors.primary100
+                            : AppColors.neutral30,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.auto_awesome_rounded,
+                            size: 14,
+                            color: canSuggest
+                                ? Colors.white
+                                : AppColors.neutral60,
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            'coach_suggest_btn'.tr,
+                            style: TextStyle(
+                              fontFamily: 'Montserrat',
+                              color: canSuggest
+                                  ? Colors.white
+                                  : AppColors.neutral60,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-                ),
+                  );
+                }),
               ],
             ),
           ),
@@ -362,6 +388,36 @@ class _CoachPageState extends State<CoachPage> {
             }
             return const SizedBox.shrink();
           }),
+          // AI Educational Guidance banner at bottom of chat area, just above input
+          GestureDetector(
+            onTap: () => showHealthDisclaimerDialog(context),
+            behavior: HitTestBehavior.opaque,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(
+                    Icons.warning_amber_rounded,
+                    size: 14,
+                    color: AppColors.neutral60,
+                  ),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      'disclaimer_coach_footer'.tr,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: AppColors.neutral60,
+                        fontSize: 11,
+                        height: 1.3,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
           // Input Box with bottom safe area padding
           Container(
             padding: EdgeInsets.only(
@@ -372,7 +428,9 @@ class _CoachPageState extends State<CoachPage> {
             ),
             decoration: BoxDecoration(
               color: isDark ? AppColors.surfaceCard : Colors.grey.shade100,
-              border: Border(top: BorderSide(color: Theme.of(context).dividerColor, width: 0.5)),
+              border: Border(
+                  top: BorderSide(
+                      color: Theme.of(context).dividerColor, width: 0.5)),
             ),
             child: Row(
               children: [
@@ -381,13 +439,16 @@ class _CoachPageState extends State<CoachPage> {
                     decoration: BoxDecoration(
                       color: isDark ? AppColors.surfaceLight : Colors.white,
                       borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: Theme.of(context).dividerColor, width: 0.5),
+                      border: Border.all(
+                          color: Theme.of(context).dividerColor, width: 0.5),
                     ),
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: TextField(
                       controller: _textController,
                       enabled: isSignedIn,
-                      style: TextStyle(color: isDark ? Colors.white : Colors.black, fontSize: 15),
+                      style: TextStyle(
+                          color: isDark ? Colors.white : Colors.black,
+                          fontSize: 15),
                       decoration: InputDecoration(
                         hintText: isSignedIn
                             ? 'Type your message...'
