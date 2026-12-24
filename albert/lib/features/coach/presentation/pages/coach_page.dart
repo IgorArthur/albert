@@ -228,7 +228,9 @@ class _CoachPageState extends State<CoachPage> {
                 ),
                 const SizedBox(width: 4),
                 Obx(() {
-                  final canSuggest = isSignedIn && !controller.isLoading.value;
+                  // Ler o observável antes do && para o Obx sempre registrá-lo.
+                  final isLoading = controller.isLoading.value;
+                  final canSuggest = isSignedIn && !isLoading;
                   return GestureDetector(
                     onTap: canSuggest
                         ? () async {
