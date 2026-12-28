@@ -48,21 +48,21 @@ void main() {
     }
   });
 
-  testWidgets('App starts on Home page and can navigate to Workouts', (WidgetTester tester) async {
+  testWidgets('App starts on Home page in Portuguese by default and can navigate to Workouts', (WidgetTester tester) async {
     // Build our app and trigger a frame.
     await tester.pumpWidget(const MyApp());
     await tester.pumpAndSettle();
 
-    // Verify that our home page is displayed.
-    expect(find.text('WELCOME BACK'), findsOneWidget);
+    // Verify that our home page is displayed in Portuguese (pt_BR default).
+    expect(find.text('BEM-VINDO DE VOLTA'), findsOneWidget);
 
-    // Tap on the Workouts tab
-    expect(find.text('Workouts'), findsOneWidget);
-    await tester.tap(find.text('Workouts'));
+    // Tap on the Workouts tab (Treinos)
+    expect(find.text('Treinos'), findsOneWidget);
+    await tester.tap(find.text('Treinos'));
     await tester.pumpAndSettle();
 
-    // Verify that we navigated to the Workouts page
-    expect(find.text('Pick a routine or build a new one.'), findsOneWidget);
+    // Verify that we navigated to the Workouts page in Portuguese
+    expect(find.text('Escolha uma rotina ou crie uma nova.'), findsOneWidget);
   });
 }
 

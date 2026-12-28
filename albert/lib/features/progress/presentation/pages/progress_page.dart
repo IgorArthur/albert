@@ -710,7 +710,7 @@ class _SessionCard extends StatelessWidget {
     final date = session.startedAt;
     final langCode = Get.isRegistered<ProfileController>()
         ? ProfileController.to.language.value
-        : (Get.locale?.languageCode == 'pt' ? 'pt' : 'en');
+        : ((Get.locale?.languageCode ?? 'pt') == 'en' ? 'en' : 'pt');
     final dateStr = ProfileController.formatDateForLanguage(date, langCode);
     final timeStr =
         '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';

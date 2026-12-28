@@ -149,11 +149,11 @@ class ProfileController extends GetxController {
 
   // ─── Language ─────────────────────────────────────────────────────────────
 
-  final RxString language = 'en'.obs;
+  final RxString language = 'pt'.obs;
 
-  Locale get currentLocale => language.value == 'pt'
-      ? const Locale('pt', 'BR')
-      : const Locale('en', 'US');
+  Locale get currentLocale => language.value == 'en'
+      ? const Locale('en', 'US')
+      : const Locale('pt', 'BR');
 
   void setLanguage(String lang) {
     language.value = lang;
@@ -504,7 +504,7 @@ class ProfileController extends GetxController {
     albertTips.value = false;
     setAppTheme('Dark');
     setTextSize(TextSize.normal);
-    setLanguage('en');
+    setLanguage('pt');
 
     await boxAuth.put('isMetric', true);
 

@@ -331,9 +331,9 @@ class CoachController extends GetxController {
 
   String get currentAppLanguage {
     if (Get.isRegistered<ProfileController>()) {
-      return ProfileController.to.language.value == 'pt' ? 'pt' : 'en';
+      return ProfileController.to.language.value == 'en' ? 'en' : 'pt';
     }
-    return Get.locale?.languageCode == 'pt' ? 'pt' : 'en';
+    return (Get.locale?.languageCode ?? 'pt') == 'en' ? 'en' : 'pt';
   }
 
   @visibleForTesting
@@ -556,9 +556,9 @@ class CoachController extends GetxController {
     if (cleanText.isEmpty && parsedRoutine != null) {
       final rName =
           (parsedRoutine['name'] as String? ?? 'Workout').trim();
-      cleanText = Get.locale?.languageCode == 'pt'
-          ? 'Preparei uma sugestão para o treino "$rName". Toque abaixo para visualizar.'
-          : 'I put together a suggestion for "$rName". Tap below to review it.';
+      cleanText = (Get.locale?.languageCode ?? 'pt') == 'en'
+          ? 'I put together a suggestion for "$rName". Tap below to review it.'
+          : 'Preparei uma sugestão para o treino "$rName". Toque abaixo para visualizar.';
     }
 
     return (cleanText: cleanText, routine: parsedRoutine);

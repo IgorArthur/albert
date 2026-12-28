@@ -115,8 +115,8 @@ class _MonthRangePickerDialogState extends State<_MonthRangePickerDialog> {
   @override
   Widget build(BuildContext context) {
     final isPt = Get.isRegistered<ProfileController>()
-        ? ProfileController.to.language.value == 'pt'
-        : Get.locale?.languageCode == 'pt';
+        ? ProfileController.to.language.value != 'en'
+        : (Get.locale?.languageCode ?? 'pt') != 'en';
     final months = isPt ? _monthsPt : _monthsEn;
     final weekdays = isPt ? _weekdaysPt : _weekdaysEn;
     final textColor = AppColors.textPrimary(context);

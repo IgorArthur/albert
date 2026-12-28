@@ -78,8 +78,8 @@ class ProgressController extends GetxController {
 
   String get customRangeLabel {
     final isPt = Get.isRegistered<ProfileController>()
-        ? ProfileController.to.language.value == 'pt'
-        : Get.locale?.languageCode == 'pt';
+        ? ProfileController.to.language.value != 'en'
+        : (Get.locale?.languageCode ?? 'pt') != 'en';
     final range = customDateRange.value;
     if (range == null) return 'progress_custom_filter'.tr;
     final s = range.start;
@@ -330,8 +330,8 @@ class ProgressController extends GetxController {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final isPt = Get.isRegistered<ProfileController>()
-        ? ProfileController.to.language.value == 'pt'
-        : Get.locale?.languageCode == 'pt';
+        ? ProfileController.to.language.value != 'en'
+        : (Get.locale?.languageCode ?? 'pt') != 'en';
     final weekDays = isPt
         ? const ['S', 'T', 'Q', 'Q', 'S', 'S', 'D']
         : const ['M', 'T', 'W', 'T', 'F', 'S', 'S'];

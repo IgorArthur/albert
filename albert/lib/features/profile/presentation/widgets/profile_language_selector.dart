@@ -17,8 +17,8 @@ class _LangOption {
 }
 
 const _kLanguages = [
-  _LangOption(code: 'en', label: 'English', flag: '🇺🇸'),
   _LangOption(code: 'pt', label: 'Português', flag: '🇧🇷'),
+  _LangOption(code: 'en', label: 'English', flag: '🇺🇸'),
 ];
 
 /// Segmented 2-option language control matching [ProfileUnitToggle].

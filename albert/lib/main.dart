@@ -36,7 +36,7 @@ class MyApp extends StatelessWidget {
         // ── Translations ────────────────────────────────────────────────────
         translations: AppTranslations(),
         locale: ProfileController.to.currentLocale,
-        fallbackLocale: const Locale('en', 'US'),
+        fallbackLocale: const Locale('pt', 'BR'),
         // ── Theme ───────────────────────────────────────────────────────────
         theme: ThemeData(
           brightness: Brightness.light,
