@@ -3,7 +3,7 @@ import 'package:albert/features/utils/colors/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-/// Horizontal emoji avatar picker row.
+/// Emoji avatar picker grid.
 class ProfileAvatarPicker extends StatelessWidget {
   const ProfileAvatarPicker({super.key});
 
@@ -19,24 +19,21 @@ class ProfileAvatarPicker extends StatelessWidget {
         children: c.avatarOptions.map((avatar) {
           final isSelected = avatar == selected;
           return GestureDetector(
+            behavior: HitTestBehavior.opaque,
             onTap: () => c.selectAvatar(avatar),
             child: Container(
               width: 52,
               height: 52,
               decoration: BoxDecoration(
                 color: isSelected
-                    ? AppColors.primary100.withValues(alpha: 0.15)
-                    : (Theme.of(context).brightness == Brightness.dark
-                        ? AppColors.surfaceLight
-                        : Theme.of(context).cardColor),
+                    ? AppColors.primary100.withValues(alpha: 0.14)
+                    : AppColors.surfaceElevated(context),
                 shape: BoxShape.circle,
                 border: Border.all(
                   color: isSelected
                       ? AppColors.primary100
-                      : (Theme.of(context).brightness == Brightness.dark
-                          ? Colors.transparent
-                          : Theme.of(context).dividerColor),
-                  width: 2,
+                      : AppColors.hairline(context),
+                  width: isSelected ? 2 : 1,
                 ),
               ),
               alignment: Alignment.center,

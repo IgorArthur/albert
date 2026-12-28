@@ -35,7 +35,13 @@ class ProgressController extends GetxController {
 
   // ── Firestore Reference ───────────────────────────────────────────────────
 
-  String? get _userId => FirebaseAuth.instance.currentUser?.uid;
+  String? get _userId {
+    try {
+      return FirebaseAuth.instance.currentUser?.uid;
+    } catch (_) {
+      return null;
+    }
+  }
 
   DocumentReference<Map<String, dynamic>>? get _progressDoc {
     final uid = _userId;

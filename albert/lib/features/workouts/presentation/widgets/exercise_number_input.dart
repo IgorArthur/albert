@@ -16,32 +16,50 @@ class ExerciseNumberInput extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fontScale = TextSizeManager.currentSize.scale;
+
     return Expanded(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label).overline(color: AppColors.neutral60),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ).overline(color: AppColors.textMuted(context)),
           const SizedBox(height: 6),
-          Container(
-            decoration: BoxDecoration(
-              color: AppColors.neutral0,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.neutral30, width: 0.5),
-            ),
-            child: TextFormField(
-              initialValue: initialValue,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                fontSize: 16,
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Container(
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: AppColors.inputFill(context),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: AppColors.hairline(context),
+                  width: 1,
+                ),
               ),
-              decoration: const InputDecoration(
-                border: InputBorder.none,
-                contentPadding: EdgeInsets.symmetric(vertical: 10),
+              child: TextFormField(
+                initialValue: initialValue,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'Montserrat',
+                  color: AppColors.textPrimary(context),
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16 * fontScale,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+                decoration: const InputDecoration(
+                  border: InputBorder.none,
+                  isDense: true,
+                  contentPadding:
+                      EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+                ),
+                onChanged: onChanged,
               ),
-              onChanged: onChanged,
             ),
           ),
         ],

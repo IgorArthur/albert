@@ -12,76 +12,111 @@ class ProfileSummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = ProfileController.to;
 
-    return Obx(() => Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: Theme.of(context).cardColor,
-            borderRadius: BorderRadius.circular(24),
-          ),
-          child: Row(
-            children: [
-              // Avatar bubble
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [AppColors.primaryGradientStart, AppColors.primary100],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                alignment: Alignment.center,
-                child: c.photoUrl.value.isNotEmpty
-                    ? ClipRRect(
-                        borderRadius: BorderRadius.circular(16),
-                        child: Image.network(
-                          c.photoUrl.value,
-                          width: 56,
-                          height: 56,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) => Text(
-                            c.selectedAvatar.value,
-                            style: const TextStyle(fontSize: 28),
-                          ),
+    return Obx(
+      () => Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Theme.of(context).cardColor,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: AppColors.hairline(context)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            // Concentric avatar bubble: outer r=24, pad=20 -> inner r=12 (max(4, 12))
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: AppColors.surfaceElevated(context),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.hairline(context)),
+              ),
+              alignment: Alignment.center,
+              child: c.photoUrl.value.isNotEmpty
+                  ? ClipRRect(
+                      borderRadius: BorderRadius.circular(11),
+                      child: Image.network(
+                        c.photoUrl.value,
+                        width: 56,
+                        height: 56,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) => Text(
+                          c.selectedAvatar.value,
+                          style: const TextStyle(fontSize: 28),
                         ),
-                      )
-                    : Text(
-                        c.selectedAvatar.value,
-                        style: const TextStyle(fontSize: 28),
                       ),
-              ),
-              const SizedBox(width: 16),
-              // Info
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(c.displayName.value).subtitle1(),
-                    const SizedBox(height: 2),
-                    Text(c.emailSubtitle).caption(color: AppColors.neutral60),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        const Icon(Icons.emoji_events_rounded,
-                            color: AppColors.primary100, size: 14),
-                        const SizedBox(width: 4),
-                        Text(c.levelLabel).captionBold(color: AppColors.primary100),
-                        const SizedBox(width: 12),
-                        const Icon(Icons.local_fire_department_rounded,
-                            color: AppColors.primary100, size: 14),
-                        const SizedBox(width: 4),
-                        Text(c.streakLabel).captionBold(color: AppColors.neutral60),
-                        const SizedBox(width: 12),
-                        Text(c.xpLabel).captionBold(color: AppColors.neutral60),
-                      ],
+                    )
+                  : Text(
+                      c.selectedAvatar.value,
+                      style: const TextStyle(fontSize: 28),
                     ),
-                  ],
-                ),
+            ),
+            const SizedBox(width: 16),
+            // Info
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    c.displayName.value,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ).subtitle1(color: AppColors.textPrimary(context)),
+                  const SizedBox(height: 2),
+                  Text(
+                    c.emailSubtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ).caption(color: AppColors.textMuted(context)),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.emoji_events_rounded,
+                            color: AppColors.accentText(context),
+                            size: 14,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(c.levelLabel).captionBold(
+                            color: AppColors.accentText(context),
+                            tabular: true,
+                          ),
+                        ],
+                      ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.local_fire_department_rounded,
+                            color: AppColors.textMuted(context),
+                            size: 14,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(c.streakLabel).captionBold(
+                            color: AppColors.textMuted(context),
+                            tabular: true,
+                          ),
+                        ],
+                      ),
+                      Text(c.xpLabel).captionBold(
+                        color: AppColors.textMuted(context),
+                        tabular: true,
+                      ),
+                    ],
+                  ),
+                ],
               ),
-            ],
-          ),
-        ));
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

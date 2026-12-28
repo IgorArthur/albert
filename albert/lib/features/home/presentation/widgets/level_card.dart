@@ -9,21 +9,27 @@ import 'package:go_router/go_router.dart';
 class LevelCard extends StatelessWidget {
   const LevelCard({super.key});
 
+  static const Cubic _progressCurve = Cubic(0.77, 0.0, 0.175, 1.0);
+
   @override
   Widget build(BuildContext context) {
     final controller = HomeController.to;
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+
     return Obx(() {
       final xpFraction = controller.maxXp > 0
           ? (controller.currentXp / controller.maxXp).clamp(0.0, 1.0)
           : 0.0;
 
       return GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: () => context.go(Routes.progressPage),
         child: Container(
-          padding: const EdgeInsets.all(24.0),
+          padding: const EdgeInsets.all(20.0),
           decoration: BoxDecoration(
             color: Theme.of(context).cardColor,
-            borderRadius: BorderRadius.circular(28),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: AppColors.hairline(context)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -32,77 +38,117 @@ class LevelCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Left Column: Level and XP Info
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('home_level'.tr).overline(color: AppColors.neutral60),
-                      const SizedBox(height: 4),
-                      Text("${controller.level}").display(),
-                      const SizedBox(height: 6),
-                      Text("${controller.currentXp} / ${controller.maxXp} XP")
-                          .caption(color: AppColors.neutral60),
-                    ],
+                  // Left Column: Level and baseline-aligned XP Info
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('home_level'.tr.toUpperCase()).overline(
+                          color: AppColors.textMuted(context),
+                        ),
+                        const SizedBox(height: 4),
+                        Text('${controller.level}').display(
+                          color: AppColors.textPrimary(context),
+                          tabular: true,
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                '${controller.currentXp} / ${controller.maxXp}',
+                              ).body2Bold(
+                                color: AppColors.textPrimary(context),
+                                tabular: true,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Text('XP').caption(
+                              color: AppColors.textMuted(context),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                  // Right Column: Streak Badge & Sessions
+                  const SizedBox(width: 12),
+                  // Right Column: Concentric Streak Badge (r=12 inside r=24, pad=20) & Sessions
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 6),
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
                         decoration: BoxDecoration(
-                          color: AppColors.primary100.withValues(alpha: 0.13),
-                          borderRadius: BorderRadius.circular(20),
+                          color: AppColors.primary100.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(12),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.local_fire_department_rounded,
-                              color: AppColors.primary100,
+                              color: AppColors.accentText(context),
                               size: 16,
                             ),
                             const SizedBox(width: 4),
-                            Text('home_day_streak'.trParams(
-                                    {'count': '${controller.streakDays}'}))
-                                .captionBold(color: AppColors.primary100),
+                            Text(
+                              'home_day_streak'.trParams({
+                                'count': '${controller.streakDays}',
+                              }),
+                            ).captionBold(
+                              color: AppColors.accentText(context),
+                              tabular: true,
+                            ),
                           ],
                         ),
                       ),
                       const SizedBox(height: 12),
-                      Text('home_sessions_logged'.trParams(
-                              {'count': '${controller.sessionsLogged}'}))
-                          .caption(color: AppColors.neutral60),
+                      Text(
+                        'home_sessions_logged'.trParams({
+                          'count': '${controller.sessionsLogged}',
+                        }),
+                      ).caption(
+                        color: AppColors.textMuted(context),
+                        tabular: true,
+                      ),
                     ],
                   ),
                 ],
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
               // XP Progress Bar
-              Container(
-                height: 8,
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: Theme.of(context).dividerColor,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      flex: (xpFraction * 1000).toInt(),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: AppColors.primary100,
-                          borderRadius: BorderRadius.circular(4),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: Container(
+                  height: 8,
+                  width: double.infinity,
+                  color: AppColors.trackBg(context),
+                  alignment: Alignment.centerLeft,
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween<double>(begin: 0.0, end: xpFraction),
+                    duration: disableAnimations
+                        ? Duration.zero
+                        : const Duration(milliseconds: 240),
+                    curve: _progressCurve,
+                    builder: (context, animatedValue, _) {
+                      return FractionallySizedBox(
+                        widthFactor: animatedValue.clamp(0.0, 1.0),
+                        child: Container(
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: AppColors.primary100,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
                         ),
-                      ),
-                    ),
-                    Expanded(
-                      flex: ((1.0 - xpFraction) * 1000).toInt(),
-                      child: const SizedBox.shrink(),
-                    ),
-                  ],
+                      );
+                    },
+                  ),
                 ),
               ),
             ],

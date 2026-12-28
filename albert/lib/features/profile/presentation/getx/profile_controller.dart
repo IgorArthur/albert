@@ -1,30 +1,43 @@
 import 'package:albert/features/coach/presentation/controllers/coach_controller.dart';
 import 'package:albert/features/onboarding/data/datasources/onboarding_local_datasource.dart';
 import 'package:albert/features/onboarding/presentation/controllers/onboarding_controller.dart';
+import 'package:albert/features/profile/data/services/account_deletion_service.dart';
+import 'package:albert/features/profile/domain/models/user_profile.dart';
+import 'package:albert/features/profile/domain/repositories/profile_repository.dart';
+import 'package:albert/features/progress/presentation/getx/progress_controller.dart';
 import 'package:albert/features/utils/colors/app_colors.dart';
 import 'package:albert/features/utils/fonts/app_fonts.dart';
 import 'package:albert/features/utils/hive/files/boxes.dart';
 import 'package:albert/features/utils/utils.dart';
-import 'package:albert/features/progress/presentation/getx/progress_controller.dart';
 import 'package:albert/features/workouts/data/models/workout_model.dart';
+import 'package:albert/features/workouts/presentation/controllers/workout_controller.dart';
 import 'package:albert/features/workouts/presentation/getx/session_controller.dart';
 import 'package:albert/features/workouts/presentation/getx/workouts_controller.dart';
-import 'package:albert/features/workouts/presentation/controllers/workout_controller.dart';
-import 'package:albert/features/profile/data/services/account_deletion_service.dart';
-import 'package:albert/features/profile/domain/models/user_profile.dart';
-import 'package:albert/features/profile/domain/repositories/profile_repository.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:google_sign_in/google_sign_in.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 class ProfileController extends GetxController {
   static ProfileController get to => Get.find();
 
+  static const double cmPerInch = 2.54;
+  static const double lbPerKg = 2.20462;
+
   // ─── Avatar & Profile ─────────────────────────────────────────────────────
 
-  final List<String> avatarOptions = ['💪', '🔥', '🏋️', '🥇', '⚡', '🧠', '🦾', '🐺', '👽'];
+  final List<String> avatarOptions = [
+    '💪',
+    '🔥',
+    '🏋️',
+    '🥇',
+    '⚡',
+    '🧠',
+    '🦾',
+    '🐺',
+    '👽',
+  ];
 
   final RxString selectedAvatar = '💪'.obs;
   final RxString displayName = 'Athlete'.obs;
@@ -35,7 +48,7 @@ class ProfileController extends GetxController {
   late final TextEditingController nameController;
   late final TextEditingController emailController;
 
-  // ─── Body Stats ───────────────────────────────────────────────────────────
+  // ─── Body Stats (canonical metric storage: cm & kg) ───────────────────────
 
   final RxDouble heightCm = 180.0.obs;
   final RxDouble weightKg = 75.0.obs;
@@ -55,7 +68,23 @@ class ProfileController extends GetxController {
       isMetric.value ? 'profile_height_cm'.tr : 'profile_height_in'.tr;
   String get weightLabel =>
       isMetric.value ? 'profile_weight_kg'.tr : 'profile_weight_lb'.tr;
-  String get weightUnitDisplay => isMetric.value ? 'KG' : 'LB';
+  String get heightHint => isMetric.value ? '180' : '70.9';
+  String get weightHint => isMetric.value ? '75' : '165.3';
+  String get weightUnitDisplay => isMetric.value ? 'kg' : 'lb';
+
+  static String formatMeasurement(double value) {
+    final rounded = (value * 10).round() / 10.0;
+    if ((rounded - rounded.roundToDouble()).abs() < 0.05) {
+      return rounded.round().toString();
+    }
+    return rounded.toStringAsFixed(1);
+  }
+
+  String _formattedHeightForUnit(double cm, {required bool metric}) =>
+      formatMeasurement(metric ? cm : (cm / cmPerInch));
+
+  String _formattedWeightForUnit(double kg, {required bool metric}) =>
+      formatMeasurement(metric ? kg : (kg * lbPerKg));
 
   static String formatDateForLanguage(DateTime d, String langCode) {
     final day = d.day.toString().padLeft(2, '0');
@@ -74,12 +103,12 @@ class ProfileController extends GetxController {
     if (dateOfBirth.value == null) return null;
     final today = DateTime.now();
     final d = dateOfBirth.value!.toLocal();
-    int age = today.year - d.year;
+    int years = today.year - d.year;
     if (today.month < d.month ||
         (today.month == d.month && today.day < d.day)) {
-      age--;
+      years--;
     }
-    return age;
+    return years;
   }
 
   final RxString appTheme = 'Dark'.obs;
@@ -115,17 +144,20 @@ class ProfileController extends GetxController {
   void setTextSize(TextSize size) {
     textSize.value = size;
     TextSizeManager.setSize(size);
+    boxAuth.put('textSize', size.name);
   }
 
   // ─── Language ─────────────────────────────────────────────────────────────
 
   final RxString language = 'en'.obs;
 
-  Locale get currentLocale =>
-      language.value == 'pt' ? const Locale('pt', 'BR') : const Locale('en', 'US');
+  Locale get currentLocale => language.value == 'pt'
+      ? const Locale('pt', 'BR')
+      : const Locale('en', 'US');
 
   void setLanguage(String lang) {
     language.value = lang;
+    boxAuth.put('language', lang);
     Get.updateLocale(currentLocale);
     if (dateOfBirth.value != null) {
       birthdayController.text = formattedBirthday;
@@ -166,15 +198,48 @@ class ProfileController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    _hydratePreferencesFromHive();
     nameController = TextEditingController(text: displayName.value);
     emailController = TextEditingController(text: email.value);
-    heightController = TextEditingController(text: heightCm.value.toInt().toString());
-    weightController = TextEditingController(text: weightKg.value.toInt().toString());
+    heightController = TextEditingController(
+      text: _formattedHeightForUnit(heightCm.value, metric: isMetric.value),
+    );
+    weightController = TextEditingController(
+      text: _formattedWeightForUnit(weightKg.value, metric: isMetric.value),
+    );
     birthdayController = TextEditingController();
     loadUserFromStorage();
   }
 
+  void _hydratePreferencesFromHive() {
+    final savedTheme = boxAuth.get('appTheme') as String?;
+    if (savedTheme != null && savedTheme.isNotEmpty) {
+      appTheme.value = savedTheme;
+    }
+
+    final savedMetric = boxAuth.get('isMetric');
+    if (savedMetric is bool) {
+      isMetric.value = savedMetric;
+    }
+
+    final savedSizeName = boxAuth.get('textSize') as String?;
+    if (savedSizeName != null) {
+      final matched = TextSize.values.firstWhere(
+        (e) => e.name == savedSizeName,
+        orElse: () => TextSize.normal,
+      );
+      textSize.value = matched;
+      TextSizeManager.setSize(matched);
+    }
+
+    final savedLang = boxAuth.get('language') as String?;
+    if (savedLang == 'en' || savedLang == 'pt') {
+      language.value = savedLang!;
+    }
+  }
+
   void loadUserFromStorage() async {
+    _hydratePreferencesFromHive();
     final profile = await Get.find<ProfileRepository>().getProfile();
     if (profile != null) {
       displayName.value = profile.displayName;
@@ -185,12 +250,17 @@ class ProfileController extends GetxController {
       emailController.text = profile.email;
       heightCm.value = profile.heightCm;
       weightKg.value = profile.weightKg;
-      heightController.text = profile.heightCm.toInt().toString();
-      weightController.text = profile.weightKg.toInt().toString();
+      heightController.text = _formattedHeightForUnit(
+        profile.heightCm,
+        metric: isMetric.value,
+      );
+      weightController.text = _formattedWeightForUnit(
+        profile.weightKg,
+        metric: isMetric.value,
+      );
       dateOfBirth.value = profile.dateOfBirth;
       birthdayController.text = formattedBirthday;
     } else {
-      // In Guest Mode default state
       displayName.value = 'Athlete';
       email.value = '';
       photoUrl.value = '';
@@ -199,13 +269,17 @@ class ProfileController extends GetxController {
       emailController.text = '';
       heightCm.value = 180.0;
       weightKg.value = 75.0;
-      heightController.text = '180';
-      weightController.text = '75';
+      heightController.text = _formattedHeightForUnit(
+        180.0,
+        metric: isMetric.value,
+      );
+      weightController.text = _formattedWeightForUnit(
+        75.0,
+        metric: isMetric.value,
+      );
       dateOfBirth.value = null;
       birthdayController.text = '';
     }
-
-    appTheme.value = boxAuth.get('appTheme') ?? 'Dark';
   }
 
   @override
@@ -223,8 +297,7 @@ class ProfileController extends GetxController {
   void selectAvatar(String avatar) async {
     selectedAvatar.value = avatar;
     photoUrl.value = '';
-    
-    // Save state back through repository
+
     final current = UserProfile(
       uid: email.value.isNotEmpty ? (boxAuth.get('user')?['uid'] ?? '') : '',
       email: email.value,
@@ -238,13 +311,50 @@ class ProfileController extends GetxController {
     await Get.find<ProfileRepository>().saveProfile(current);
   }
 
-  void toggleUnit(bool metric) => isMetric.value = metric;
+  void toggleUnit(bool metric) {
+    if (isMetric.value == metric) return;
+
+    final rawHeight =
+        double.tryParse(heightController.text.trim().replaceAll(',', '.'));
+    final rawWeight =
+        double.tryParse(weightController.text.trim().replaceAll(',', '.'));
+
+    if (metric) {
+      // Converting Imperial (in / lb) -> Metric (cm / kg)
+      if (rawHeight != null && rawHeight > 0) {
+        heightCm.value = rawHeight * cmPerInch;
+      }
+      if (rawWeight != null && rawWeight > 0) {
+        weightKg.value = rawWeight / lbPerKg;
+      }
+    } else {
+      // Converting Metric (cm / kg) -> Imperial (in / lb)
+      if (rawHeight != null && rawHeight > 0) {
+        heightCm.value = rawHeight;
+      }
+      if (rawWeight != null && rawWeight > 0) {
+        weightKg.value = rawWeight;
+      }
+    }
+
+    isMetric.value = metric;
+    boxAuth.put('isMetric', metric);
+
+    heightController.text = _formattedHeightForUnit(
+      heightCm.value,
+      metric: metric,
+    );
+    weightController.text = _formattedWeightForUnit(
+      weightKg.value,
+      metric: metric,
+    );
+  }
 
   void saveProfile() async {
     displayName.value = nameController.text.trim().isEmpty
         ? 'profile_name_hint'.tr
         : nameController.text.trim();
-    
+
     final current = UserProfile(
       uid: email.value.isNotEmpty ? (boxAuth.get('user')?['uid'] ?? '') : '',
       email: email.value,
@@ -258,7 +368,7 @@ class ProfileController extends GetxController {
     await Get.find<ProfileRepository>().saveProfile(current);
 
     isEditingProfile.value = false;
-    
+
     Get.snackbar(
       'profile_saved_title'.tr,
       'profile_saved_body'.tr,
@@ -276,9 +386,29 @@ class ProfileController extends GetxController {
   }
 
   void saveBodyInfo() async {
-    heightCm.value = double.tryParse(heightController.text) ?? heightCm.value;
-    weightKg.value = double.tryParse(weightController.text) ?? weightKg.value;
-    
+    final parsedHeight =
+        double.tryParse(heightController.text.trim().replaceAll(',', '.'));
+    final parsedWeight =
+        double.tryParse(weightController.text.trim().replaceAll(',', '.'));
+
+    if (parsedHeight != null && parsedHeight > 0) {
+      heightCm.value =
+          isMetric.value ? parsedHeight : (parsedHeight * cmPerInch);
+    }
+    if (parsedWeight != null && parsedWeight > 0) {
+      weightKg.value =
+          isMetric.value ? parsedWeight : (parsedWeight / lbPerKg);
+    }
+
+    heightController.text = _formattedHeightForUnit(
+      heightCm.value,
+      metric: isMetric.value,
+    );
+    weightController.text = _formattedWeightForUnit(
+      weightKg.value,
+      metric: isMetric.value,
+    );
+
     final current = UserProfile(
       uid: email.value.isNotEmpty ? (boxAuth.get('user')?['uid'] ?? '') : '',
       email: email.value,
@@ -290,7 +420,7 @@ class ProfileController extends GetxController {
       dateOfBirth: dateOfBirth.value,
     );
     await Get.find<ProfileRepository>().saveProfile(current);
-    
+
     Get.snackbar(
       'profile_body_saved_title'.tr,
       'profile_body_saved_body'.tr,
@@ -299,7 +429,7 @@ class ProfileController extends GetxController {
   }
 
   Future<void> selectBirthday(BuildContext context) async {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = AppColors.isDark(context);
     final DateTime? picked = await showDatePicker(
       context: context,
       initialDate: dateOfBirth.value ?? DateTime(2000),
@@ -307,7 +437,6 @@ class ProfileController extends GetxController {
       lastDate: DateTime.now(),
       helpText: 'profile_dob_label'.tr,
       cancelText: 'workouts_cancel'.tr,
-      confirmText: 'session_confirm'.tr,
       fieldHintText: 'profile_dob_placeholder'.tr,
       fieldLabelText: 'profile_dob_label'.tr,
       builder: (context, child) {
@@ -318,13 +447,13 @@ class ProfileController extends GetxController {
                     primary: AppColors.primary100,
                     onPrimary: Colors.white,
                     surface: AppColors.surfaceCard,
-                    onSurface: Colors.white,
+                    onSurface: Color(0xFFF5F3F0),
                   )
                 : const ColorScheme.light(
                     primary: AppColors.primary100,
                     onPrimary: Colors.white,
-                    surface: Colors.white,
-                    onSurface: Colors.black,
+                    surface: AppColors.lightCard,
+                    onSurface: Color(0xFF171514),
                   ),
           ),
           child: child!,
@@ -341,33 +470,27 @@ class ProfileController extends GetxController {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: Theme.of(context).cardColor,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(
-          'profile_reset_title'.tr,
-          style: TextStyle(
-            color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        content: Text(
-          'profile_reset_body'.tr,
-          style: const TextStyle(color: AppColors.neutral60),
-        ),
+        backgroundColor: Theme.of(ctx).cardColor,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text('profile_reset_title'.tr)
+            .subtitle1(color: AppColors.textPrimary(ctx)),
+        content: Text('profile_reset_body'.tr)
+            .body2(color: AppColors.textMuted(ctx)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text('profile_reset_cancel'.tr,
-                style: const TextStyle(color: AppColors.neutral60)),
+            style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+            child: Text('profile_reset_cancel'.tr)
+                .body2Bold(color: AppColors.textMuted(ctx)),
           ),
           TextButton(
             onPressed: () {
               Navigator.pop(ctx);
               resetSettings();
             },
-            child: Text('profile_reset_confirm'.tr,
-                style: const TextStyle(
-                    color: AppColors.error100, fontWeight: FontWeight.bold)),
+            style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+            child: Text('profile_reset_confirm'.tr)
+                .body2Bold(color: AppColors.error100),
           ),
         ],
       ),
@@ -379,17 +502,15 @@ class ProfileController extends GetxController {
     workoutReminders.value = true;
     streakAlerts.value = true;
     albertTips.value = false;
-    appTheme.value = 'Dark';
+    setAppTheme('Dark');
     setTextSize(TextSize.normal);
     setLanguage('en');
 
-    // Save resets to Hive
-    await boxAuth.put('appTheme', 'Dark');
+    await boxAuth.put('isMetric', true);
 
     final user = boxAuth.get('user');
     final isLoggedIn = user != null && user is Map;
     if (!isLoggedIn) {
-      // In Guest mode, reset everything
       await Get.find<ProfileRepository>().clearProfile();
       displayName.value = 'Athlete';
       email.value = '';
@@ -404,12 +525,11 @@ class ProfileController extends GetxController {
       dateOfBirth.value = null;
       birthdayController.text = '';
     } else {
-      // In Google logged-in mode, reset only local height and weight
       heightCm.value = 180.0;
       weightKg.value = 75.0;
       heightController.text = '180';
       weightController.text = '75';
-      
+
       final current = UserProfile(
         uid: user['uid'] ?? '',
         email: user['email'] ?? '',
@@ -434,40 +554,40 @@ class ProfileController extends GetxController {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: Theme.of(context).cardColor,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(
-          'profile_sign_out_title'.tr,
-          style: TextStyle(
-            color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        content: Text(
-          'profile_sign_out_body'.tr,
-          style: const TextStyle(color: AppColors.neutral60),
-        ),
+        backgroundColor: Theme.of(ctx).cardColor,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text('profile_sign_out_title'.tr)
+            .subtitle1(color: AppColors.textPrimary(ctx)),
+        content: Text('profile_sign_out_body'.tr)
+            .body2(color: AppColors.textMuted(ctx)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text('profile_reset_cancel'.tr,
-                style: const TextStyle(color: AppColors.neutral60)),
+            style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+            child: Text('profile_reset_cancel'.tr)
+                .body2Bold(color: AppColors.textMuted(ctx)),
           ),
           TextButton(
             onPressed: () {
               Navigator.pop(ctx);
               signOut(context);
             },
-            child: Text('profile_sign_out_confirm'.tr,
-                style: const TextStyle(
-                    color: AppColors.error100, fontWeight: FontWeight.bold)),
+            style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+            child: Text('profile_sign_out_confirm'.tr)
+                .body2Bold(color: AppColors.error100),
           ),
         ],
       ),
     );
   }
 
-  bool get isGoogleSignedIn => FirebaseAuth.instance.currentUser != null;
+  bool get isGoogleSignedIn {
+    try {
+      return FirebaseAuth.instance.currentUser != null;
+    } catch (_) {
+      return false;
+    }
+  }
 
   Future<void> _clearAllLocalUserState() async {
     await Get.find<ProfileRepository>().clearProfile();
@@ -528,12 +648,10 @@ class ProfileController extends GetxController {
         Navigator.of(context, rootNavigator: true).pop();
       }
     }
-    // Navigate back to the Login page.
     router.go(Routes.loginPage);
   }
 
   void confirmDeleteAccount(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -542,30 +660,19 @@ class ProfileController extends GetxController {
         title: Text(
           'profile_delete_account_title'.tr,
           textAlign: TextAlign.center,
-          style: TextStyle(
-            color: isDark ? Colors.white : Colors.black,
-            fontWeight: FontWeight.bold,
-            fontSize: 18,
-          ),
-        ),
+        ).subtitle1(color: AppColors.textPrimary(ctx)),
         content: Text(
           'profile_delete_account_body'.tr,
           textAlign: TextAlign.center,
-          style: const TextStyle(
-            color: AppColors.neutral60,
-            fontSize: 14,
-            height: 1.4,
-          ),
-        ),
+        ).body2(color: AppColors.textMuted(ctx)),
         actionsAlignment: MainAxisAlignment.center,
         actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text(
-              'profile_reset_cancel'.tr,
-              style: const TextStyle(color: AppColors.neutral60),
-            ),
+            style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+            child: Text('profile_reset_cancel'.tr)
+                .body2Bold(color: AppColors.textMuted(ctx)),
           ),
           ElevatedButton(
             onPressed: () {
@@ -575,15 +682,14 @@ class ProfileController extends GetxController {
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.error100,
               foregroundColor: Colors.white,
+              minimumSize: const Size(48, 48),
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
-            child: Text(
-              'profile_delete_account_confirm'.tr,
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
+            child: Text('profile_delete_account_confirm'.tr)
+                .body2Bold(color: Colors.white),
           ),
         ],
       ),

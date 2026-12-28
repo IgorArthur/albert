@@ -1,4 +1,6 @@
+import 'package:albert/features/profile/presentation/getx/profile_controller.dart';
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../../../utils/colors/app_colors.dart';
 import '../../../utils/fonts/app_fonts.dart';
 import '../../domain/entities/workout.dart';
@@ -9,14 +11,19 @@ class WorkoutTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final unit = Get.isRegistered<ProfileController>()
+        ? ProfileController.to.weightUnitDisplay.toLowerCase()
+        : 'kg';
+    final weightStr = workout.weightKg % 1 == 0
+        ? workout.weightKg.toInt().toString()
+        : workout.weightKg.toString();
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Theme.of(context).dividerColor, width: 0.5),
+        border: Border.all(color: AppColors.hairline(context), width: 1),
       ),
       padding: const EdgeInsets.all(16.0),
       child: Row(
@@ -26,7 +33,7 @@ class WorkoutTile extends StatelessWidget {
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              color: isDark ? AppColors.surfaceLight : Colors.white,
+              color: AppColors.surfaceElevated(context),
               shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
@@ -37,16 +44,16 @@ class WorkoutTile extends StatelessWidget {
                       width: 48,
                       height: 48,
                       fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) => const Icon(
+                      errorBuilder: (context, error, stackTrace) => Icon(
                         Icons.fitness_center_rounded,
-                        color: AppColors.primary100,
+                        color: AppColors.accentText(context),
                         size: 22,
                       ),
                     ),
                   )
-                : const Icon(
+                : Icon(
                     Icons.fitness_center_rounded,
-                    color: AppColors.primary100,
+                    color: AppColors.accentText(context),
                     size: 22,
                   ),
           ),
@@ -60,21 +67,26 @@ class WorkoutTile extends StatelessWidget {
                   workout.exerciseName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                ).subtitle1(),
+                ).subtitle1(color: AppColors.textPrimary(context)),
                 const SizedBox(height: 4),
                 Text(
-                  '${workout.sets} sets · ${workout.reps} reps · ${workout.weightKg} kg',
+                  'workouts_tile_summary'.trParams({
+                    'sets': '${workout.sets}',
+                    'reps': '${workout.reps}',
+                    'weight': weightStr,
+                    'unit': unit,
+                  }),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                ).body2(color: AppColors.neutral60),
+                ).body2(color: AppColors.textMuted(context), tabular: true),
               ],
             ),
           ),
           const SizedBox(width: 8),
           // Date
           Text(
-            '${workout.date.day}/${workout.date.month}',
-          ).captionBold(color: AppColors.neutral60),
+            '${workout.date.day.toString().padLeft(2, '0')}/${workout.date.month.toString().padLeft(2, '0')}',
+          ).captionBold(color: AppColors.textMuted(context), tabular: true),
         ],
       ),
     );

@@ -1,11 +1,17 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../utils/colors/app_colors.dart';
 import '../../../utils/disclaimer/health_disclaimer_dialog.dart';
 import '../../../utils/fonts/app_fonts.dart';
 import '../../../utils/go_router/files/routes.dart';
+import '../../../utils/widgets/tactile_press.dart';
+import '../../domain/services/coach_suggest_service.dart';
 import '../controllers/coach_controller.dart';
 import '../widgets/coach_message_bubble.dart';
 import '../widgets/coach_suggest_sheet.dart';
@@ -21,16 +27,203 @@ class _CoachPageState extends State<CoachPage> {
   final TextEditingController _textController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
 
+  Worker? _loadingWorker;
+  Timer? _showDelayTimer;
+  Timer? _minHoldTimer;
+  DateTime? _typingShownAt;
+  bool _showTypingBubble = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final controller = Get.find<CoachController>();
+    _loadingWorker = ever<bool>(controller.isLoading, _handleLoadingChanged);
+    if (controller.isLoading.value) {
+      _handleLoadingChanged(true);
+    }
+  }
+
+  void _handleLoadingChanged(bool loading) {
+    if (loading) {
+      _minHoldTimer?.cancel();
+      if (_showTypingBubble) return;
+      _showDelayTimer?.cancel();
+      _showDelayTimer = Timer(const Duration(milliseconds: 300), () {
+        if (!mounted) return;
+        final controller = Get.find<CoachController>();
+        if (!controller.isLoading.value) return;
+        setState(() {
+          _showTypingBubble = true;
+          _typingShownAt = DateTime.now();
+        });
+        _scrollToBottom();
+      });
+    } else {
+      _showDelayTimer?.cancel();
+      if (!_showTypingBubble) return;
+      final elapsed = DateTime.now().difference(
+        _typingShownAt ?? DateTime.now(),
+      );
+      final remaining = const Duration(milliseconds: 500) - elapsed;
+      if (remaining > Duration.zero) {
+        _minHoldTimer?.cancel();
+        _minHoldTimer = Timer(remaining, () {
+          if (!mounted) return;
+          setState(() => _showTypingBubble = false);
+        });
+      } else {
+        if (mounted) {
+          setState(() => _showTypingBubble = false);
+        }
+      }
+    }
+  }
+
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scrollController.hasClients) {
+      if (!mounted || !_scrollController.hasClients) return;
+      final disableAnimations = MediaQuery.disableAnimationsOf(context);
+      if (disableAnimations) {
+        _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
+      } else {
         _scrollController.animateTo(
           _scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeOut,
+          duration: const Duration(milliseconds: 240),
+          curve: const Cubic(0.32, 0.72, 0.0, 1.0),
         );
       }
     });
+  }
+
+  Future<void> _showUsageDialog(
+    BuildContext context,
+    CoachController controller,
+  ) async {
+    final quota = await controller.getUsageQuota();
+    final aiMetrics = (kDebugMode && quota.isUnlimited)
+        ? await controller.getAiMetrics()
+        : null;
+    if (!context.mounted) return;
+    const total = 3;
+    final used = total - quota.remaining;
+    final hours =
+        quota.resetsIn != null ? (quota.resetsIn!.inHours + 1) : null;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Theme.of(ctx).cardColor,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: AppColors.hairline(ctx)),
+        ),
+        title: Row(
+          children: [
+            Icon(Icons.speed_rounded, color: AppColors.accentText(ctx)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text('coach_usage_title'.tr).subtitle1(
+                color: AppColors.textPrimary(ctx),
+              ),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              quota.isUnlimited
+                  ? 'coach_usage_unlimited'.tr
+                  : 'coach_usage_remaining'.trParams({
+                      'remaining': '${quota.remaining}',
+                      'total': '$total',
+                    }),
+            ).body1Bold(
+              color: AppColors.textPrimary(ctx),
+              tabular: true,
+            ),
+            const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: LinearProgressIndicator(
+                value: quota.isUnlimited ? 1.0 : (used / total).clamp(0.0, 1.0),
+                minHeight: 8,
+                backgroundColor: AppColors.trackBg(ctx),
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  quota.allowed ? AppColors.primary100 : AppColors.error100,
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              quota.isUnlimited
+                  ? 'coach_usage_no_limit'.tr
+                  : hours != null
+                      ? 'coach_usage_resets_in'.trParams({'hours': '$hours'})
+                      : 'coach_usage_timer_hint'.tr,
+            ).caption(
+              color: AppColors.textMuted(ctx),
+              tabular: true,
+            ),
+            if (kDebugMode && aiMetrics != null) ...[
+              const SizedBox(height: 14),
+              Divider(
+                color: AppColors.hairline(ctx),
+                height: 1,
+                thickness: 1,
+              ),
+              const SizedBox(height: 12),
+              Text('AI TELEMETRY (DEV)').overline(
+                color: AppColors.accentText(ctx),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Zero-token rate: ${(aiMetrics.zeroTokenRate * 100).toStringAsFixed(0)}% '
+                '(${aiMetrics.hits} cache · ${aiMetrics.staticAnswers} static · ${aiMetrics.misses + aiMetrics.unmatched} LLM)',
+              ).caption(
+                color: AppColors.textMuted(ctx),
+                tabular: true,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Gemini calls: ${aiMetrics.geminiCalls} · '
+                'Tokens: ${aiMetrics.totalTokens} (${aiMetrics.promptTokens} in / ${aiMetrics.outputTokens} out)',
+              ).caption(
+                color: AppColors.textMuted(ctx),
+                tabular: true,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Est. tokens saved: ~${aiMetrics.estimatedTokensSaved}',
+              ).caption(
+                color: AppColors.textMuted(ctx),
+                tabular: true,
+              ),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            style: TextButton.styleFrom(
+              minimumSize: const Size(48, 48),
+              foregroundColor: AppColors.accentText(ctx),
+            ),
+            child: Text('disclaimer_modal_close'.tr).body2Bold(
+              color: AppColors.accentText(ctx),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _submitCurrentText(CoachController controller) {
+    final text = _textController.text.trim();
+    if (text.isEmpty || controller.isLoading.value) return;
+    controller.sendQuestion(text);
+    _textController.clear();
   }
 
   @override
@@ -38,7 +231,7 @@ class _CoachPageState extends State<CoachPage> {
     final controller = Get.find<CoachController>();
     final topPadding = MediaQuery.of(context).viewPadding.top;
     final bottomPadding = MediaQuery.of(context).viewPadding.bottom;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = AppColors.isDark(context);
 
     return Scaffold(
       body: StreamBuilder<User?>(
@@ -46,463 +239,507 @@ class _CoachPageState extends State<CoachPage> {
         initialData: FirebaseAuth.instance.currentUser,
         builder: (context, authSnapshot) {
           final isSignedIn = authSnapshot.data != null;
+
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-          // Header with simulated safe area top padding
-          Padding(
-            padding: EdgeInsets.fromLTRB(20.0, topPadding + 24.0, 20.0, 16.0),
-            child: Row(
-              children: [
-                GestureDetector(
-                  onTap: () {
-                    if (Navigator.of(context).canPop()) {
-                      Navigator.of(context).pop();
-                    } else {
-                      context.go(Routes.homePage);
-                    }
-                  },
-                  child: Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: isDark ? AppColors.surfaceLight : Colors.grey.shade200,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.arrow_back_rounded,
-                      color: isDark ? Colors.white : Colors.black,
-                      size: 20,
-                    ),
-                  ),
+              // Header
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  20.0,
+                  topPadding + 20.0,
+                  20.0,
+                  14.0,
                 ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('coach_header_overline'.tr)
-                          .overline(color: AppColors.primary100),
-                      const SizedBox(height: 2),
-                      Text('home_coach_albert'.tr).headline(),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  onPressed: () async {
-                    final quota = await controller.getUsageQuota();
-                    final aiMetrics = quota.isUnlimited
-                        ? await controller.getAiMetrics()
-                        : null;
-                    if (!context.mounted) return;
-                    const total = 3;
-                    final used = total - quota.remaining;
-                    final hours = quota.resetsIn != null
-                        ? (quota.resetsIn!.inHours + 1)
-                        : null;
-                    showDialog(
-                      context: context,
-                      builder: (ctx) => AlertDialog(
-                        backgroundColor: Theme.of(ctx).cardColor,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        title: Row(
-                          children: [
-                            const Icon(Icons.speed_rounded,
-                                color: AppColors.primary100),
-                            const SizedBox(width: 8),
-                            Text(
-                              'coach_usage_title'.tr,
-                              style: TextStyle(
-                                color: isDark ? Colors.white : Colors.black,
-                                fontSize: 18,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
-                        ),
-                        content: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              quota.isUnlimited
-                                  ? 'coach_usage_unlimited'.tr
-                                  : 'coach_usage_remaining'.trParams({
-                                      'remaining': '${quota.remaining}',
-                                      'total': '$total',
-                                    }),
-                              style: TextStyle(
-                                color: isDark ? Colors.white : Colors.black87,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(6),
-                              child: LinearProgressIndicator(
-                                value: quota.isUnlimited ? 1.0 : used / total,
-                                minHeight: 8,
-                                backgroundColor: AppColors.neutral30,
-                                valueColor: AlwaysStoppedAnimation<Color>(
-                                  quota.allowed
-                                      ? AppColors.primary100
-                                      : AppColors.error100,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              quota.isUnlimited
-                                  ? 'coach_usage_no_limit'.tr
-                                  : hours != null
-                                      ? 'coach_usage_resets_in'
-                                          .trParams({'hours': '$hours'})
-                                      : 'coach_usage_timer_hint'.tr,
-                              style: const TextStyle(
-                                color: AppColors.neutral60,
-                                fontSize: 13,
-                              ),
-                            ),
-                            if (aiMetrics != null) ...[
-                              const SizedBox(height: 14),
-                              const Divider(
-                                color: AppColors.neutral30,
-                                height: 1,
-                                thickness: 0.5,
-                              ),
-                              const SizedBox(height: 12),
-                              const Text(
-                                'AI TELEMETRY (DEV)',
-                                style: TextStyle(
-                                  color: AppColors.primary100,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.8,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                'Zero-token rate: ${(aiMetrics.zeroTokenRate * 100).toStringAsFixed(0)}% '
-                                '(${aiMetrics.hits} cache · ${aiMetrics.staticAnswers} static · ${aiMetrics.misses + aiMetrics.unmatched} LLM)',
-                                style: const TextStyle(
-                                  color: AppColors.neutral60,
-                                  fontSize: 12.5,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'Gemini calls: ${aiMetrics.geminiCalls} · '
-                                'Tokens: ${aiMetrics.totalTokens} (${aiMetrics.promptTokens} in / ${aiMetrics.outputTokens} out)',
-                                style: const TextStyle(
-                                  color: AppColors.neutral60,
-                                  fontSize: 12.5,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'Est. tokens saved: ~${aiMetrics.estimatedTokensSaved}',
-                                style: const TextStyle(
-                                  color: AppColors.neutral60,
-                                  fontSize: 12.5,
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.of(ctx).pop(),
-                            child: const Text('OK',
-                                style: TextStyle(color: AppColors.primary100)),
+                child: Row(
+                  children: [
+                    TactilePress(
+                      minHitSize: 48,
+                      onTap: () {
+                        if (Navigator.of(context).canPop()) {
+                          Navigator.of(context).pop();
+                        } else {
+                          context.go(Routes.homePage);
+                        }
+                      },
+                      child: Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceElevated(context),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: AppColors.hairline(context),
                           ),
-                        ],
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.speed_rounded,
-                      color: AppColors.neutral60),
-                  tooltip: 'coach_usage_tooltip'.tr,
-                ),
-                const SizedBox(width: 4),
-                Obx(() {
-                  // Ler o observável antes do && para o Obx sempre registrá-lo.
-                  final isLoading = controller.isLoading.value;
-                  final canSuggest = isSignedIn && !isLoading;
-                  return GestureDetector(
-                    onTap: canSuggest
-                        ? () async {
-                            final selected = await showCoachSuggestSheet(
-                              context,
-                              hasRoutines: controller.hasSavedRoutines,
-                            );
-                            if (selected != null) {
-                              await controller.runSuggestOption(selected);
-                            }
-                          }
-                        : null,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: canSuggest
-                            ? AppColors.primary100
-                            : AppColors.neutral30,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.auto_awesome_rounded,
-                            size: 14,
-                            color: canSuggest
-                                ? Colors.white
-                                : AppColors.neutral60,
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            'coach_suggest_btn'.tr,
-                            style: TextStyle(
-                              fontFamily: 'Montserrat',
-                              color: canSuggest
-                                  ? Colors.white
-                                  : AppColors.neutral60,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
+                        ),
+                        child: Icon(
+                          Icons.arrow_back_rounded,
+                          color: AppColors.textPrimary(context),
+                          size: 20,
+                        ),
                       ),
                     ),
-                  );
-                }),
-              ],
-            ),
-          ),
-          const Divider(height: 1, thickness: 0.5),
-          // Message List
-          Expanded(
-            child: !isSignedIn
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(32),
+                    const SizedBox(width: 14),
+                    Expanded(
                       child: Column(
-                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(
-                            Icons.lock_outline_rounded,
-                            color: AppColors.primary100,
-                            size: 48,
+                          Text('coach_header_overline'.tr).overline(
+                            color: AppColors.textMuted(context),
                           ),
-                          const SizedBox(height: 16),
-                          Text(
-                            'coach_signin_title'.tr,
-                            style: TextStyle(
-                              color: isDark ? Colors.white : Colors.black,
-                              fontSize: 20,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'coach_signin_body'.tr,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: AppColors.neutral60,
-                              fontSize: 14,
-                              height: 1.4,
-                            ),
-                          ),
-                          const SizedBox(height: 20),
-                          ElevatedButton(
-                            onPressed: () => context.go(Routes.loginPage),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.primary100,
-                              foregroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 28,
-                                vertical: 12,
-                              ),
-                            ),
-                            child: Text(
-                              'coach_signin_btn'.tr,
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.w700),
-                            ),
+                          const SizedBox(height: 2),
+                          Text('home_coach_albert'.tr).headline(
+                            color: AppColors.textPrimary(context),
                           ),
                         ],
                       ),
                     ),
-                  )
-                : Obx(() {
-              final list = controller.messages;
-              _scrollToBottom();
+                    IconButton(
+                      onPressed: () => _showUsageDialog(context, controller),
+                      constraints: const BoxConstraints(
+                        minWidth: 48,
+                        minHeight: 48,
+                      ),
+                      icon: Icon(
+                        Icons.speed_rounded,
+                        color: AppColors.textMuted(context),
+                      ),
+                      tooltip: 'coach_usage_tooltip'.tr,
+                    ),
+                    const SizedBox(width: 4),
+                    Obx(() {
+                      final isLoading = controller.isLoading.value;
+                      final canSuggest = isSignedIn && !isLoading;
+                      final fgColor = canSuggest
+                          ? AppColors.accentText(context)
+                          : AppColors.textMuted(context)
+                              .withValues(alpha: 0.45);
 
-              if (list.isEmpty) {
-                return Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                      return TactilePress(
+                        minHitSize: 48,
+                        enabled: canSuggest,
+                        onTap: canSuggest
+                            ? () async {
+                                final selected = await showCoachSuggestSheet(
+                                  context,
+                                  hasRoutines: controller.hasSavedRoutines,
+                                );
+                                if (selected != null) {
+                                  await controller.runSuggestOption(selected);
+                                }
+                              }
+                            : null,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            minWidth: 48,
+                            minHeight: 44,
+                          ),
+                          child: Container(
+                            padding: const EdgeInsets.fromLTRB(13, 10, 16, 10),
+                            decoration: BoxDecoration(
+                              color: AppColors.surfaceElevated(context),
+                              borderRadius: BorderRadius.circular(22),
+                              border: Border.all(
+                                color: AppColors.hairline(context),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.bolt_rounded,
+                                  size: 16,
+                                  color: fgColor,
+                                ),
+                                const SizedBox(width: 5),
+                                Text('coach_suggest_btn'.tr).captionBold(
+                                  color: fgColor,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
+                  ],
+                ),
+              ),
+              Divider(
+                height: 1,
+                thickness: 1,
+                color: AppColors.hairline(context),
+              ),
+
+              // Message List / Guest Sign-In Gate / 1-Tap Starter Empty State
+              Expanded(
+                child: !isSignedIn
+                    ? Center(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.all(28),
+                          child: Container(
+                            padding: const EdgeInsets.all(24),
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).cardColor,
+                              borderRadius: BorderRadius.circular(24),
+                              border: Border.all(
+                                color: AppColors.hairline(context),
+                              ),
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 52,
+                                  height: 52,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.surfaceElevated(context),
+                                    borderRadius: BorderRadius.circular(16),
+                                    border: Border.all(
+                                      color: AppColors.hairline(context),
+                                    ),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Icon(
+                                    Icons.lock_outline_rounded,
+                                    color: AppColors.accentText(context),
+                                    size: 24,
+                                  ),
+                                ),
+                                const SizedBox(height: 16),
+                                Text(
+                                  'coach_signin_title'.tr,
+                                  textAlign: TextAlign.center,
+                                ).subtitle1(
+                                  color: AppColors.textPrimary(context),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  'coach_signin_body'.tr,
+                                  textAlign: TextAlign.center,
+                                ).body2(
+                                  color: AppColors.textMuted(context),
+                                ),
+                                const SizedBox(height: 20),
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: ElevatedButton(
+                                    onPressed: () =>
+                                        context.go(Routes.loginPage),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: AppColors.primary100,
+                                      foregroundColor: Colors.white,
+                                      minimumSize:
+                                          const Size(double.infinity, 48),
+                                      elevation: 0,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
+                                    ),
+                                    child: Text('coach_signin_btn'.tr)
+                                        .body2Bold(color: Colors.white),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      )
+                    : Obx(() {
+                        final list = controller.messages;
+                        final isBusy = controller.isLoading.value;
+                        _scrollToBottom();
+
+                        if (list.isEmpty) {
+                          if (_showTypingBubble) {
+                            return ListView(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 16,
+                              ),
+                              children: const [_CoachTypingBubble()],
+                            );
+                          }
+
+                          final hasRoutines = controller.hasSavedRoutines;
+                          final starterOptions =
+                              CoachSuggestService.availableOptions(
+                            hasRoutines: hasRoutines,
+                          );
+
+                          return Center(
+                            child: SingleChildScrollView(
+                              physics: const BouncingScrollPhysics(),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 24,
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 52,
+                                    height: 52,
+                                    decoration: BoxDecoration(
+                                      color:
+                                          AppColors.surfaceElevated(context),
+                                      borderRadius: BorderRadius.circular(16),
+                                      border: Border.all(
+                                        color: AppColors.hairline(context),
+                                      ),
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: Icon(
+                                      Icons.fitness_center_rounded,
+                                      color: AppColors.accentText(context),
+                                      size: 24,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 14),
+                                  Text(
+                                    'coach_empty_prompt'.tr,
+                                    textAlign: TextAlign.center,
+                                  ).body1(
+                                    color: AppColors.textMuted(context),
+                                  ),
+                                  const SizedBox(height: 22),
+                                  for (var i = 0;
+                                      i < starterOptions.length;
+                                      i++) ...[
+                                    if (i > 0) const SizedBox(height: 10),
+                                    CoachSuggestOptionTile(
+                                      meta: CoachSuggestOptionMeta.forOption(
+                                        starterOptions[i],
+                                        hasRoutines: hasRoutines,
+                                      ),
+                                      onTap: isBusy
+                                          ? null
+                                          : () => controller.runSuggestOption(
+                                                starterOptions[i],
+                                              ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          );
+                        }
+
+                        final itemCount =
+                            list.length + (_showTypingBubble ? 1 : 0);
+                        return ListView.builder(
+                          controller: _scrollController,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 16,
+                          ),
+                          physics: const BouncingScrollPhysics(),
+                          itemCount: itemCount,
+                          itemBuilder: (context, index) {
+                            if (index == list.length) {
+                              return const _CoachTypingBubble();
+                            }
+                            return CoachMessageBubble(message: list[index]);
+                          },
+                        );
+                      }),
+              ),
+
+              // Friendly Inline Error Banner + 1-Tap Retry
+              Obx(() {
+                final friendlyError = controller.displayErrorMessage;
+                final isBusy = controller.isLoading.value;
+                if (isBusy || friendlyError == null) {
+                  return const SizedBox.shrink();
+                }
+
+                return Container(
+                  margin: const EdgeInsets.fromLTRB(20, 4, 20, 6),
+                  padding: const EdgeInsets.fromLTRB(14, 6, 8, 6),
+                  decoration: BoxDecoration(
+                    color: AppColors.error100
+                        .withValues(alpha: isDark ? 0.14 : 0.08),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: AppColors.error100.withValues(alpha: 0.35),
+                    ),
+                  ),
+                  child: Row(
                     children: [
                       const Icon(
-                        Icons.auto_awesome_rounded,
-                        color: AppColors.primary100,
-                        size: 48,
+                        Icons.error_outline_rounded,
+                        color: AppColors.error100,
+                        size: 18,
                       ),
-                      const SizedBox(height: 16),
-                      Text('coach_empty_prompt'.tr)
-                          .subtitle2(color: AppColors.neutral60),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(friendlyError).caption(
+                          color: AppColors.textPrimary(context),
+                        ),
+                      ),
+                      if (controller.canRetryLastAction)
+                        TextButton.icon(
+                          onPressed: controller.retryLastAction,
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size(48, 48),
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            foregroundColor: AppColors.accentText(context),
+                          ),
+                          icon: Icon(
+                            Icons.refresh_rounded,
+                            size: 16,
+                            color: AppColors.accentText(context),
+                          ),
+                          label: Text('coach_retry_btn'.tr).captionBold(
+                            color: AppColors.accentText(context),
+                          ),
+                        ),
                     ],
                   ),
                 );
-              }
+              }),
 
-              return ListView.builder(
-                controller: _scrollController,
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-                physics: const BouncingScrollPhysics(),
-                itemCount: list.length,
-                itemBuilder: (context, index) => CoachMessageBubble(message: list[index]),
-              );
-            }),
-          ),
-          // Loading Indicator
-          Obx(() {
-            if (controller.isLoading.value) {
-              return const Padding(
-                padding: EdgeInsets.symmetric(vertical: 8.0),
-                child: Center(
-                  child: SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary100),
-                  ),
-                ),
-              );
-            }
-            if (controller.errorMessage.value != null) {
-              return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-                child: Text(
-                  controller.errorMessage.value!,
-                  style: const TextStyle(color: AppColors.error100, fontSize: 13),
-                  textAlign: TextAlign.center,
-                ),
-              );
-            }
-            return const SizedBox.shrink();
-          }),
-          // AI Educational Guidance banner at bottom of chat area, just above input
-          GestureDetector(
-            onTap: () => showHealthDisclaimerDialog(context),
-            behavior: HitTestBehavior.opaque,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(
-                    Icons.warning_amber_rounded,
-                    size: 14,
-                    color: AppColors.neutral60,
-                  ),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      'disclaimer_coach_footer'.tr,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: AppColors.neutral60,
-                        fontSize: 11,
-                        height: 1.3,
+              // Mandatory Educational & Health Disclaimer Row (>= 48dp hit target)
+              Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: () => showHealthDisclaimerDialog(context),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: 48,
+                    ),
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        20,
+                        6,
+                        20,
+                        !isSignedIn && bottomPadding > 0
+                            ? bottomPadding + 6
+                            : 6,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.info_outline_rounded,
+                            size: 15,
+                            color: AppColors.textMuted(context),
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              'disclaimer_coach_footer'.tr,
+                              textAlign: TextAlign.center,
+                            ).caption(
+                              color: AppColors.textMuted(context),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                ],
+                ),
               ),
-            ),
-          ),
-          // Input Box with bottom safe area padding
-          Container(
-            padding: EdgeInsets.only(
-              left: 20,
-              right: 20,
-              top: 12,
-              bottom: bottomPadding > 0 ? bottomPadding + 12 : 16,
-            ),
-            decoration: BoxDecoration(
-              color: isDark ? AppColors.surfaceCard : Colors.grey.shade100,
-              border: Border(
-                  top: BorderSide(
-                      color: Theme.of(context).dividerColor, width: 0.5)),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: isDark ? AppColors.surfaceLight : Colors.white,
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(
-                          color: Theme.of(context).dividerColor, width: 0.5),
-                    ),
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: TextField(
-                      controller: _textController,
-                      enabled: isSignedIn,
-                      style: TextStyle(
-                          color: isDark ? Colors.white : Colors.black,
-                          fontSize: 15),
-                      decoration: InputDecoration(
-                        hintText: isSignedIn
-                            ? 'coach_input_hint'.tr
-                            : 'coach_input_signin_hint'.tr,
-                        hintStyle: const TextStyle(color: AppColors.neutral60),
-                        border: InputBorder.none,
+
+              // Chat Input Bar — hidden when signed out so guest sign-in card is clean
+              if (isSignedIn)
+                Container(
+                  padding: EdgeInsets.only(
+                    left: 20,
+                    right: 20,
+                    top: 10,
+                    bottom: bottomPadding > 0 ? bottomPadding + 10 : 14,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).cardColor,
+                    border: Border(
+                      top: BorderSide(
+                        color: AppColors.hairline(context),
+                        width: 1,
                       ),
-                      onSubmitted: isSignedIn
-                          ? (val) {
-                              controller.sendQuestion(val);
-                              _textController.clear();
-                            }
-                          : null,
                     ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                GestureDetector(
-                  onTap: isSignedIn
-                      ? () {
-                          controller.sendQuestion(_textController.text);
-                          _textController.clear();
-                        }
-                      : null,
-                  child: Container(
-                    width: 46,
-                    height: 46,
-                    decoration: BoxDecoration(
-                      color: isSignedIn
-                          ? AppColors.primary100
-                          : AppColors.neutral30,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.send_rounded,
-                      color: isSignedIn ? Colors.white : AppColors.neutral60,
-                      size: 20,
-                    ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: AppColors.surfaceElevated(context),
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(
+                              color: AppColors.hairline(context),
+                            ),
+                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: TextField(
+                            controller: _textController,
+                            style: TextStyle(
+                              fontFamily: 'Montserrat',
+                              color: AppColors.textPrimary(context),
+                              fontSize: 15 * TextSizeManager.currentSize.scale,
+                            ),
+                            decoration: InputDecoration(
+                              hintText: 'coach_input_hint'.tr,
+                              hintStyle: TextStyle(
+                                fontFamily: 'Montserrat',
+                                color: AppColors.textMuted(context),
+                                fontSize:
+                                    15 * TextSizeManager.currentSize.scale,
+                              ),
+                              border: InputBorder.none,
+                            ),
+                            onSubmitted: (_) => _submitCurrentText(controller),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      ValueListenableBuilder<TextEditingValue>(
+                        valueListenable: _textController,
+                        builder: (context, value, _) {
+                          final hasText = value.text.trim().isNotEmpty;
+                          return Obx(() {
+                            final isBusy = controller.isLoading.value;
+                            final canSend = hasText && !isBusy;
+                            return TactilePress(
+                              minHitSize: 48,
+                              enabled: canSend,
+                              onTap: canSend
+                                  ? () => _submitCurrentText(controller)
+                                  : null,
+                              child: AnimatedContainer(
+                                duration:
+                                    MediaQuery.disableAnimationsOf(context)
+                                        ? Duration.zero
+                                        : const Duration(milliseconds: 150),
+                                width: 48,
+                                height: 48,
+                                decoration: BoxDecoration(
+                                  color: canSend
+                                      ? AppColors.primary100
+                                      : AppColors.surfaceElevated(context),
+                                  shape: BoxShape.circle,
+                                  border: canSend
+                                      ? null
+                                      : Border.all(
+                                          color: AppColors.hairline(context),
+                                        ),
+                                ),
+                                child: Icon(
+                                  Icons.send_rounded,
+                                  color: canSend
+                                      ? Colors.white
+                                      : AppColors.textMuted(context),
+                                  size: 20,
+                                ),
+                              ),
+                            );
+                          });
+                        },
+                      ),
+                    ],
                   ),
                 ),
-              ],
-            ),
-          ),
-        ],
-      );
+            ],
+          );
         },
       ),
     );
@@ -510,8 +747,111 @@ class _CoachPageState extends State<CoachPage> {
 
   @override
   void dispose() {
+    _loadingWorker?.dispose();
+    _showDelayTimer?.cancel();
+    _minHoldTimer?.cancel();
     _textController.dispose();
     _scrollController.dispose();
     super.dispose();
+  }
+}
+
+class _CoachTypingBubble extends StatefulWidget {
+  const _CoachTypingBubble();
+
+  @override
+  State<_CoachTypingBubble> createState() => _CoachTypingBubbleState();
+}
+
+class _CoachTypingBubbleState extends State<_CoachTypingBubble>
+    with SingleTickerProviderStateMixin {
+  AnimationController? _animController;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    if (disableAnimations) {
+      _animController?.dispose();
+      _animController = null;
+    } else {
+      _animController ??= AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 900),
+      )..repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _animController?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final baseColor = AppColors.textMuted(context);
+    final controller = _animController;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6.0),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: BoxDecoration(
+            color: Theme.of(context).cardColor,
+            border: Border.all(color: AppColors.hairline(context)),
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.circular(20),
+              topRight: Radius.circular(20),
+              bottomLeft: Radius.circular(4),
+              bottomRight: Radius.circular(20),
+            ),
+          ),
+          child: controller == null
+              ? Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _dot(baseColor.withValues(alpha: 0.85)),
+                    const SizedBox(width: 5),
+                    _dot(baseColor.withValues(alpha: 0.55)),
+                    const SizedBox(width: 5),
+                    _dot(baseColor.withValues(alpha: 0.35)),
+                  ],
+                )
+              : AnimatedBuilder(
+                  animation: controller,
+                  builder: (context, _) {
+                    final t = controller.value;
+                    return Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: List.generate(3, (i) {
+                        final phase = ((t - i * 0.2) % 1.0 + 1.0) % 1.0;
+                        final active =
+                            phase < 0.5 ? (phase * 2) : (2 - phase * 2);
+                        final alpha = 0.30 + (0.65 * active);
+                        return Padding(
+                          padding: EdgeInsets.only(left: i == 0 ? 0 : 5),
+                          child: _dot(baseColor.withValues(alpha: alpha)),
+                        );
+                      }),
+                    );
+                  },
+                ),
+        ),
+      ),
+    );
+  }
+
+  Widget _dot(Color color) {
+    return Container(
+      width: 7,
+      height: 7,
+      decoration: BoxDecoration(
+        color: color,
+        shape: BoxShape.circle,
+      ),
+    );
   }
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:albert/features/utils/colors/app_colors.dart';
 import 'package:albert/features/utils/fonts/app_fonts.dart';
+import 'package:albert/features/utils/widgets/tactile_press.dart';
 import 'package:albert/features/workouts/presentation/getx/workouts_controller.dart';
 import 'package:albert/features/workouts/presentation/widgets/dashed_border_painter.dart';
 import 'package:albert/features/workouts/presentation/widgets/exercise_draft_card.dart';
@@ -18,6 +19,7 @@ class AddWorkoutSheet extends StatefulWidget {
 }
 
 class _AddWorkoutSheetState extends State<AddWorkoutSheet> {
+  static const Cubic _snappyCurve = Cubic(0.32, 0.72, 0, 1);
   final ScrollController _scrollController = ScrollController();
   int? _highlightedExerciseIndex;
   Timer? _highlightTimer;
@@ -29,7 +31,8 @@ class _AddWorkoutSheetState extends State<AddWorkoutSheet> {
     super.dispose();
   }
 
-  void _onAddExercise(WorkoutsController controller) {
+  void _onAddExercise(BuildContext context, WorkoutsController controller) {
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
     HapticFeedback.lightImpact();
     controller.addExerciseToDraft();
     final newIndex = controller.newRoutineExercises.length - 1;
@@ -42,11 +45,16 @@ class _AddWorkoutSheetState extends State<AddWorkoutSheet> {
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollController.hasClients) {
-        _scrollController.animateTo(
-          _scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeOut,
-        );
+        final target = _scrollController.position.maxScrollExtent;
+        if (disableAnimations) {
+          _scrollController.jumpTo(target);
+        } else {
+          _scrollController.animateTo(
+            target,
+            duration: const Duration(milliseconds: 220),
+            curve: _snappyCurve,
+          );
+        }
       }
     });
   }
@@ -56,363 +64,431 @@ class _AddWorkoutSheetState extends State<AddWorkoutSheet> {
     final controller = WorkoutsController.to;
     final topPadding = MediaQuery.of(context).viewPadding.top;
     final bottomPadding = MediaQuery.of(context).viewPadding.bottom;
-
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final fontScale = TextSizeManager.currentSize.scale;
+    final isDark = AppColors.isDark(context);
 
     return ConstrainedBox(
       constraints: BoxConstraints(
         maxHeight: MediaQuery.of(context).size.height * 0.88,
       ),
-      child: Container(
-      decoration: BoxDecoration(
-        color: Theme.of(context).scaffoldBackgroundColor,
+      child: ClipRRect(
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      padding: EdgeInsets.only(
-        left: 16,
-        right: 16,
-        top: topPadding > 0 ? topPadding + 24 : 48,
-        bottom: bottomPadding > 0 ? bottomPadding + 16 : 24,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Header Row
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                controller.sheetTitle,
-                style: TextStyle(
-                  color: isDark ? Colors.white : Colors.black,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 22,
+        child: ScaffoldMessenger(
+          child: Scaffold(
+            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+            body: Builder(
+              builder: (sheetContext) => Padding(
+                padding: EdgeInsets.only(
+                  left: 16,
+                  right: 16,
+                  top: topPadding > 0 ? topPadding + 16 : 24,
+                  bottom: bottomPadding > 0 ? bottomPadding + 16 : 24,
                 ),
-              ),
-              GestureDetector(
-                onTap: () => Navigator.of(context).pop(),
-                child: Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: isDark ? AppColors.surfaceLight : Colors.grey.shade200,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(Icons.close, color: isDark ? Colors.white : Colors.black, size: 20),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
-          // Scrollable inputs
-          Flexible(
-            child: SingleChildScrollView(
-              controller: _scrollController,
-              physics: const BouncingScrollPhysics(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // NAME
-                  Text('workouts_name'.tr).overline(color: AppColors.neutral60),
-                  const SizedBox(height: 8),
-                  Container(
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).cardColor,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Theme.of(context).dividerColor, width: 0.5),
-                    ),
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                    child: TextField(
-                      controller: controller.newRoutineNameController,
-                      style: TextStyle(color: isDark ? Colors.white : Colors.black, fontSize: 16),
-                      decoration: InputDecoration(
-                        hintText: 'workouts_name_hint'.tr,
-                        hintStyle: const TextStyle(color: AppColors.neutral60),
-                        border: InputBorder.none,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  // ICON
-                  Text('workouts_icon'.tr).overline(color: AppColors.neutral60),
-                  const SizedBox(height: 8),
-                  const RoutineIconSelector(),
-                  const SizedBox(height: 24),
-                  // EXERCISES header
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text('workouts_exercises'.tr).overline(color: AppColors.neutral60),
-                      Material(
-                        color: AppColors.primary100.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(20),
-                        child: InkWell(
-                          onTap: () => _onAddExercise(controller),
-                          borderRadius: BorderRadius.circular(20),
-                          splashColor: AppColors.primary100.withValues(alpha: 0.25),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Header Row
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Text(controller.sheetTitle).headline(
+                            color: AppColors.textPrimary(sheetContext),
+                          ),
+                        ),
+                        TactilePress(
+                          onTap: () => Navigator.of(context).pop(),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 8,
-                            ),
+                            width: 40,
+                            height: 40,
                             decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(20),
+                              color: AppColors.surfaceElevated(sheetContext),
+                              shape: BoxShape.circle,
                               border: Border.all(
-                                color: AppColors.primary100.withValues(alpha: 0.4),
+                                color: AppColors.hairline(sheetContext),
                               ),
                             ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
+                            child: Icon(
+                              Icons.close_rounded,
+                              color: AppColors.textPrimary(sheetContext),
+                              size: 20,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    // Scrollable inputs
+                    Flexible(
+                      child: SingleChildScrollView(
+                        controller: _scrollController,
+                        physics: const BouncingScrollPhysics(),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // NAME
+                            Text('workouts_name'.tr).overline(
+                              color: AppColors.textMuted(sheetContext),
+                            ),
+                            const SizedBox(height: 8),
+                            Container(
+                              constraints: const BoxConstraints(minHeight: 48),
+                              alignment: Alignment.centerLeft,
+                              decoration: BoxDecoration(
+                                color: Theme.of(sheetContext).cardColor,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: AppColors.hairline(sheetContext),
+                                  width: 1,
+                                ),
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 2,
+                              ),
+                              child: TextField(
+                                controller: controller.newRoutineNameController,
+                                style: TextStyle(
+                                  fontFamily: 'Montserrat',
+                                  color: AppColors.textPrimary(sheetContext),
+                                  fontSize: 16 * fontScale,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                                decoration: InputDecoration(
+                                  hintText: 'workouts_name_hint'.tr,
+                                  hintStyle: TextStyle(
+                                    fontFamily: 'Montserrat',
+                                    color: AppColors.textMuted(sheetContext),
+                                    fontSize: 16 * fontScale,
+                                  ),
+                                  border: InputBorder.none,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+                            // ICON
+                            Text('workouts_icon'.tr).overline(
+                              color: AppColors.textMuted(sheetContext),
+                            ),
+                            const SizedBox(height: 8),
+                            const RoutineIconSelector(),
+                            const SizedBox(height: 24),
+                            // EXERCISES header (+ Add secondary surface pill, >= 48dp, -3px optical trim)
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                const Icon(Icons.add_rounded,
-                                    color: AppColors.primary100, size: 18),
-                                const SizedBox(width: 6),
-                                Text(
-                                  'workouts_add'.tr,
-                                  style: const TextStyle(
-                                    color: AppColors.primary100,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
+                                Expanded(
+                                  child: Text('workouts_exercises'.tr).overline(
+                                    color: AppColors.textMuted(sheetContext),
+                                  ),
+                                ),
+                                Material(
+                                  color: AppColors.surfaceElevated(sheetContext),
+                                  borderRadius: BorderRadius.circular(24),
+                                  child: InkWell(
+                                    onTap: () => _onAddExercise(
+                                      sheetContext,
+                                      controller,
+                                    ),
+                                    borderRadius: BorderRadius.circular(24),
+                                    child: ConstrainedBox(
+                                      constraints: const BoxConstraints(
+                                        minWidth: 48,
+                                        minHeight: 48,
+                                      ),
+                                      child: Container(
+                                        padding: const EdgeInsets.fromLTRB(
+                                          13,
+                                          8,
+                                          16,
+                                          8,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          borderRadius:
+                                              BorderRadius.circular(24),
+                                          border: Border.all(
+                                            color:
+                                                AppColors.hairline(sheetContext),
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              Icons.add_rounded,
+                                              color: AppColors.accentText(
+                                                sheetContext,
+                                              ),
+                                              size: 18,
+                                            ),
+                                            const SizedBox(width: 6),
+                                            Text('workouts_add'.tr).captionBold(
+                                              color: AppColors.accentText(
+                                                sheetContext,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ],
                             ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  // ── Biset banner (dashed, reactive) ──────────────────────
-                  Obx(() {
-                    final isPicking =
-                        controller.pickingBisetIndex.value != null;
-                    final borderColor = isPicking
-                        ? AppColors.primary100
-                        : AppColors.neutral30;
-                    final bgColor = isPicking
-                        ? AppColors.primary100.withValues(alpha: 0.08)
-                        : Colors.transparent;
+                            const SizedBox(height: 10),
+                            // ── Biset banner (dashed, reactive) ──────────────
+                            Obx(() {
+                              final isPicking =
+                                  controller.pickingBisetIndex.value != null;
+                              final borderColor = isPicking
+                                  ? AppColors.primary100
+                                  : (isDark
+                                      ? Colors.white.withValues(alpha: 0.16)
+                                      : Colors.black.withValues(alpha: 0.16));
+                              final bgColor = isPicking
+                                  ? AppColors.primary100.withValues(alpha: 0.08)
+                                  : Colors.transparent;
 
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        CustomPaint(
-                          painter: DashedBorderPainter(
-                            color: borderColor,
-                            radius: 12,
-                            strokeWidth: 1.2,
-                            dashLength: 5,
-                            gapLength: 4,
-                          ),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 14, vertical: 10),
-                            decoration: BoxDecoration(
-                              color: bgColor,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.link_rounded,
-                                  color: isPicking
-                                      ? AppColors.primary100
-                                      : AppColors.neutral60,
-                                  size: 15,
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: isPicking
-                                      ? Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              'biset_pick_title'.tr,
-                                              style: const TextStyle(
-                                                fontFamily: 'Montserrat',
-                                                fontSize: 12,
-                                                fontWeight: FontWeight.bold,
-                                                color: AppColors.primary100,
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  CustomPaint(
+                                    painter: DashedBorderPainter(
+                                      color: borderColor,
+                                      radius: 12,
+                                      strokeWidth: 1.2,
+                                      dashLength: 5,
+                                      gapLength: 4,
+                                    ),
+                                    child: Container(
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                        vertical: isPicking ? 6 : 12,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: bgColor,
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Icon(
+                                            Icons.link_rounded,
+                                            color: isPicking
+                                                ? AppColors.accentText(
+                                                    sheetContext,
+                                                  )
+                                                : AppColors.textMuted(
+                                                    sheetContext,
+                                                  ),
+                                            size: 16,
+                                          ),
+                                          const SizedBox(width: 10),
+                                          Expanded(
+                                            child: isPicking
+                                                ? Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    children: [
+                                                      Text(
+                                                        'biset_pick_title'.tr,
+                                                      ).captionBold(
+                                                        color: AppColors
+                                                            .accentText(
+                                                          sheetContext,
+                                                        ),
+                                                      ),
+                                                      const SizedBox(height: 2),
+                                                      Text(
+                                                        'biset_pick_body'.tr,
+                                                      ).caption(
+                                                        color:
+                                                            AppColors.textMuted(
+                                                          sheetContext,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  )
+                                                : Text('biset_hint'.tr).caption(
+                                                    color: AppColors.textMuted(
+                                                      sheetContext,
+                                                    ),
+                                                  ),
+                                          ),
+                                          if (isPicking) ...[
+                                            const SizedBox(width: 6),
+                                            TextButton(
+                                              onPressed:
+                                                  controller.cancelBisetPicking,
+                                              style: TextButton.styleFrom(
+                                                minimumSize:
+                                                    const Size(48, 48),
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                  horizontal: 12,
+                                                ),
                                               ),
-                                            ),
-                                            const SizedBox(height: 2),
-                                            Text(
-                                              'biset_pick_body'.tr,
-                                              style: const TextStyle(
-                                                fontFamily: 'Montserrat',
-                                                fontSize: 10,
-                                                color: AppColors.neutral60,
+                                              child: Text(
+                                                'biset_cancel'.tr,
+                                              ).captionBold(
+                                                color: AppColors.accentText(
+                                                  sheetContext,
+                                                ),
                                               ),
                                             ),
                                           ],
-                                        )
-                                      : Text(
-                                          'biset_hint'.tr,
-                                          style: const TextStyle(
-                                            fontFamily: 'Montserrat',
-                                            fontSize: 11,
-                                            color: AppColors.neutral60,
-                                          ),
-                                        ),
-                                ),
-                                if (isPicking) ...
-                                  [
-                                    const SizedBox(width: 10),
-                                    GestureDetector(
-                                      onTap: controller.cancelBisetPicking,
-                                      child: Text(
-                                        'biset_cancel'.tr,
-                                        style: const TextStyle(
-                                          fontFamily: 'Montserrat',
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.bold,
-                                          color: AppColors.primary100,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                      ],
-                    );
-                  }),
-                  // Exercise cards — biset pairs grouped in a grey dashed wrapper
-                  Obx(() {
-                    final exercises = controller.newRoutineExercises;
-                    final links = controller.bisetLinks;
-
-                    // Build a set of secondary indices so we can skip them
-                    // (they will be rendered inside their primary's group).
-                    final secondaryIndices = links.keys.toSet();
-
-                    // Map secondary → primary for quick lookup
-                    // links: { secondaryIdx: primaryIdx }
-                    // We also need primary → secondary.
-                    final primaryToSecondary = <int, int>{
-                      for (final e in links.entries) e.value: e.key,
-                    };
-
-                    final widgets = <Widget>[];
-
-                    for (var i = 0; i < exercises.length; i++) {
-                      if (secondaryIndices.contains(i)) continue; // handled inside group
-
-                      final secondaryIdx = primaryToSecondary[i];
-                      final isPaired = secondaryIdx != null &&
-                          secondaryIdx < exercises.length;
-
-                      if (isPaired) {
-                        // ── Biset group wrapper ──────────────────────────────
-                        widgets.add(
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 16),
-                            child: CustomPaint(
-                              painter: DashedBorderPainter(
-                                color: Colors.grey.shade600,
-                                radius: 20,
-                                strokeWidth: 1.2,
-                                dashLength: 6,
-                                gapLength: 4,
-                              ),
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: Colors.grey.withValues(alpha: 0.04),
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                padding: const EdgeInsets.all(10),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                                  children: [
-                                    // BISET label at the top of the group
-                                    Padding(
-                                      padding: const EdgeInsets.only(
-                                          left: 4, bottom: 8),
-                                      child: Row(
-                                        children: [
-                                          const Icon(
-                                            Icons.link_rounded,
-                                            size: 12,
-                                            color: AppColors.primary100,
-                                          ),
-                                          const SizedBox(width: 6),
-                                          const Text(
-                                            'BISET',
-                                            style: TextStyle(
-                                              fontFamily: 'Montserrat',
-                                              fontSize: 10,
-                                              fontWeight: FontWeight.bold,
-                                              letterSpacing: 1.4,
-                                              color: AppColors.primary100,
-                                            ),
-                                          ),
                                         ],
                                       ),
                                     ),
-                                    // Primary card
+                                  ),
+                                  const SizedBox(height: 12),
+                                ],
+                              );
+                            }),
+                            // Exercise cards — biset pairs grouped in a dashed wrapper
+                            Obx(() {
+                              final exercises = controller.newRoutineExercises;
+                              final links = controller.bisetLinks;
+                              final secondaryIndices = links.keys.toSet();
+                              final primaryToSecondary = <int, int>{
+                                for (final e in links.entries) e.value: e.key,
+                              };
+
+                              final widgets = <Widget>[];
+
+                              for (var i = 0; i < exercises.length; i++) {
+                                if (secondaryIndices.contains(i)) continue;
+
+                                final secondaryIdx = primaryToSecondary[i];
+                                final isPaired = secondaryIdx != null &&
+                                    secondaryIdx < exercises.length;
+
+                                if (isPaired) {
+                                  widgets.add(
+                                    Padding(
+                                      padding:
+                                          const EdgeInsets.only(bottom: 16),
+                                      child: CustomPaint(
+                                        painter: DashedBorderPainter(
+                                          color: isDark
+                                              ? Colors.grey.shade600
+                                              : Colors.grey.shade400,
+                                          radius: 20,
+                                          strokeWidth: 1.2,
+                                          dashLength: 6,
+                                          gapLength: 4,
+                                        ),
+                                        child: Container(
+                                          decoration: BoxDecoration(
+                                            color: Colors.grey
+                                                .withValues(alpha: 0.04),
+                                            borderRadius:
+                                                BorderRadius.circular(20),
+                                          ),
+                                          padding: const EdgeInsets.all(10),
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.stretch,
+                                            children: [
+                                              // Localized Biset badge at top of group
+                                              Padding(
+                                                padding: const EdgeInsets.only(
+                                                  left: 4,
+                                                  bottom: 8,
+                                                ),
+                                                child: Row(
+                                                  children: [
+                                                    Icon(
+                                                      Icons.link_rounded,
+                                                      size: 14,
+                                                      color:
+                                                          AppColors.accentText(
+                                                        sheetContext,
+                                                      ),
+                                                    ),
+                                                    const SizedBox(width: 6),
+                                                    Text('biset_badge'.tr)
+                                                        .overline(
+                                                      color:
+                                                          AppColors.accentText(
+                                                        sheetContext,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                              ExerciseDraftCard(
+                                                key: ObjectKey(exercises[i]),
+                                                index: i,
+                                                exercise: exercises[i],
+                                                isGrouped: true,
+                                              ),
+                                              const SizedBox(height: 8),
+                                              ExerciseDraftCard(
+                                                key: ObjectKey(
+                                                  exercises[secondaryIdx],
+                                                ),
+                                                index: secondaryIdx,
+                                                exercise:
+                                                    exercises[secondaryIdx],
+                                                isGrouped: true,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                } else {
+                                  widgets.add(
                                     ExerciseDraftCard(
+                                      key: ObjectKey(exercises[i]),
                                       index: i,
                                       exercise: exercises[i],
-                                      isGrouped: true,
+                                      isHighlighted:
+                                          _highlightedExerciseIndex == i,
                                     ),
-                                    const SizedBox(height: 8),
-                                    // Secondary card
-                                    ExerciseDraftCard(
-                                      index: secondaryIdx,
-                                      exercise: exercises[secondaryIdx],
-                                      isGrouped: true,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        );
-                      } else {
-                        // ── Regular (unpaired) card ──────────────────────────
-                        widgets.add(
-                          ExerciseDraftCard(
-                            index: i,
-                            exercise: exercises[i],
-                            isHighlighted: _highlightedExerciseIndex == i,
-                          ),
-                        );
-                      }
-                    }
+                                  );
+                                }
+                              }
 
-                    return Column(children: widgets);
-                  }),
-                ],
+                              return Column(children: widgets);
+                            }),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    // Primary Save CTA (single Von Restorff AppColors.primary100 fill)
+                    ElevatedButton(
+                      onPressed: () {
+                        if (controller.saveRoutine(sheetContext)) {
+                          Navigator.of(context).pop();
+                        }
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary100,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size.fromHeight(52),
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(26),
+                        ),
+                        elevation: 0,
+                      ),
+                      child: Text(
+                        controller.saveButtonLabel,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ).subtitle2(color: Colors.white),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
-          const SizedBox(height: 16),
-          // Save button
-          ElevatedButton(
-            onPressed: () {
-              if (controller.saveRoutine(context)) {
-                Navigator.of(context).pop();
-              }
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF8F4221),
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-              elevation: 0,
-            ),
-            child: Text(
-              controller.saveButtonLabel,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-            ),
-          ),
-        ],
+        ),
       ),
-    ),
     );
   }
 }

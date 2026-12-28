@@ -1,3 +1,4 @@
+import 'package:albert/features/utils/colors/app_colors.dart';
 import 'package:albert/features/utils/utils.dart';
 import 'package:albert/features/login/data/services/account_sync_service.dart';
 import 'package:albert/features/login/domain/entities/auth_user.dart';
@@ -106,7 +107,7 @@ class LoginController extends GetxController {
               'login_google_error'.tr,
               style: const TextStyle(color: Colors.white),
             ),
-            backgroundColor: Colors.red.withValues(alpha: 0.85),
+            backgroundColor: AppColors.error100,
             behavior: SnackBarBehavior.floating,
           ),
         );

@@ -1,0 +1,47 @@
+{
+  "projectId": "albert-app-eefaf",
+  "projectNumber": "90543077595",
+  "packageName": "com.compasso.tech.albert",
+  "firebaseAndroidAppId": "1:90543077595:android:07050b102c7da4b1b4b4fe",
+  "legacyAndroidAppIds": [
+    "1:90543077595:android:ec25ba35a4260940b4b4fe"
+  ],
+  "legacyPackageNames": [
+    "com.example.albert"
+  ],
+  "googleServicesJsonPath": "android/app/google-services.json",
+  "firestoreRulesPath": "../firestore.rules",
+  "appCheckTokenTtl": "3600s",
+  "playIntegrity": {
+    "allowUnrecognizedVersion": true,
+    "minDeviceRecognitionLevel": "NO_INTEGRITY",
+    "requireLicensed": false
+  },
+  "requiredApis": [
+    "androidpublisher.googleapis.com",
+    "firebase.googleapis.com",
+    "firebaseappcheck.googleapis.com",
+    "playintegrity.googleapis.com",
+    "firebasevertexai.googleapis.com",
+    "generativelanguage.googleapis.com",
+    "firestore.googleapis.com",
+    "firebasestorage.googleapis.com",
+    "identitytoolkit.googleapis.com",
+    "securetoken.googleapis.com",
+    "apikeys.googleapis.com"
+  ],
+  "signing": {
+    "debug": {
+      "sha1": "11:15:26:BF:0E:CD:C7:8E:07:BE:C6:76:0E:94:7D:4C:9B:B3:26:58",
+      "sha256": "2C:32:F9:6B:86:11:99:0A:3D:A2:6B:1E:E7:FF:67:88:79:FA:26:9C:C4:84:23:41:6B:40:F2:27:25:5D:62:19"
+    },
+    "upload": {
+      "sha1": "06:31:B1:A9:49:33:EA:05:B6:1C:87:BB:96:D9:6B:B8:0B:BD:00:51",
+      "sha256": "46:71:89:D1:44:36:95:C9:FD:7F:54:EC:DE:28:0F:28:CF:64:07:C5:BA:42:67:B6:68:4B:E6:8D:DF:AD:CD:49"
+    },
+    "playAppSigning": {
+      "sha1": "E7:6E:EE:84:AA:C6:77:DC:D3:7A:46:12:68:03:A0:F9:76:2C:B9:D8",
+      "sha256": "BA:04:E2:73:D5:9E:9D:45:40:3E:53:E3:4C:FE:DA:00:24:71:6D:6E:4C:AA:29:5F:BD:29:41:2B:52:53:41:12"
+    }
+  }
+}

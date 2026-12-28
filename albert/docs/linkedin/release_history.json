@@ -1,0 +1,23 @@
+{
+  "product": "Albert: Personal Trainer",
+  "parent_company": "Compasso Tech",
+  "linkedin_showcase_page": "Albert: Personal Trainer",
+  "policy": "minor_and_major_releases_only",
+  "releases": [
+    {
+      "version": "1.0.0",
+      "release_type": "major",
+      "date": "2026-12-21",
+      "git_branch": "release/1.0.0",
+      "highlights": [
+        "Tailored starter workout plan onboarding (offline 0-token builder + Google cloud sync)",
+        "Custom routines with sets, reps, kg/lb weights, and paired bisets",
+        "Live workout session timer with automatic pause and restore",
+        "Coach Albert 1-on-1 consultations, safe joint swaps, and free 0-token daily warm-ups",
+        "Gamified progress tracking with Lifter Levels, XP, streaks, and 14-day charts in PT-BR & EN-US"
+      ],
+      "recommended_asset": "linkedin_launch_post_pt_1200x1200.png",
+      "status": "pinned_launch_baseline"
+    }
+  ]
+}

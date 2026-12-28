@@ -12,14 +12,18 @@ class RoutineCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cardWidth = 148.0 * TextSizeManager.currentSize.scale.clamp(1.0, 1.25);
+
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: () => HomeController.to.onRoutineTap(context, routine),
       child: Container(
-        width: 140,
-        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+        width: cardWidth,
+        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 14.0),
         decoration: BoxDecoration(
           color: Theme.of(context).cardColor,
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: AppColors.hairline(context)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -31,16 +35,18 @@ class RoutineCard extends StatelessWidget {
             const Spacer(),
             Text(
               routine.name,
-              maxLines: 1,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontFamily: 'Montserrat',
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
+            ).body1Bold(color: AppColors.textPrimary(context)),
             const SizedBox(height: 4),
-            Text('home_exercises'.trParams({'count': '${routine.exercises.length}'})).caption(color: AppColors.neutral60),
+            Text(
+              'home_exercises'.trParams({
+                'count': '${routine.exercises.length}',
+              }),
+            ).caption(
+              color: AppColors.textMuted(context),
+              tabular: true,
+            ),
           ],
         ),
       ),

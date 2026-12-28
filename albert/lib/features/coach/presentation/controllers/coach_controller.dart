@@ -64,6 +64,50 @@ class CoachController extends GetxController {
   final isLoading = false.obs;
   final errorMessage = RxnString();
 
+  String? _lastFailedQuestion;
+  CoachSuggestOption? _lastFailedOption;
+
+  bool get canRetryLastAction =>
+      !isLoading.value &&
+      (_lastFailedQuestion != null || _lastFailedOption != null);
+
+  String? get displayErrorMessage {
+    final raw = errorMessage.value;
+    if (raw == null || raw.trim().isEmpty) return null;
+    if (_isLimitReachedMessage(raw)) return raw;
+    final lower = raw.toLowerCase();
+    final isOffline = lower.contains('socketexception') ||
+        lower.contains('failed host lookup') ||
+        lower.contains('network') ||
+        lower.contains('offline') ||
+        lower.contains('connection') ||
+        lower.contains('unavailable') ||
+        lower.contains('timed out') ||
+        lower.contains('timeout');
+    return isOffline ? 'coach_error_offline'.tr : 'coach_error_generic'.tr;
+  }
+
+  Future<void> retryLastAction() async {
+    if (isLoading.value) return;
+    final failedQuestion = _lastFailedQuestion;
+    final failedOption = _lastFailedOption;
+    if (failedQuestion == null && failedOption == null) return;
+
+    if (messages.isNotEmpty && messages.last.sender == MessageSender.user) {
+      messages.removeLast();
+    }
+
+    _lastFailedQuestion = null;
+    _lastFailedOption = null;
+    errorMessage.value = null;
+
+    if (failedOption != null) {
+      await runSuggestOption(failedOption);
+    } else if (failedQuestion != null) {
+      await sendQuestion(failedQuestion);
+    }
+  }
+
   @override
   void onInit() {
     super.onInit();
@@ -328,6 +372,8 @@ class CoachController extends GetxController {
 
     isLoading.value = true;
     errorMessage.value = null;
+    _lastFailedQuestion = null;
+    _lastFailedOption = null;
 
     final userMsg = CoachMessage(
       text: question,
@@ -351,6 +397,7 @@ class CoachController extends GetxController {
             ));
             _saveHistory();
           } else {
+            _lastFailedQuestion = question;
             errorMessage.value = failure.message;
           }
           return true;
@@ -407,6 +454,7 @@ class CoachController extends GetxController {
     result.fold(
       (failure) {
         debugPrint('CoachController error: ${failure.message}');
+        _lastFailedQuestion = question;
         errorMessage.value = failure.message;
       },
       (answer) {
@@ -611,6 +659,8 @@ class CoachController extends GetxController {
     if (!_isUserSignedIn || isLoading.value) return;
 
     errorMessage.value = null;
+    _lastFailedQuestion = null;
+    _lastFailedOption = null;
     final appLang = currentAppLanguage;
     final isPt = appLang == 'pt';
     final routines = _currentRoutines();
@@ -692,16 +742,12 @@ class CoachController extends GetxController {
     result.fold(
       (failure) {
         debugPrint('CoachController suggest option error: ${failure.message}');
+        _lastFailedOption = option;
         errorMessage.value = failure.message;
       },
       (answer) {
         final parsed = _extractSuggestedRoutine(answer.text);
-        final prefix =
-            isPt ? '🔥 Sugestão do Coach:' : '🔥 Coach suggestion:';
-        var clean = parsed.cleanText.trim();
-        if (!clean.startsWith('🔥')) {
-          clean = '$prefix\n$clean';
-        }
+        final clean = parsed.cleanText.trim();
         messages.add(CoachMessage(
           text: clean,
           sender: MessageSender.coach,

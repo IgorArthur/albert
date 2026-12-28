@@ -13,7 +13,13 @@ class WorkoutsController extends GetxController {
 
   final RxList<Routine> routines = <Routine>[].obs;
 
-  String? get _userId => FirebaseAuth.instance.currentUser?.uid;
+  String? get _userId {
+    try {
+      return FirebaseAuth.instance.currentUser?.uid;
+    } catch (_) {
+      return null;
+    }
+  }
 
   CollectionReference<Map<String, dynamic>>? get _routinesCollection {
     final uid = _userId;
@@ -114,57 +120,60 @@ class WorkoutsController extends GetxController {
     );
   }
 
-  // ─── Delete confirmation ──────────────────────────────────────────────────
+  // ─── Delete with 5s Undo ──────────────────────────────────────────────────
 
   void confirmDelete(BuildContext context, Routine routine) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Theme.of(context).cardColor,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(
-          'workouts_delete_title'.tr,
-          style: TextStyle(
-            color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black,
-            fontWeight: FontWeight.bold,
-          ),
+    final removedIndex = routines.indexWhere((r) => r.id == routine.id);
+    deleteRoutine(routine.id);
+
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger == null) return;
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 5),
+        backgroundColor: AppColors.surfaceElevated(context),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: AppColors.hairline(context)),
         ),
         content: Text(
-          'workouts_delete_body'.trParams({'name': routine.name}),
-          style: const TextStyle(color: AppColors.neutral60),
+          'workouts_deleted_body'.trParams({'name': routine.name}),
+          style: TextStyle(
+            fontFamily: 'Montserrat',
+            color: AppColors.textPrimary(context),
+            fontSize: 14,
+          ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text('workouts_cancel'.tr,
-                style: const TextStyle(color: AppColors.neutral60)),
-          ),
-          TextButton(
-            onPressed: () {
-              deleteRoutine(routine.id);
-              Navigator.pop(ctx);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    'workouts_deleted_body'.trParams({'name': routine.name}),
-                    style: TextStyle(
-                      color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black,
-                    ),
-                  ),
-                  backgroundColor: Theme.of(context).cardColor,
-                  behavior: SnackBarBehavior.floating,
-                ),
-              );
-            },
-            child: Text(
-              'workouts_delete'.tr,
-              style: const TextStyle(
-                  color: AppColors.error100, fontWeight: FontWeight.bold),
-            ),
-          ),
-        ],
+        action: SnackBarAction(
+          label: 'common_undo'.tr,
+          textColor: AppColors.accentText(context),
+          onPressed: () => restoreRoutine(routine, index: removedIndex),
+        ),
       ),
     );
+  }
+
+  void restoreRoutine(Routine routine, {int? index}) async {
+    boxRoutines.put(routine.id, routine);
+    if (!routines.any((r) => r.id == routine.id)) {
+      if (index != null && index >= 0 && index <= routines.length) {
+        routines.insert(index, routine);
+      } else {
+        routines.add(routine);
+        routines.sort((a, b) => a.createdAt.compareTo(b.createdAt));
+      }
+    }
+
+    final col = _routinesCollection;
+    if (col == null) return;
+    try {
+      await col.doc(routine.id).set(routineToMap(routine));
+    } catch (e) {
+      debugPrint('Error restoring routine to Firestore: $e');
+      _showLocalOnlyNotice();
+    }
   }
 
   // ─── Draft management ─────────────────────────────────────────────────────
@@ -216,9 +225,47 @@ class WorkoutsController extends GetxController {
   }
 
   void removeExerciseFromDraft(int index) {
-    if (newRoutineExercises.length > 1) {
+    if (newRoutineExercises.length > 1 &&
+        index >= 0 &&
+        index < newRoutineExercises.length) {
       newRoutineExercises.removeAt(index);
       _resetBisetState(); // indices shift on removal — safest to reset
+    }
+  }
+
+  ({Exercise exercise, int index, Map<int, int> bisetLinksSnapshot})?
+      removeExerciseFromDraftWithSnapshot(int index) {
+    if (newRoutineExercises.length <= 1 ||
+        index < 0 ||
+        index >= newRoutineExercises.length) {
+      return null;
+    }
+    final bisetSnapshot = Map<int, int>.from(bisetLinks);
+    final removed = newRoutineExercises.removeAt(index);
+    _resetBisetState();
+    return (
+      exercise: removed,
+      index: index,
+      bisetLinksSnapshot: bisetSnapshot,
+    );
+  }
+
+  void restoreExerciseToDraft({
+    required Exercise exercise,
+    required int index,
+    required Map<int, int> bisetLinksSnapshot,
+  }) {
+    final safeIndex = index.clamp(0, newRoutineExercises.length);
+    newRoutineExercises.insert(safeIndex, exercise);
+    pickingBisetIndex.value = null;
+    bisetLinks.clear();
+    for (final entry in bisetLinksSnapshot.entries) {
+      if (entry.key >= 0 &&
+          entry.key < newRoutineExercises.length &&
+          entry.value >= 0 &&
+          entry.value < newRoutineExercises.length) {
+        bisetLinks[entry.key] = entry.value;
+      }
     }
   }
 

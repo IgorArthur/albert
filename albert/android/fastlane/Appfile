@@ -1,0 +1,2 @@
+json_key_file(ENV["PLAY_SERVICE_ACCOUNT_JSON"] || File.expand_path("~/.config/compasso/albert-play-service-account.json"))
+package_name("com.compasso.tech.albert")

@@ -1,6 +1,7 @@
 import 'package:albert/features/utils/colors/app_colors.dart';
 import 'package:albert/features/utils/fonts/app_fonts.dart';
 import 'package:albert/features/utils/utils.dart';
+import 'package:albert/features/utils/widgets/tactile_press.dart';
 import 'package:albert/features/workouts/presentation/getx/workouts_controller.dart';
 import 'package:albert/features/workouts/presentation/widgets/workout_card.dart';
 import 'package:flutter/material.dart';
@@ -28,28 +29,37 @@ class WorkoutsPage extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Header
-              Text('workouts_library'.tr).overline(color: AppColors.primary100),
+              Text('workouts_library'.tr)
+                  .overline(color: AppColors.accentText(context)),
               const SizedBox(height: 6),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('workouts_title'.tr).display(),
-                  GestureDetector(
+                  Expanded(
+                    child: Text('workouts_title'.tr)
+                        .display(color: AppColors.textPrimary(context)),
+                  ),
+                  TactilePress(
                     onTap: () => controller.showAddSheet(context),
                     child: Container(
-                      width: 44,
-                      height: 44,
+                      width: 48,
+                      height: 48,
                       decoration: const BoxDecoration(
                         color: AppColors.primary100,
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.add, color: Colors.white, size: 24),
+                      child: const Icon(
+                        Icons.add_rounded,
+                        color: Colors.white,
+                        size: 24,
+                      ),
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 6),
-              Text('workouts_subtitle'.tr).body1(color: AppColors.neutral60),
+              Text('workouts_subtitle'.tr)
+                  .body1(color: AppColors.textMuted(context)),
               const SizedBox(height: 32),
               // Routines list
               Obx(() {
@@ -61,22 +71,30 @@ class WorkoutsPage extends StatelessWidget {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.fitness_center_rounded,
-                            color: AppColors.neutral60,
+                            color: AppColors.textMuted(context),
                             size: 48,
                           ),
                           const SizedBox(height: 16),
                           Text('workouts_empty'.tr)
-                              .subtitle2(color: AppColors.neutral60),
-                          const SizedBox(height: 8),
+                              .subtitle2(color: AppColors.textMuted(context)),
+                          const SizedBox(height: 14),
                           ElevatedButton.icon(
                             onPressed: () => controller.showAddSheet(context),
-                            icon: const Icon(Icons.add),
-                            label: Text('workouts_build_new'.tr),
+                            icon: const Icon(Icons.add_rounded, size: 20),
+                            label: Text('workouts_build_new'.tr)
+                                .body2Bold(color: Colors.white),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppColors.primary100,
                               foregroundColor: Colors.white,
+                              elevation: 0,
+                              minimumSize: const Size(48, 48),
+                              padding:
+                                  const EdgeInsets.fromLTRB(17, 12, 20, 12),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(24),
+                              ),
                             ),
                           ),
                         ],

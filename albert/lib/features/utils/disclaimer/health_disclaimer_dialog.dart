@@ -1,9 +1,9 @@
 import 'package:albert/features/utils/colors/app_colors.dart';
+import 'package:albert/features/utils/fonts/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 Future<void> showHealthDisclaimerDialog(BuildContext context) {
-  final isDark = Theme.of(context).brightness == Brightness.dark;
   return showDialog<void>(
     context: context,
     builder: (ctx) => Dialog(
@@ -11,7 +11,7 @@ Future<void> showHealthDisclaimerDialog(BuildContext context) {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 36),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(22, 24, 22, 18),
+        padding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -32,13 +32,7 @@ Future<void> showHealthDisclaimerDialog(BuildContext context) {
             Text(
               'disclaimer_modal_title'.tr,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                color: isDark ? Colors.white : Colors.black,
-                fontSize: 19,
-                fontWeight: FontWeight.w700,
-                fontFamily: 'Montserrat',
-              ),
-            ),
+            ).subtitle1(color: AppColors.textPrimary(ctx)),
             const SizedBox(height: 16),
             Flexible(
               child: SingleChildScrollView(
@@ -50,21 +44,18 @@ Future<void> showHealthDisclaimerDialog(BuildContext context) {
                       icon: Icons.fitness_center_rounded,
                       title: 'disclaimer_modal_p1_title'.tr,
                       body: 'disclaimer_modal_p1_body'.tr,
-                      isDark: isDark,
                     ),
                     const SizedBox(height: 14),
                     _DisclaimerSection(
                       icon: Icons.medical_services_outlined,
                       title: 'disclaimer_modal_p2_title'.tr,
                       body: 'disclaimer_modal_p2_body'.tr,
-                      isDark: isDark,
                     ),
                     const SizedBox(height: 14),
                     _DisclaimerSection(
-                      icon: Icons.auto_awesome_outlined,
+                      icon: Icons.info_outline_rounded,
                       title: 'disclaimer_modal_p3_title'.tr,
                       body: 'disclaimer_modal_p3_body'.tr,
-                      isDark: isDark,
                     ),
                   ],
                 ),
@@ -73,12 +64,16 @@ Future<void> showHealthDisclaimerDialog(BuildContext context) {
             const SizedBox(height: 20),
             SizedBox(
               width: double.infinity,
-              height: 46,
               child: ElevatedButton(
                 onPressed: () => Navigator.of(ctx).pop(),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary100,
                   foregroundColor: Colors.white,
+                  minimumSize: const Size(double.infinity, 48),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 14,
+                  ),
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
@@ -86,12 +81,7 @@ Future<void> showHealthDisclaimerDialog(BuildContext context) {
                 ),
                 child: Text(
                   'disclaimer_modal_close'.tr,
-                  style: const TextStyle(
-                    fontFamily: 'Montserrat',
-                    fontWeight: FontWeight.w700,
-                    fontSize: 15,
-                  ),
-                ),
+                ).body1Bold(color: Colors.white),
               ),
             ),
           ],
@@ -106,13 +96,11 @@ class _DisclaimerSection extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.body,
-    required this.isDark,
   });
 
   final IconData icon;
   final String title;
   final String body;
-  final bool isDark;
 
   @override
   Widget build(BuildContext context) {
@@ -121,31 +109,16 @@ class _DisclaimerSection extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.only(top: 2),
-          child: Icon(icon, size: 18, color: AppColors.primary100),
+          child: Icon(icon, size: 18, color: AppColors.accentText(context)),
         ),
         const SizedBox(width: 10),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                title,
-                style: TextStyle(
-                  color: isDark ? Colors.white : Colors.black,
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
-                  fontFamily: 'Montserrat',
-                ),
-              ),
+              Text(title).body2Bold(color: AppColors.textPrimary(context)),
               const SizedBox(height: 3),
-              Text(
-                body,
-                style: const TextStyle(
-                  color: AppColors.neutral60,
-                  fontSize: 12.5,
-                  height: 1.4,
-                ),
-              ),
+              Text(body).caption(color: AppColors.textMuted(context)),
             ],
           ),
         ),

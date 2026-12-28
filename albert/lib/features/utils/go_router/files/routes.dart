@@ -58,15 +58,6 @@ final router = GoRouter(
             ),
           ],
         ),
-
-        StatefulShellBranch(
-          routes: [
-            GoRoute(
-              path: Routes.progressPage,
-              builder: (context, state) => const ProgressPage(),
-            ),
-          ],
-        ),
         StatefulShellBranch(
           routes: [
             GoRoute(
@@ -75,6 +66,14 @@ final router = GoRouter(
                 CoachBinding().dependencies();
                 return const CoachPage();
               },
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: Routes.progressPage,
+              builder: (context, state) => const ProgressPage(),
             ),
           ],
         ),

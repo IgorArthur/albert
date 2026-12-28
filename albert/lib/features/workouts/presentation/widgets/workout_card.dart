@@ -21,105 +21,138 @@ class WorkoutCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Theme.of(context).dividerColor, width: 0.5),
+        border: Border.all(color: AppColors.hairline(context), width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Top section — tap to edit
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: () => controller.showEditSheet(context, routine),
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(20),
-                topRight: Radius.circular(20),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Icon bubble
-                    Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).brightness == Brightness.dark
-                            ? AppColors.surfaceLight
-                            : Colors.white,
-                        shape: BoxShape.circle,
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        routine.icon,
-                        style: const TextStyle(fontSize: 22),
-                      ),
+          // Top section — tap left/center to edit, isolated 48x48 Delete button on right
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: () => controller.showEditSheet(context, routine),
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(20),
                     ),
-                    const SizedBox(width: 16),
-                    // Details
-                    Expanded(
-                      child: Column(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 8, 16),
+                      child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(routine.name, maxLines: 1, overflow: TextOverflow.ellipsis).subtitle1(),
-                          const SizedBox(height: 4),
-                          Text(
-                            exercisesText,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ).body2(color: AppColors.neutral60),
-                          const SizedBox(height: 6),
-                          Text(
-                            'workouts_exercises_sets'.trParams({
-                              'exercises': '${routine.exercises.length}',
-                              'sets': '${routine.totalSets}',
-                            }),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ).captionBold(color: AppColors.primary100),
+                          // Icon bubble
+                          Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              color: AppColors.surfaceElevated(context),
+                              shape: BoxShape.circle,
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              routine.icon,
+                              style: const TextStyle(fontSize: 22),
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          // Details
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  routine.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ).subtitle1(
+                                  color: AppColors.textPrimary(context),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  exercisesText,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ).body2(color: AppColors.textMuted(context)),
+                                const SizedBox(height: 6),
+                                Text(
+                                  'workouts_exercises_sets'.trParams({
+                                    'exercises':
+                                        '${routine.exercises.length}',
+                                    'sets': '${routine.totalSets}',
+                                  }),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ).captionBold(
+                                  color: AppColors.accentText(context),
+                                  tabular: true,
+                                ),
+                              ],
+                            ),
+                          ),
                         ],
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    // Delete button
-                    GestureDetector(
-                      onTap: () => controller.confirmDelete(context, routine),
-                      child: const Icon(
-                        Icons.delete_outline_rounded,
-                        color: AppColors.neutral60,
-                        size: 24,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
-            ),
+              Padding(
+                padding: const EdgeInsets.only(top: 6, right: 6),
+                child: IconButton(
+                  onPressed: () => controller.confirmDelete(context, routine),
+                  tooltip: 'workouts_delete'.tr,
+                  constraints: const BoxConstraints(
+                    minWidth: 48,
+                    minHeight: 48,
+                  ),
+                  icon: Icon(
+                    Icons.delete_outline_rounded,
+                    color: AppColors.textMuted(context),
+                    size: 22,
+                  ),
+                ),
+              ),
+            ],
           ),
           // Divider
-          Divider(color: Theme.of(context).dividerColor, height: 1, thickness: 0.5),
+          Divider(
+            color: AppColors.hairline(context),
+            height: 1,
+            thickness: 1,
+          ),
           // Bottom section — start session
           Material(
             color: Colors.transparent,
             child: InkWell(
-              onTap: () => SessionController.to.showStartConfirmation(context, routine),
+              onTap: () => SessionController.to
+                  .showStartConfirmation(context, routine),
               borderRadius: const BorderRadius.only(
                 bottomLeft: Radius.circular(20),
                 bottomRight: Radius.circular(20),
               ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(
-                      Icons.play_arrow_rounded,
-                      color: AppColors.primary100,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 6),
-                    Text('workouts_start_session'.tr).body2Bold(color: AppColors.primary100),
-                  ],
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(13, 12, 16, 12),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Transform.translate(
+                        offset: const Offset(1.5, 0),
+                        child: Icon(
+                          Icons.play_arrow_rounded,
+                          color: AppColors.accentText(context),
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text('workouts_start_session'.tr).body2Bold(
+                        color: AppColors.accentText(context),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

@@ -1,6 +1,7 @@
 import 'package:albert/features/login/presentation/getx/login_controller.dart';
 import 'package:albert/features/profile/presentation/getx/profile_controller.dart';
 import 'package:albert/features/profile/presentation/widgets/profile_avatar_picker.dart';
+import 'package:albert/features/profile/presentation/widgets/profile_font_size_picker.dart';
 import 'package:albert/features/profile/presentation/widgets/profile_language_selector.dart';
 import 'package:albert/features/profile/presentation/widgets/profile_section_card.dart';
 import 'package:albert/features/profile/presentation/widgets/profile_summary_card.dart';
@@ -20,6 +21,8 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
+  static const Cubic _snappyCurve = Cubic(0.32, 0.72, 0.0, 1.0);
+
   int _activeTab = 0; // 0: Body, 1: Account, 2: Settings
 
   @override
@@ -27,6 +30,7 @@ class _ProfilePageState extends State<ProfilePage> {
     final c = ProfileController.to;
     final topPadding = MediaQuery.of(context).padding.top;
     final bottomPadding = MediaQuery.of(context).padding.bottom;
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
 
     return Scaffold(
       body: RefreshIndicator(
@@ -36,30 +40,40 @@ class _ProfilePageState extends State<ProfilePage> {
           physics: const AlwaysScrollableScrollPhysics(
             parent: BouncingScrollPhysics(),
           ),
-          padding: EdgeInsets.fromLTRB(20.0, topPadding + 24.0, 20.0, bottomPadding + 24.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // ── Page Header ──────────────────────────────────────────────
-            Text('profile_overline'.tr).overline(color: AppColors.primary100),
-            const SizedBox(height: 6),
-            Text('profile_title'.tr).display(),
-            const SizedBox(height: 6),
-            Text('profile_subtitle'.tr).body1(color: AppColors.neutral60),
-            const SizedBox(height: 32),
+          padding: EdgeInsets.fromLTRB(
+            20.0,
+            topPadding + 24.0,
+            20.0,
+            bottomPadding + 24.0,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // ── Page Header ──────────────────────────────────────────────
+              Text('profile_overline'.tr)
+                  .overline(color: AppColors.textMuted(context)),
+              const SizedBox(height: 6),
+              Text('profile_title'.tr)
+                  .display(color: AppColors.textPrimary(context)),
+              const SizedBox(height: 6),
+              Text('profile_subtitle'.tr)
+                  .body1(color: AppColors.textMuted(context)),
+              const SizedBox(height: 28),
 
               // ── Summary Card ─────────────────────────────────────────────
               const ProfileSummaryCard(),
               const SizedBox(height: 20),
 
-              // ── Custom Sliding Tab Bar ───────────────────────────────────
-              _buildTabBar(),
+              // ── Segmented Tab Bar (neutral elevated pill, concentric r=10 inside r=16, pad=6)
+              _buildTabBar(context, disableAnimations: disableAnimations),
 
-              // ── Tab Contents ─────────────────────────────────────────────
+              // ── Tab Contents (no banned Curves.easeIn) ───────────────────
               AnimatedSwitcher(
-                duration: const Duration(milliseconds: 250),
-                switchInCurve: Curves.easeIn,
-                switchOutCurve: Curves.easeOut,
+                duration: disableAnimations
+                    ? Duration.zero
+                    : const Duration(milliseconds: 140),
+                switchInCurve: _snappyCurve,
+                switchOutCurve: _snappyCurve,
                 child: _activeTab == 0
                     ? _buildBodyTab(c, context)
                     : _activeTab == 1
@@ -73,102 +87,73 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  Widget _buildTabBar() {
+  Widget _buildTabBar(
+    BuildContext context, {
+    required bool disableAnimations,
+  }) {
+    final labels = [
+      'profile_tab_body'.tr,
+      'profile_tab_account'.tr,
+      'profile_tab_settings'.tr,
+    ];
+
     return Container(
       margin: const EdgeInsets.only(bottom: 20),
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Theme.of(context).dividerColor, width: 1),
+        border: Border.all(color: AppColors.hairline(context)),
       ),
       padding: const EdgeInsets.all(6),
       child: Row(
-        children: [
-          Expanded(
+        children: List.generate(labels.length, (index) {
+          final isSelected = _activeTab == index;
+          return Expanded(
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: () => setState(() => _activeTab = 0),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                decoration: BoxDecoration(
-                  color: _activeTab == 0 ? AppColors.primary100 : AppColors.transparent,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  'profile_tab_body'.tr,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontFamily: 'Montserrat',
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                    color: _activeTab == 0
-                        ? Colors.white
-                        : (Theme.of(context).brightness == Brightness.dark
-                            ? AppColors.neutral60
-                            : Colors.black54),
+              onTap: () => setState(() => _activeTab = index),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44),
+                child: AnimatedContainer(
+                  duration: disableAnimations
+                      ? Duration.zero
+                      : const Duration(milliseconds: 140),
+                  curve: _snappyCurve,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 11,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? AppColors.surfaceElevated(context)
+                        : AppColors.transparent,
+                    // Concentric inner radius: outer r=16, pad=6 -> inner r=10
+                    borderRadius: BorderRadius.circular(10),
+                    border: isSelected
+                        ? Border.all(color: AppColors.hairline(context))
+                        : null,
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    labels[index],
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'Montserrat',
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14 * TextSizeManager.currentSize.scale,
+                      height: 1.35,
+                      color: isSelected
+                          ? AppColors.textPrimary(context)
+                          : AppColors.textMuted(context),
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-          Expanded(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => setState(() => _activeTab = 1),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                decoration: BoxDecoration(
-                  color: _activeTab == 1 ? AppColors.primary100 : AppColors.transparent,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  'profile_tab_account'.tr,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontFamily: 'Montserrat',
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                    color: _activeTab == 1
-                        ? Colors.white
-                        : (Theme.of(context).brightness == Brightness.dark
-                            ? AppColors.neutral60
-                            : Colors.black54),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Expanded(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => setState(() => _activeTab = 2),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                decoration: BoxDecoration(
-                  color: _activeTab == 2 ? AppColors.primary100 : AppColors.transparent,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  'profile_tab_settings'.tr,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontFamily: 'Montserrat',
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                    color: _activeTab == 2
-                        ? Colors.white
-                        : (Theme.of(context).brightness == Brightness.dark
-                            ? AppColors.neutral60
-                            : Colors.black54),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
+          );
+        }),
       ),
     );
   }
@@ -182,146 +167,119 @@ class _ProfilePageState extends State<ProfilePage> {
         ProfileSectionCard(
           icon: Icons.straighten_rounded,
           title: 'profile_body_stats'.tr,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: ProfileTextField(
-                      label: c.heightLabel,
-                      controller: c.heightController,
-                      hint: '180',
-                      keyboardType: TextInputType.number,
+          child: Obx(
+            () => Row(
+              children: [
+                Expanded(
+                  child: ProfileTextField(
+                    label: c.heightLabel,
+                    controller: c.heightController,
+                    hint: c.heightHint,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
                     ),
+                    tabular: true,
                   ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: ProfileTextField(
-                      label: c.weightLabel,
-                      controller: c.weightController,
-                      hint: '75',
-                      keyboardType: TextInputType.number,
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: ProfileTextField(
+                    label: c.weightLabel,
+                    controller: c.weightController,
+                    hint: c.weightHint,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
                     ),
+                    tabular: true,
                   ),
-                ],
-              ),
-            ],
+                ),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 16),
 
-        // ── Birthday Card ────────────────────────────────────────────
+        // ── Birthday Card (Age flattened inline — zero card-in-card) ──
         ProfileSectionCard(
           icon: Icons.cake_outlined,
           title: 'profile_birthday_overline'.tr,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('profile_dob_label'.tr).body2Bold(
-                    color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black,
-                  ),
-                  const SizedBox(height: 8),
-                  GestureDetector(
-                    onTap: () => c.selectBirthday(context),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).brightness == Brightness.dark
-                            ? AppColors.surfaceLight
-                            : Colors.white,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: Theme.of(context).dividerColor, width: 0.5),
-                      ),
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Obx(() {
+              Text('profile_dob_label'.tr).body2Bold(
+                color: AppColors.textPrimary(context),
+              ),
+              const SizedBox(height: 8),
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => c.selectBirthday(context),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: AppColors.inputFill(context),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AppColors.hairline(context)),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Obx(() {
                             final hasBirthday = c.dateOfBirth.value != null;
-                            // Subscribe to language changes so placeholder/date flips live
                             c.language.value;
                             return Text(
                               hasBirthday
                                   ? c.formattedBirthday
                                   : 'profile_dob_placeholder'.tr,
-                              style: TextStyle(
-                                color: hasBirthday
-                                    ? (Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black)
-                                    : AppColors.neutral60,
-                                fontSize: 15,
-                              ),
+                            ).body1(
+                              color: hasBirthday
+                                  ? AppColors.textPrimary(context)
+                                  : AppColors.textMuted(context),
+                              tabular: true,
                             );
                           }),
-                          const Icon(
-                            Icons.calendar_today_outlined,
-                            color: AppColors.neutral60,
-                            size: 18,
-                          ),
-                        ],
-                      ),
+                        ),
+                        Icon(
+                          Icons.calendar_today_outlined,
+                          color: AppColors.textMuted(context),
+                          size: 18,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Divider(height: 1, color: AppColors.hairline(context)),
+              const SizedBox(height: 14),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('profile_age_label'.tr).body2(
+                    color: AppColors.textMuted(context),
+                  ),
+                  Obx(
+                    () => Text(
+                      c.age != null ? '${c.age}' : '—',
+                    ).subtitle1(
+                      color: AppColors.textPrimary(context),
+                      tabular: true,
                     ),
                   ),
                 ],
-              ),
-              const SizedBox(height: 20),
-              // Age summary container
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).cardColor,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Theme.of(context).dividerColor, width: 0.5),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: AppColors.primary100.withValues(alpha: 0.15),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.favorite_border_rounded,
-                        color: AppColors.primary100,
-                        size: 20,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'profile_age_label'.tr,
-                          style: const TextStyle(
-                            color: AppColors.neutral60,
-                            fontSize: 12,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Obx(() => Text(
-                          c.age != null ? '${c.age}' : '—',
-                          style: TextStyle(
-                            color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16,
-                          ),
-                        )),
-                      ],
-                    ),
-                  ],
-                ),
               ),
             ],
           ),
         ),
         const SizedBox(height: 24),
-        // Save body info button
+        // Save body info button — unified primary CTA with check icon
         _PrimaryButtonWithIcon(
-          icon: Icons.shopping_bag_outlined,
+          icon: Icons.check_rounded,
           label: 'profile_save_body_info'.tr,
           onTap: c.saveBodyInfo,
         ),
@@ -340,8 +298,8 @@ class _ProfilePageState extends State<ProfilePage> {
         children: [
           // ── Auth card ───────────────────────────────────────────────
           isLoggedIn
-              ? _buildConnectedGoogleCard(c)
-              : _buildSignInCard(),
+              ? _buildConnectedGoogleCard(c, context)
+              : _buildSignInCard(context),
           const SizedBox(height: 16),
 
           // ── Profile info card ────────────────────────────────────────
@@ -349,45 +307,35 @@ class _ProfilePageState extends State<ProfilePage> {
             icon: Icons.person_outline_rounded,
             title: 'profile_edit_profile'.tr,
             action: isLoggedIn
-                ? GestureDetector(
-                    onTap: () {
+                ? TextButton.icon(
+                    onPressed: () {
                       if (isEditing) {
                         c.saveProfile();
                       } else {
                         c.isEditingProfile.value = true;
                       }
                     },
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          isEditing ? Icons.check : Icons.edit_outlined,
-                          color: AppColors.primary100,
-                          size: 16,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          isEditing ? 'profile_save'.tr : 'profile_edit'.tr,
-                          style: const TextStyle(
-                            color: AppColors.primary100,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                          ),
-                        ),
-                      ],
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(48, 48),
+                      padding: const EdgeInsets.fromLTRB(11, 8, 14, 8),
+                      foregroundColor: AppColors.accentText(context),
                     ),
+                    icon: Icon(
+                      isEditing ? Icons.check_rounded : Icons.edit_outlined,
+                      color: AppColors.accentText(context),
+                      size: 16,
+                    ),
+                    label: Text(
+                      isEditing ? 'profile_save'.tr : 'profile_edit'.tr,
+                    ).body2Bold(color: AppColors.accentText(context)),
                   )
                 : null,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (isLoggedIn) ...[
-                  Text(
-                    'profile_google_autofill'.tr,
-                    style: const TextStyle(
-                      color: AppColors.neutral60,
-                      fontSize: 12,
-                    ),
+                  Text('profile_google_autofill'.tr).caption(
+                    color: AppColors.textMuted(context),
                   ),
                   const SizedBox(height: 16),
                 ],
@@ -400,8 +348,8 @@ class _ProfilePageState extends State<ProfilePage> {
                 const SizedBox(height: 20),
                 Text('profile_avatar'.tr).body2Bold(
                   color: (!isLoggedIn || isEditing)
-                      ? AppColors.neutral100
-                      : AppColors.neutral60,
+                      ? AppColors.textPrimary(context)
+                      : AppColors.textMuted(context),
                 ),
                 const SizedBox(height: 12),
                 Opacity(
@@ -426,13 +374,13 @@ class _ProfilePageState extends State<ProfilePage> {
     });
   }
 
-  Widget _buildConnectedGoogleCard(ProfileController c) {
+  Widget _buildConnectedGoogleCard(ProfileController c, BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Theme.of(context).dividerColor, width: 0.8),
+        border: Border.all(color: AppColors.hairline(context)),
       ),
       child: Row(
         children: [
@@ -444,62 +392,52 @@ class _ProfilePageState extends State<ProfilePage> {
               children: [
                 Row(
                   children: [
-                    Text(
-                      'profile_connected_google'.tr,
-                      style: TextStyle(
-                        color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14,
-                      ),
+                    Flexible(
+                      child: Text(
+                        'profile_connected_google'.tr,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ).body2Bold(color: AppColors.textPrimary(context)),
                     ),
                     const SizedBox(width: 6),
                     Container(
-                      width: 14,
-                      height: 14,
-                      decoration: const BoxDecoration(
-                        color: AppColors.primary100,
+                      width: 16,
+                      height: 16,
+                      decoration: BoxDecoration(
+                        color: AppColors.statusSuccessText(context)
+                            .withValues(alpha: 0.16),
                         shape: BoxShape.circle,
                       ),
                       alignment: Alignment.center,
-                      child: const Icon(
-                        Icons.check,
-                        color: Colors.white,
-                        size: 10,
+                      child: Icon(
+                        Icons.check_rounded,
+                        color: AppColors.statusSuccessText(context),
+                        size: 11,
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 2),
-                Text(
-                  'profile_syncs_auto'.tr,
-                  style: const TextStyle(
-                    color: AppColors.neutral60,
-                    fontSize: 12,
-                  ),
+                Text('profile_syncs_auto'.tr).caption(
+                  color: AppColors.textMuted(context),
                 ),
               ],
             ),
           ),
-          GestureDetector(
-            onTap: () => c.confirmSignOut(context),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.logout_rounded,
-                  color: AppColors.neutral60,
-                  size: 16,
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  'profile_sign_out'.tr,
-                  style: const TextStyle(
-                    color: AppColors.neutral60,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13,
-                  ),
-                ),
-              ],
+          TextButton.icon(
+            onPressed: () => c.confirmSignOut(context),
+            style: TextButton.styleFrom(
+              minimumSize: const Size(48, 48),
+              padding: const EdgeInsets.fromLTRB(11, 8, 14, 8),
+              foregroundColor: AppColors.textMuted(context),
+            ),
+            icon: Icon(
+              Icons.logout_rounded,
+              color: AppColors.textMuted(context),
+              size: 16,
+            ),
+            label: Text('profile_sign_out'.tr).captionBold(
+              color: AppColors.textMuted(context),
             ),
           ),
         ],
@@ -507,59 +445,47 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  Widget _buildSignInCard() {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+  Widget _buildSignInCard(BuildContext context) {
+    final isDark = AppColors.isDark(context);
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Theme.of(context).dividerColor, width: 0.8),
+        border: Border.all(color: AppColors.hairline(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            'profile_signin_autosync'.tr,
-            style: TextStyle(
-              color: isDark ? Colors.white : Colors.black,
-              fontWeight: FontWeight.bold,
-              fontSize: 15,
-            ),
-          ),
+          Text('profile_signin_autosync'.tr)
+              .body1Bold(color: AppColors.textPrimary(context)),
           const SizedBox(height: 4),
-          Text(
-            'profile_signin_autosync_sub'.tr,
-            style: const TextStyle(
-              color: AppColors.neutral60,
-              fontSize: 12,
-            ),
-          ),
+          Text('profile_signin_autosync_sub'.tr)
+              .caption(color: AppColors.textMuted(context)),
           const SizedBox(height: 16),
           ElevatedButton(
             onPressed: () => LoginController.to.continueWithGoogle(context),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.neutral30,
+              backgroundColor:
+                  isDark ? AppColors.surfaceLight : const Color(0xFF171514),
               foregroundColor: Colors.white,
               elevation: 0,
+              minimumSize: const Size(double.infinity, 48),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(30),
-                side: const BorderSide(color: AppColors.neutral30, width: 1),
+                borderRadius: BorderRadius.circular(16),
               ),
-              padding: const EdgeInsets.symmetric(vertical: 14),
+              padding: const EdgeInsets.fromLTRB(17, 13, 20, 13),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 const _GoogleLogo(size: 18),
                 const SizedBox(width: 10),
-                Text(
-                  'login_continue_google'.tr,
-                  style: const TextStyle(
-                    fontFamily: 'Montserrat',
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                  ),
+                Flexible(
+                  child: Text(
+                    'login_continue_google'.tr,
+                    textAlign: TextAlign.center,
+                  ).body2Bold(color: Colors.white),
                 ),
               ],
             ),
@@ -576,90 +502,30 @@ class _ProfilePageState extends State<ProfilePage> {
       children: [
         // ── Preferences Card ─────────────────────────────────────────
         ProfileSectionCard(
-          icon: Icons.palette_outlined,
+          icon: Icons.tune_rounded,
           title: 'profile_preferences_overline'.tr,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('profile_units_label'.tr, style: TextStyle(
-                color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black,
-                fontWeight: FontWeight.bold,
-                fontSize: 13,
-              )),
+              Text('profile_units_label'.tr)
+                  .body2Bold(color: AppColors.textPrimary(context)),
               const SizedBox(height: 8),
               const ProfileUnitToggle(),
               const SizedBox(height: 20),
-              Text(
-                'profile_language'.tr,
-                style: TextStyle(
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? Colors.white
-                      : Colors.black,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
-                ),
-              ),
+              Text('profile_text_size'.tr)
+                  .body2Bold(color: AppColors.textPrimary(context)),
+              const SizedBox(height: 8),
+              const ProfileFontSizePicker(),
+              const SizedBox(height: 20),
+              Text('profile_language'.tr)
+                  .body2Bold(color: AppColors.textPrimary(context)),
               const SizedBox(height: 8),
               const ProfileLanguageSelector(),
               const SizedBox(height: 20),
-              Text('profile_app_theme'.tr, style: TextStyle(
-                color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black,
-                fontWeight: FontWeight.bold,
-                fontSize: 13,
-              )),
+              Text('profile_app_theme'.tr)
+                  .body2Bold(color: AppColors.textPrimary(context)),
               const SizedBox(height: 8),
-              Obx(() {
-                final themeLabels = {
-                  'Light': 'profile_theme_light'.tr,
-                  'Dark': 'profile_theme_dark'.tr,
-                  'System': 'profile_theme_system'.tr,
-                };
-                return Container(
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).brightness == Brightness.dark
-                        ? AppColors.surfaceLight
-                        : Colors.white,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                        color: Theme.of(context).dividerColor, width: 0.5),
-                  ),
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<String>(
-                      value: c.appTheme.value,
-                      dropdownColor: Theme.of(context).cardColor,
-                      icon: const Icon(Icons.keyboard_arrow_down_rounded,
-                          color: AppColors.neutral60),
-                      isExpanded: true,
-                      style: TextStyle(
-                        color: Theme.of(context).brightness == Brightness.dark
-                            ? Colors.white
-                            : Colors.black,
-                        fontSize: 15,
-                      ),
-                      items: ['Light', 'Dark', 'System'].map((theme) {
-                        return DropdownMenuItem<String>(
-                          value: theme,
-                          child: Text(
-                            themeLabels[theme] ?? theme,
-                            style: TextStyle(
-                              color: Theme.of(context).brightness ==
-                                      Brightness.dark
-                                  ? Colors.white
-                                  : Colors.black,
-                            ),
-                          ),
-                        );
-                      }).toList(),
-                      onChanged: (val) {
-                        if (val != null) {
-                          c.setAppTheme(val);
-                        }
-                      },
-                    ),
-                  ),
-                );
-              }),
+              _ThemeSegmentedControl(controller: c),
             ],
           ),
         ),
@@ -672,39 +538,24 @@ class _ProfilePageState extends State<ProfilePage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                'disclaimer_settings_summary'.tr,
-                style: const TextStyle(
-                  color: AppColors.neutral60,
-                  fontSize: 13,
-                  height: 1.4,
-                ),
-              ),
+              Text('disclaimer_settings_summary'.tr)
+                  .body2(color: AppColors.textMuted(context)),
               const SizedBox(height: 14),
               OutlinedButton.icon(
                 onPressed: () => showHealthDisclaimerDialog(context),
                 icon: Icon(
                   Icons.info_outline_rounded,
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? Colors.white
-                      : Colors.black,
+                  color: AppColors.textPrimary(context),
                   size: 18,
                 ),
-                label: Text(
-                  'disclaimer_read_btn'.tr,
-                  style: TextStyle(
-                    color: Theme.of(context).brightness == Brightness.dark
-                        ? Colors.white
-                        : Colors.black,
-                    fontFamily: 'Montserrat',
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
+                label: Text('disclaimer_read_btn'.tr)
+                    .body2Bold(color: AppColors.textPrimary(context)),
                 style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  side: BorderSide(color: Theme.of(context).dividerColor),
+                  minimumSize: const Size(double.infinity, 48),
+                  padding: const EdgeInsets.fromLTRB(17, 13, 20, 13),
+                  side: BorderSide(color: AppColors.hairline(context)),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(50),
+                    borderRadius: BorderRadius.circular(14),
                   ),
                 ),
               ),
@@ -717,10 +568,10 @@ class _ProfilePageState extends State<ProfilePage> {
         ProfileSectionCard(
           icon: Icons.restart_alt_rounded,
           title: 'profile_danger_zone'.tr,
-          borderColor: AppColors.error100.withValues(alpha: 0.3),
+          borderColor: AppColors.error100.withValues(alpha: 0.30),
           titleColor: AppColors.error100,
           iconColor: AppColors.error100,
-          iconBgColor: AppColors.error100.withValues(alpha: 0.15),
+          iconBgColor: AppColors.error100.withValues(alpha: 0.14),
           child: Obx(() {
             final isSignedIn = c.email.value.isNotEmpty || c.isGoogleSignedIn;
             return Column(
@@ -730,26 +581,17 @@ class _ProfilePageState extends State<ProfilePage> {
                   onPressed: () => c.confirmReset(context),
                   icon: Icon(
                     Icons.refresh_rounded,
-                    color: Theme.of(context).brightness == Brightness.dark
-                        ? Colors.white
-                        : Colors.black,
+                    color: AppColors.textPrimary(context),
                     size: 18,
                   ),
-                  label: Text(
-                    'profile_reset_settings'.tr,
-                    style: TextStyle(
-                      color: Theme.of(context).brightness == Brightness.dark
-                          ? Colors.white
-                          : Colors.black,
-                      fontFamily: 'Montserrat',
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
+                  label: Text('profile_reset_settings'.tr)
+                      .body2Bold(color: AppColors.textPrimary(context)),
                   style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    side: BorderSide(color: Theme.of(context).dividerColor),
+                    minimumSize: const Size(double.infinity, 48),
+                    padding: const EdgeInsets.fromLTRB(17, 13, 20, 13),
+                    side: BorderSide(color: AppColors.hairline(context)),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(50),
+                      borderRadius: BorderRadius.circular(14),
                     ),
                   ),
                 ),
@@ -762,21 +604,16 @@ class _ProfilePageState extends State<ProfilePage> {
                       color: AppColors.error100,
                       size: 18,
                     ),
-                    label: Text(
-                      'profile_delete_account_btn'.tr,
-                      style: const TextStyle(
-                        color: AppColors.error100,
-                        fontFamily: 'Montserrat',
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
+                    label: Text('profile_delete_account_btn'.tr)
+                        .body2Bold(color: AppColors.error100),
                     style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      minimumSize: const Size(double.infinity, 48),
+                      padding: const EdgeInsets.fromLTRB(17, 13, 20, 13),
                       side: BorderSide(
-                        color: AppColors.error100.withValues(alpha: 0.6),
+                        color: AppColors.error100.withValues(alpha: 0.55),
                       ),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(50),
+                        borderRadius: BorderRadius.circular(14),
                       ),
                     ),
                   ),
@@ -790,7 +627,94 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 }
 
-// ── Private helpers (simple enough to stay local) ─────────────────────────────
+// ── Segmented Theme Control ───────────────────────────────────────────────────
+
+class _ThemeSegmentedControl extends StatelessWidget {
+  const _ThemeSegmentedControl({required this.controller});
+
+  final ProfileController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(() {
+      final current = controller.appTheme.value;
+      final options = [
+        ('Light', 'profile_theme_light'.tr, Icons.wb_sunny_outlined),
+        ('Dark', 'profile_theme_dark'.tr, Icons.dark_mode_outlined),
+        ('System', 'profile_theme_system'.tr, Icons.brightness_auto_outlined),
+      ];
+
+      return Container(
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: AppColors.trackBg(context),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.hairline(context)),
+        ),
+        child: Row(
+          children: [
+            for (int i = 0; i < options.length; i++) ...[
+              if (i > 0) const SizedBox(width: 4),
+              Expanded(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => controller.setAppTheme(options[i].$1),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 44),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: current == options[i].$1
+                            ? AppColors.surfaceElevated(context)
+                            : AppColors.transparent,
+                        // Concentric inner radius: outer r=14, pad=4 -> inner r=10
+                        borderRadius: BorderRadius.circular(10),
+                        border: current == options[i].$1
+                            ? Border.all(color: AppColors.hairline(context))
+                            : null,
+                      ),
+                      alignment: Alignment.center,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            options[i].$3,
+                            size: 15,
+                            color: current == options[i].$1
+                                ? AppColors.textPrimary(context)
+                                : AppColors.textMuted(context),
+                          ),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              options[i].$2,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ).captionBold(
+                              color: current == options[i].$1
+                                  ? AppColors.textPrimary(context)
+                                  : AppColors.textMuted(context),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      );
+    });
+  }
+}
+
+// ── Unified Primary Buttons (r=16, optical leading-icon padding) ──────────────
 
 class _PrimaryButton extends StatelessWidget {
   const _PrimaryButton({required this.label, required this.onTap});
@@ -803,15 +727,14 @@ class _PrimaryButton extends StatelessWidget {
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.primary100,
           foregroundColor: Colors.white,
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(50)),
+          minimumSize: const Size(double.infinity, 52),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           elevation: 0,
         ),
-        child: Text(label,
-            style: const TextStyle(
-                fontFamily: 'Montserrat',
-                fontSize: 16,
-                fontWeight: FontWeight.bold)),
+        child: Text(label).body1Bold(color: Colors.white),
       );
 }
 
@@ -831,18 +754,13 @@ class _PrimaryButtonWithIcon extends StatelessWidget {
     return ElevatedButton.icon(
       onPressed: onTap,
       icon: Icon(icon, color: Colors.white, size: 20),
-      label: Text(
-        label,
-        style: const TextStyle(
-          fontFamily: 'Montserrat',
-          fontWeight: FontWeight.bold,
-          fontSize: 16,
-        ),
-      ),
+      label: Text(label).body1Bold(color: Colors.white),
       style: ElevatedButton.styleFrom(
         backgroundColor: AppColors.primary100,
         foregroundColor: Colors.white,
-        padding: const EdgeInsets.symmetric(vertical: 16),
+        minimumSize: const Size(double.infinity, 52),
+        // Optical leading-icon padding (-3px leading vs trailing)
+        padding: const EdgeInsets.fromLTRB(17, 14, 20, 14),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
         ),
@@ -851,8 +769,6 @@ class _PrimaryButtonWithIcon extends StatelessWidget {
     );
   }
 }
-
-
 
 class _GoogleLogo extends StatelessWidget {
   final double size;
@@ -890,7 +806,13 @@ class _GoogleLogoPainter extends CustomPainter {
       ..strokeCap = StrokeCap.butt;
 
     void drawArc(double startAngle, double sweepAngle, Color color) {
-      canvas.drawArc(bounds, startAngle, sweepAngle, false, paint..color = color);
+      canvas.drawArc(
+        bounds,
+        startAngle,
+        sweepAngle,
+        false,
+        paint..color = color,
+      );
     }
 
     drawArc(3.5, 1.9, const Color(0xFFEA4335));

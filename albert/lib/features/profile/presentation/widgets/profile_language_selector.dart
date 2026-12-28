@@ -4,8 +4,6 @@ import 'package:albert/features/utils/fonts/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-// ── Language option model ──────────────────────────────────────────────────
-
 class _LangOption {
   const _LangOption({
     required this.code,
@@ -15,7 +13,7 @@ class _LangOption {
 
   final String code;
   final String label;
-  final String flag; // emoji flag
+  final String flag;
 }
 
 const _kLanguages = [
@@ -23,8 +21,7 @@ const _kLanguages = [
   _LangOption(code: 'pt', label: 'Português', flag: '🇧🇷'),
 ];
 
-// ── Widget ─────────────────────────────────────────────────────────────────
-
+/// Segmented 2-option language control matching [ProfileUnitToggle].
 class ProfileLanguageSelector extends StatelessWidget {
   const ProfileLanguageSelector({super.key});
 
@@ -34,103 +31,83 @@ class ProfileLanguageSelector extends StatelessWidget {
 
     return Obx(() {
       final currentCode = c.language.value;
-      final current = _kLanguages.firstWhere(
-        (l) => l.code == currentCode,
-        orElse: () => _kLanguages.first,
-      );
-
-      return _LanguageDropdown(
-        current: current,
-        onChanged: (opt) => c.setLanguage(opt.code),
+      return Container(
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: AppColors.trackBg(context),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.hairline(context)),
+        ),
+        child: Row(
+          children: [
+            for (int i = 0; i < _kLanguages.length; i++) ...[
+              if (i > 0) const SizedBox(width: 4),
+              Expanded(
+                child: _LanguageSegment(
+                  option: _kLanguages[i],
+                  selected: _kLanguages[i].code == currentCode,
+                  onTap: () => c.setLanguage(_kLanguages[i].code),
+                ),
+              ),
+            ],
+          ],
+        ),
       );
     });
   }
 }
 
-// ── Custom dropdown ────────────────────────────────────────────────────────
-
-class _LanguageDropdown extends StatelessWidget {
-  const _LanguageDropdown({
-    required this.current,
-    required this.onChanged,
+class _LanguageSegment extends StatelessWidget {
+  const _LanguageSegment({
+    required this.option,
+    required this.selected,
+    required this.onTap,
   });
 
-  final _LangOption current;
-  final ValueChanged<_LangOption> onChanged;
+  final _LangOption option;
+  final bool selected;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return DropdownButtonHideUnderline(
-      child: DropdownButton<_LangOption>(
-        value: current,
-        isExpanded: true,
-        dropdownColor: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(16),
-        icon: const Icon(
-          Icons.keyboard_arrow_down_rounded,
-          color: AppColors.neutral60,
-        ),
-        style: TextStyle(
-          fontFamily: 'Montserrat',
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
-          color: isDark ? Colors.white : Colors.black,
-        ),
-        // ── Selected item ─────────────────────────────────────────────────
-        selectedItemBuilder: (context) => _kLanguages.map((lang) {
-          return Container(
-            decoration: BoxDecoration(
-              color: AppColors.primary100.withValues(alpha: 0.10),
-              borderRadius: BorderRadius.circular(50),
-              border: Border.all(color: AppColors.primary100, width: 1.5),
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Row(
-              children: [
-                Text(lang.flag, style: const TextStyle(fontSize: 22)),
-                const SizedBox(width: 12),
-                Text(lang.label).captionBold(color: AppColors.primary100),
-              ],
-            ),
-          );
-        }).toList(),
-        // ── Menu items ────────────────────────────────────────────────────
-        items: _kLanguages.map((lang) {
-          final isSelected = lang.code == current.code;
-          return DropdownMenuItem<_LangOption>(
-            value: lang,
-            child: Row(
-              children: [
-                Text(lang.flag, style: const TextStyle(fontSize: 22)),
-                const SizedBox(width: 12),
-                Text(
-                  lang.label,
-                  style: TextStyle(
-                    fontFamily: 'Montserrat',
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: isSelected
-                        ? AppColors.primary100
-                        : (isDark ? Colors.white : Colors.black),
-                  ),
+    // Outer r=14, pad=4 -> concentric inner r=10
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          decoration: BoxDecoration(
+            color: selected
+                ? AppColors.surfaceElevated(context)
+                : AppColors.transparent,
+            borderRadius: BorderRadius.circular(10),
+            border: selected
+                ? Border.all(color: AppColors.hairline(context))
+                : null,
+          ),
+          alignment: Alignment.center,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(option.flag, style: const TextStyle(fontSize: 16)),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  option.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ).captionBold(
+                  color: selected
+                      ? AppColors.textPrimary(context)
+                      : AppColors.textMuted(context),
                 ),
-                if (isSelected) ...[
-                  const Spacer(),
-                  const Icon(
-                    Icons.check_rounded,
-                    color: AppColors.primary100,
-                    size: 18,
-                  ),
-                ],
-              ],
-            ),
-          );
-        }).toList(),
-        onChanged: (opt) {
-          if (opt != null) onChanged(opt);
-        },
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

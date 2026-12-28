@@ -7,6 +7,7 @@ import 'package:albert/features/utils/utils.dart';
 import 'package:albert/features/workouts/data/hive/workout_session.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:go_router/go_router.dart';
 
 class ProgressPage extends StatefulWidget {
   const ProgressPage({super.key});
@@ -16,10 +17,11 @@ class ProgressPage extends StatefulWidget {
 }
 
 class _ProgressPageState extends State<ProgressPage> {
+  static const Cubic _barCurve = Cubic(0.32, 0.72, 0.0, 1.0);
+
   @override
   void initState() {
     super.initState();
-    // Initialize controller if not already present
     Get.put(ProgressController());
   }
 
@@ -27,6 +29,10 @@ class _ProgressPageState extends State<ProgressPage> {
   Widget build(BuildContext context) {
     final controller = ProgressController.to;
     final topPadding = MediaQuery.of(context).padding.top;
+    final isDark = AppColors.isDark(context);
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    final chartHeight =
+        156.0 * TextSizeManager.currentSize.scale.clamp(1.0, 1.25);
 
     return Scaffold(
       body: RefreshIndicator(
@@ -38,51 +44,49 @@ class _ProgressPageState extends State<ProgressPage> {
           ),
           slivers: [
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(20.0, topPadding + 24.0, 20.0, 24.0),
+              padding:
+                  EdgeInsets.fromLTRB(20.0, topPadding + 24.0, 20.0, 20.0),
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
                   // Header
-                  Text('progress_overline'.tr).overline(color: AppColors.primary100),
+                  Text('progress_overline'.tr).overline(
+                    color: AppColors.textMuted(context),
+                  ),
                   const SizedBox(height: 6),
-                  Text('progress_title'.tr).display(),
+                  Text('progress_title'.tr).display(
+                    color: AppColors.textPrimary(context),
+                  ),
                   const SizedBox(height: 6),
-                  Text('progress_subtitle'.tr).body1(color: AppColors.neutral60),
-                  const SizedBox(height: 32),
-                  
-                  // Lifter Level Card
+                  Text('progress_subtitle'.tr).body1(
+                    color: AppColors.textMuted(context),
+                  ),
+                  const SizedBox(height: 28),
+
+                  // Lifter Level Card (outer r=24, pad=20 -> inner badge r=14)
                   Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [
-                          AppColors.primaryGradientStart,
-                          AppColors.primary100,
-                        ],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
+                      color: Theme.of(context).cardColor,
                       borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: AppColors.hairline(context)),
                     ),
                     child: Row(
                       children: [
-                        // Level Circle
+                        // Concentric Level Medallion (r=14 inside r=24, pad=20)
                         Container(
                           width: 64,
                           height: 64,
                           decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(20),
+                            gradient: AppColors.primaryGradient,
+                            borderRadius: BorderRadius.circular(14),
                           ),
                           alignment: Alignment.center,
-                          child: Obx(() => Text(
-                            '${controller.level.value}',
-                            style: const TextStyle(
-                              color: AppColors.background,
-                              fontFamily: 'Montserrat',
-                              fontSize: 28,
-                              fontWeight: FontWeight.bold,
+                          child: Obx(
+                            () => Text('${controller.level.value}').display(
+                              color: Colors.white,
+                              tabular: true,
                             ),
-                          )),
+                          ),
                         ),
                         const SizedBox(width: 20),
                         // XP Info
@@ -90,47 +94,69 @@ class _ProgressPageState extends State<ProgressPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('progress_lifter_level'.tr, style: TextStyle(
-                                color: AppColors.background.withValues(alpha: 0.7),
-                                fontFamily: 'Montserrat',
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 1.0,
-                              )),
+                              Text('progress_lifter_level'.tr.toUpperCase())
+                                  .overline(
+                                color: AppColors.textMuted(context),
+                              ),
                               const SizedBox(height: 4),
-                              Obx(() => Text(
-                                '${controller.currentXp.value} XP',
-                                style: const TextStyle(
-                                  color: AppColors.background,
-                                  fontFamily: 'Montserrat',
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              )),
-                              const SizedBox(height: 10),
-                              // Progress Bar
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(4),
-                                child: LinearProgressIndicator(
-                                  value: 0.5, // Mocked for aesthetics if level 1 logic isn't perfect, but let's connect it
-                                  minHeight: 4,
-                                  backgroundColor: Colors.black.withValues(alpha: 0.1),
-                                  valueColor: AlwaysStoppedAnimation(Colors.black.withValues(alpha: 0.3)),
+                              Obx(
+                                () => Row(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.baseline,
+                                  textBaseline: TextBaseline.alphabetic,
+                                  children: [
+                                    Text('${controller.currentXp.value}')
+                                        .headline(
+                                      color: AppColors.textPrimary(context),
+                                      tabular: true,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text('XP').captionBold(
+                                      color: AppColors.textMuted(context),
+                                    ),
+                                  ],
                                 ),
                               ),
+                              const SizedBox(height: 10),
+                              // Real XP Progress Bar
+                              Obx(() {
+                                final denom = controller.currentXp.value +
+                                    controller.xpToNextLevel.value;
+                                final xpProgress = denom > 0
+                                    ? (controller.currentXp.value / denom)
+                                        .clamp(
+                                          controller.currentXp.value > 0
+                                              ? 0.04
+                                              : 0.0,
+                                          1.0,
+                                        )
+                                    : 0.0;
+                                return ClipRRect(
+                                  borderRadius: BorderRadius.circular(4),
+                                  child: LinearProgressIndicator(
+                                    value: xpProgress,
+                                    minHeight: 6,
+                                    backgroundColor:
+                                        AppColors.trackBg(context),
+                                    valueColor:
+                                        const AlwaysStoppedAnimation<Color>(
+                                      AppColors.primary100,
+                                    ),
+                                  ),
+                                );
+                              }),
                               const SizedBox(height: 8),
-                               Obx(() => Text(
-                                'progress_xp_to_next'.trParams({
-                                  'xp': '${controller.xpToNextLevel.value}',
-                                  'level': '${controller.level.value + 1}',
-                                }),
-                                style: TextStyle(
-                                  color: AppColors.background.withValues(alpha: 0.8),
-                                  fontFamily: 'Montserrat',
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
+                              Obx(
+                                () => Text(
+                                  'progress_xp_to_next'.trParams({
+                                    'xp': '${controller.xpToNextLevel.value}',
+                                    'level': '${controller.level.value + 1}',
+                                  }),
+                                ).caption(
+                                  color: AppColors.textMuted(context),
+                                  tabular: true,
                                 ),
-                              )),
+                              ),
                             ],
                           ),
                         ),
@@ -143,19 +169,24 @@ class _ProgressPageState extends State<ProgressPage> {
                   Row(
                     children: [
                       Expanded(
-                        child: Obx(() => _StatCard(
-                          icon: Icons.local_fire_department_outlined,
-                          value: '${controller.streakDays.value} d',
-                          label: 'progress_streak_label'.tr,
-                        )),
+                        child: Obx(
+                          () => _StatCard(
+                            icon: Icons.local_fire_department_outlined,
+                            value: '${controller.streakDays.value}',
+                            unit: 'd',
+                            label: 'progress_streak_label'.tr,
+                          ),
+                        ),
                       ),
                       const SizedBox(width: 16),
                       Expanded(
-                        child: Obx(() => _StatCard(
-                          icon: Icons.calendar_today_outlined,
-                          value: '${controller.totalSessions.value}',
-                          label: 'progress_sessions_label'.tr,
-                        )),
+                        child: Obx(
+                          () => _StatCard(
+                            icon: Icons.calendar_today_outlined,
+                            value: '${controller.totalSessions.value}',
+                            label: 'progress_sessions_label'.tr,
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -163,73 +194,71 @@ class _ProgressPageState extends State<ProgressPage> {
                   Row(
                     children: [
                       Expanded(
-                        child: Obx(() => _StatCard(
-                          icon: Icons.fitness_center,
-                          value: '${controller.totalSets.value}',
-                          label: 'progress_total_sets_label'.tr,
-                        )),
+                        child: Obx(
+                          () => _StatCard(
+                            icon: Icons.fitness_center_rounded,
+                            value: '${controller.totalSets.value}',
+                            label: 'progress_total_sets_label'.tr,
+                          ),
+                        ),
                       ),
                       const SizedBox(width: 16),
                       Expanded(
-                        child: Obx(() => _StatCard(
-                          icon: Icons.timer_outlined,
-                          value: controller.formattedTotalTime,
-                          label: 'progress_total_time_label'.tr,
-                        )),
+                        child: Obx(
+                          () => _StatCard(
+                            icon: Icons.timer_outlined,
+                            value: controller.formattedTotalTime,
+                            label: 'progress_total_time_label'.tr,
+                          ),
+                        ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 24),
 
-                  // Last 14 days dynamic chart container
+                  // Last 14 days Prägnanz chart container
                   Obx(() {
                     final data = controller.last14DaysData;
                     final maxSets = controller.maxSetsIn14Days;
                     final effectiveMax = maxSets > 0 ? maxSets : 10;
+                    final priorBarColor = isDark
+                        ? const Color(0xFF4A4745)
+                        : const Color(0xFFD5CFC7);
 
                     return Container(
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
                         color: Theme.of(context).cardColor,
                         borderRadius: BorderRadius.circular(24),
-                        border: Border.all(
-                            color: Theme.of(context).dividerColor, width: 0.5),
+                        border: Border.all(color: AppColors.hairline(context)),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'progress_last_14_days'.tr,
-                                    style: TextStyle(
-                                      color: Theme.of(context).brightness ==
-                                              Brightness.dark
-                                          ? Colors.white
-                                          : Colors.black,
-                                      fontFamily: 'Montserrat',
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.bold,
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('progress_last_14_days'.tr).subtitle1(
+                                      color: AppColors.textPrimary(context),
                                     ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    'progress_sets_by_day'.tr,
-                                    style: const TextStyle(
-                                      color: AppColors.neutral60,
-                                      fontFamily: 'Montserrat',
-                                      fontSize: 13,
+                                    const SizedBox(height: 4),
+                                    Text('progress_sets_by_day'.tr).caption(
+                                      color: AppColors.textMuted(context),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
+                              const SizedBox(width: 12),
                               Container(
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 10, vertical: 4),
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
                                 decoration: BoxDecoration(
                                   color: AppColors.primary100
                                       .withValues(alpha: 0.12),
@@ -239,124 +268,125 @@ class _ProgressPageState extends State<ProgressPage> {
                                   'progress_sets_count'.trParams({
                                     'count': '${controller.totalSetsIn14Days}',
                                   }),
-                                  style: const TextStyle(
-                                    color: AppColors.primary100,
-                                    fontFamily: 'Montserrat',
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                                ).captionBold(
+                                  color: AppColors.accentText(context),
+                                  tabular: true,
                                 ),
                               ),
                             ],
                           ),
                           const SizedBox(height: 24),
 
-                          // 14 Bars
+                          // 14 Bars — today isolated in brand accent, prior days calm neutral
                           SizedBox(
-                            height: 140,
+                            height: chartHeight,
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               crossAxisAlignment: CrossAxisAlignment.end,
-                              children: data.map((d) {
+                              children: List.generate(data.length, (index) {
+                                final d = data[index];
                                 final ratio =
                                     (d.sets / effectiveMax).clamp(0.0, 1.0);
-                                final barHeight = ratio * 90;
-                                final isToday = d.date.day ==
-                                        DateTime.now().day &&
-                                    d.date.month == DateTime.now().month;
+                                final barHeight = ratio * 88;
+                                final isToday = index == data.length - 1;
+                                // Show tick label every 3 days anchored on today (indices 1, 4, 7, 10, 13)
+                                final showLabel =
+                                    (data.length - 1 - index) % 3 == 0;
 
-                                return Flexible(
+                                return Expanded(
                                   child: Column(
                                     mainAxisAlignment: MainAxisAlignment.end,
                                     children: [
-                                      // Value label on top of bar if > 0
                                       SizedBox(
-                                        height: 16,
+                                        height: 20 *
+                                            TextSizeManager.currentSize.scale
+                                                .clamp(1.0, 1.25),
                                         child: d.sets > 0
-                                            ? Text(
-                                                '${d.sets}',
-                                                style: const TextStyle(
-                                                  color: AppColors.primary100,
-                                                  fontFamily: 'Montserrat',
-                                                  fontSize: 10,
-                                                  fontWeight: FontWeight.bold,
+                                            ? FittedBox(
+                                                fit: BoxFit.scaleDown,
+                                                child: Text('${d.sets}')
+                                                    .captionBold(
+                                                  color: isToday
+                                                      ? AppColors.accentText(
+                                                          context,
+                                                        )
+                                                      : AppColors.textMuted(
+                                                          context,
+                                                        ),
+                                                  tabular: true,
                                                 ),
                                               )
                                             : const SizedBox.shrink(),
                                       ),
                                       const SizedBox(height: 4),
-                                      // Bar track & fill
                                       Container(
                                         width: 14,
-                                        height: 90,
+                                        height: 88,
                                         alignment: Alignment.bottomCenter,
                                         decoration: BoxDecoration(
                                           color: isToday
                                               ? AppColors.primary100
-                                                  .withValues(alpha: 0.15)
-                                              : Theme.of(context).brightness ==
-                                                      Brightness.dark
-                                                  ? Colors.white
-                                                      .withValues(alpha: 0.05)
-                                                  : Colors.black
-                                                      .withValues(alpha: 0.05),
+                                                  .withValues(alpha: 0.14)
+                                              : AppColors.trackBg(context),
                                           borderRadius:
-                                              BorderRadius.circular(8),
+                                              BorderRadius.circular(7),
                                         ),
                                         child: AnimatedContainer(
-                                          duration:
-                                              const Duration(milliseconds: 400),
-                                          curve: Curves.easeOut,
+                                          duration: disableAnimations
+                                              ? Duration.zero
+                                              : const Duration(
+                                                  milliseconds: 240,
+                                                ),
+                                          curve: _barCurve,
                                           width: 14,
                                           height: d.sets > 0
                                               ? (barHeight < 8 ? 8 : barHeight)
                                               : 0,
                                           decoration: BoxDecoration(
-                                            gradient: const LinearGradient(
-                                              colors: [
-                                                AppColors.primaryGradientStart,
-                                                AppColors.primary100,
-                                              ],
-                                              begin: Alignment.bottomCenter,
-                                              end: Alignment.topCenter,
-                                            ),
+                                            color: isToday
+                                                ? AppColors.primary100
+                                                : priorBarColor,
                                             borderRadius:
-                                                BorderRadius.circular(8),
-                                            boxShadow: d.sets > 0
-                                                ? [
-                                                    BoxShadow(
-                                                      color: AppColors
-                                                          .primary100
-                                                          .withValues(
-                                                              alpha: 0.4),
-                                                      blurRadius: 6,
-                                                      offset:
-                                                          const Offset(0, 2),
-                                                    )
-                                                  ]
-                                                : null,
+                                                BorderRadius.circular(7),
                                           ),
                                         ),
                                       ),
                                       const SizedBox(height: 8),
-                                      // Day label
-                                      Text(
-                                        d.dayLabel,
-                                        style: TextStyle(
-                                          color: isToday
-                                              ? AppColors.primary100
-                                              : AppColors.neutral60,
-                                          fontFamily: 'Montserrat',
-                                          fontSize: 10,
-                                          fontWeight: isToday
-                                              ? FontWeight.bold
-                                              : FontWeight.w500,
-                                        ),
+                                      SizedBox(
+                                        height: 18 *
+                                            TextSizeManager.currentSize.scale
+                                                .clamp(1.0, 1.25),
+                                        child: showLabel
+                                            ? OverflowBox(
+                                                maxWidth: 44,
+                                                child: isToday
+                                                    ? Text(
+                                                        d.dayLabel,
+                                                        softWrap: false,
+                                                      ).captionBold(
+                                                        color: AppColors
+                                                            .accentText(
+                                                          context,
+                                                        ),
+                                                        tabular: true,
+                                                      )
+                                                    : Text(
+                                                        d.dayLabel,
+                                                        softWrap: false,
+                                                      ).caption(
+                                                        color:
+                                                            AppColors.textMuted(
+                                                          context,
+                                                        ),
+                                                        tabular: true,
+                                                      ),
+                                              )
+                                            : const SizedBox.shrink(),
                                       ),
                                     ],
                                   ),
                                 );
-                              }).toList(),
+                              }),
                             ),
                           ),
                         ],
@@ -364,20 +394,14 @@ class _ProgressPageState extends State<ProgressPage> {
                     );
                   }),
                   const SizedBox(height: 32),
-                  
+
                   // All Sessions Header + Server Loading Indicator
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        'progress_all_sessions'.tr,
-                        style: TextStyle(
-                          color: Theme.of(context).brightness == Brightness.dark
-                              ? Colors.white
-                              : Colors.black,
-                          fontFamily: 'Montserrat',
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
+                      Expanded(
+                        child: Text('progress_all_sessions'.tr).subtitle1(
+                          color: AppColors.textPrimary(context),
                         ),
                       ),
                       Obx(() {
@@ -395,9 +419,9 @@ class _ProgressPageState extends State<ProgressPage> {
                       }),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 10),
 
-                  // Filter Chips Row: 7d, 14d, 28d, Custom
+                  // Filter Chips Row: 7d, 14d, 28d, Custom (48dp hit target, 44dp minHeight chip)
                   Obx(() {
                     return SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
@@ -437,13 +461,14 @@ class _ProgressPageState extends State<ProgressPage> {
                                 context: context,
                                 firstDate: DateTime(2020),
                                 lastDate: DateTime.now(),
-                                initialDateRange: controller
-                                        .customDateRange.value ??
-                                    DateTimeRange(
-                                      start: DateTime.now().subtract(
-                                          const Duration(days: 7)),
-                                      end: DateTime.now(),
-                                    ),
+                                initialDateRange:
+                                    controller.customDateRange.value ??
+                                        DateTimeRange(
+                                          start: DateTime.now().subtract(
+                                            const Duration(days: 7),
+                                          ),
+                                          end: DateTime.now(),
+                                        ),
                               );
                               if (picked != null) {
                                 controller.setCustomFilter(picked);
@@ -454,30 +479,106 @@ class _ProgressPageState extends State<ProgressPage> {
                       ),
                     );
                   }),
-                  const SizedBox(height: 16),
                 ]),
               ),
             ),
-            
-            // Sessions List
+
+            // Sessions List / Actionable 0-Session Empty State
             Obx(() {
               final sessions = controller.sessionsList;
+              final hasZeroTotalSessions = controller.totalSessions.value == 0;
+
               if (sessions.isEmpty) {
+                if (hasZeroTotalSessions) {
+                  return SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(20.0, 0, 20.0, 36.0),
+                    sliver: SliverToBoxAdapter(
+                      child: Container(
+                        padding: const EdgeInsets.all(24),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).cardColor,
+                          borderRadius: BorderRadius.circular(24),
+                          border:
+                              Border.all(color: AppColors.hairline(context)),
+                        ),
+                        child: Column(
+                          children: [
+                            Container(
+                              width: 48,
+                              height: 48,
+                              decoration: BoxDecoration(
+                                color: AppColors.surfaceElevated(context),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: AppColors.hairline(context),
+                                ),
+                              ),
+                              alignment: Alignment.center,
+                              child: Icon(
+                                Icons.fitness_center_rounded,
+                                size: 22,
+                                color: AppColors.accentText(context),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            Text(
+                              'progress_empty_title'.tr,
+                              textAlign: TextAlign.center,
+                            ).subtitle1(
+                              color: AppColors.textPrimary(context),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'progress_empty_sub'.tr,
+                              textAlign: TextAlign.center,
+                            ).body2(
+                              color: AppColors.textMuted(context),
+                            ),
+                            const SizedBox(height: 20),
+                            SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton(
+                                onPressed: () =>
+                                    context.go(Routes.workoutsPage),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppColors.primary100,
+                                  foregroundColor: Colors.white,
+                                  minimumSize: const Size(double.infinity, 48),
+                                  elevation: 0,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                ),
+                                child: Text('progress_empty_cta'.tr).body2Bold(
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                }
+
                 return SliverPadding(
                   padding: const EdgeInsets.symmetric(horizontal: 20.0),
                   sliver: SliverToBoxAdapter(
                     child: Center(
                       child: Padding(
-                        padding: const EdgeInsets.only(top: 20, bottom: 40),
+                        padding: const EdgeInsets.only(top: 16, bottom: 40),
                         child: Column(
                           children: [
-                            const Icon(Icons.history_toggle_off_rounded,
-                                size: 40, color: AppColors.neutral60),
+                            Icon(
+                              Icons.history_toggle_off_rounded,
+                              size: 36,
+                              color: AppColors.textMuted(context),
+                            ),
                             const SizedBox(height: 8),
                             Text(
                               'progress_no_sessions'.tr,
-                              style: const TextStyle(color: AppColors.neutral60),
-                            ),
+                              textAlign: TextAlign.center,
+                            ).body2(color: AppColors.textMuted(context)),
                           ],
                         ),
                       ),
@@ -508,96 +609,68 @@ class _StatCard extends StatelessWidget {
     required this.icon,
     required this.value,
     required this.label,
-    this.isFullWidth = false,
+    this.unit,
   });
 
   final IconData icon;
   final String value;
+  final String? unit;
   final String label;
-  final bool isFullWidth;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: isFullWidth ? double.infinity : null,
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Theme.of(context).dividerColor, width: 0.5),
+        border: Border.all(color: AppColors.hairline(context)),
       ),
-      child: isFullWidth
-          ? Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.center,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: AppColors.accentText(context), size: 20),
+          const SizedBox(height: 12),
+          if (unit != null)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      label,
-                      style: const TextStyle(
-                        color: AppColors.neutral60,
-                        fontFamily: 'Montserrat',
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      value,
-                      style: TextStyle(
-                        color: Theme.of(context).brightness == Brightness.dark
-                            ? Colors.white
-                            : Colors.black,
-                        fontFamily: 'Montserrat',
-                        fontSize: 26,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: AppColors.primary100.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(14),
+                Flexible(
+                  child: Text(
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ).headline(
+                    color: AppColors.textPrimary(context),
+                    tabular: true,
                   ),
-                  child: Icon(icon, color: AppColors.primary100, size: 24),
+                ),
+                const SizedBox(width: 4),
+                Text(unit!).body2Bold(
+                  color: AppColors.textMuted(context),
                 ),
               ],
             )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(icon, color: AppColors.primary100, size: 20),
-                const SizedBox(height: 12),
-                Text(
-                  value,
-                  style: TextStyle(
-                    color: Theme.of(context).brightness == Brightness.dark
-                        ? Colors.white
-                        : Colors.black,
-                    fontFamily: 'Montserrat',
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  label,
-                  style: const TextStyle(
-                    color: AppColors.neutral60,
-                    fontFamily: 'Montserrat',
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.5,
-                  ),
-                ),
-              ],
+          else
+            Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ).headline(
+              color: AppColors.textPrimary(context),
+              tabular: true,
             ),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ).captionBold(
+            color: AppColors.textMuted(context),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -609,15 +682,11 @@ class _SessionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    // Calculate session stats
     int sets = 0;
     for (final ex in session.exercises) {
       sets += ex.sets;
     }
 
-    // Duration formatting
     final Duration duration = session.finishedAt != null
         ? session.finishedAt!.difference(session.startedAt)
         : DateTime.now().difference(session.startedAt);
@@ -638,7 +707,6 @@ class _SessionCard extends StatelessWidget {
       }
     }
 
-    // Date & Hour formatting
     final date = session.startedAt;
     final langCode = Get.isRegistered<ProfileController>()
         ? ProfileController.to.language.value
@@ -647,109 +715,115 @@ class _SessionCard extends StatelessWidget {
     final timeStr =
         '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
 
+    final statusColor = AppColors.statusSuccessText(context);
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Theme.of(context).dividerColor, width: 0.5),
+        border: Border.all(color: AppColors.hairline(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header: Routine Name + Date & Hour
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: AppColors.primary100.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(
-                      Icons.fitness_center_rounded,
-                      color: AppColors.primary100,
-                      size: 18,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        session.routineName.isNotEmpty
-                            ? session.routineName
-                            : 'progress_session_fallback'.tr,
-                        style: TextStyle(
-                          color: isDark ? Colors.white : Colors.black,
-                          fontFamily: 'Montserrat',
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                        ),
+              Expanded(
+                child: Row(
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: AppColors.primary100.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(10),
                       ),
-                      const SizedBox(height: 2),
-                      Row(
+                      child: Icon(
+                        Icons.fitness_center_rounded,
+                        color: AppColors.accentText(context),
+                        size: 18,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(Icons.calendar_month_outlined,
-                              size: 12, color: AppColors.neutral60),
-                          const SizedBox(width: 4),
                           Text(
-                            'progress_date_at_time'.trParams({
-                              'date': dateStr,
-                              'time': timeStr,
-                            }),
-                            style: const TextStyle(
-                              color: AppColors.neutral60,
-                              fontFamily: 'Montserrat',
-                              fontSize: 11,
-                            ),
+                            session.routineName.isNotEmpty
+                                ? session.routineName
+                                : 'progress_session_fallback'.tr,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ).body1Bold(
+                            color: AppColors.textPrimary(context),
+                          ),
+                          const SizedBox(height: 2),
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.calendar_month_outlined,
+                                size: 13,
+                                color: AppColors.textMuted(context),
+                              ),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  'progress_date_at_time'.trParams({
+                                    'date': dateStr,
+                                    'time': timeStr,
+                                  }),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ).caption(
+                                  color: AppColors.textMuted(context),
+                                  tabular: true,
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
-                    ],
-                  ),
-                ],
+                    ),
+                  ],
+                ),
               ),
-              if (session.finishedAt == null)
+              if (session.finishedAt == null) ...[
+                const SizedBox(width: 8),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
-                    color: Colors.green.withValues(alpha: 0.15),
+                    color: statusColor.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: Text(
-                    'progress_active_badge'.tr,
-                    style: const TextStyle(
-                      color: Colors.green,
-                      fontFamily: 'Montserrat',
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                    ),
+                  child: Text('progress_active_badge'.tr).captionBold(
+                    color: statusColor,
                   ),
                 ),
+              ],
             ],
           ),
           const SizedBox(height: 14),
-          const Divider(height: 1, thickness: 0.5),
+          Divider(
+            height: 1,
+            thickness: 1,
+            color: AppColors.hairline(context),
+          ),
           const SizedBox(height: 12),
-
-          // Main Stats Row: Total Sets, Total Volume, Duration
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              // Sets
               _SessionStatItem(
                 icon: Icons.format_list_bulleted_rounded,
                 value: '$sets',
                 label: 'progress_card_sets'.tr,
               ),
-              // Time
               _SessionStatItem(
                 icon: Icons.timer_outlined,
                 value: durationStr,
@@ -776,30 +850,19 @@ class _SessionStatItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Row(
       children: [
-        Icon(icon, size: 14, color: AppColors.primary100),
+        Icon(icon, size: 16, color: AppColors.accentText(context)),
         const SizedBox(width: 6),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              value,
-              style: TextStyle(
-                color: isDark ? Colors.white : Colors.black,
-                fontFamily: 'Montserrat',
-                fontSize: 13,
-                fontWeight: FontWeight.bold,
-              ),
+            Text(value).body2Bold(
+              color: AppColors.textPrimary(context),
+              tabular: true,
             ),
-            Text(
-              label,
-              style: const TextStyle(
-                color: AppColors.neutral60,
-                fontFamily: 'Montserrat',
-                fontSize: 10,
-              ),
+            Text(label).caption(
+              color: AppColors.textMuted(context),
             ),
           ],
         ),
@@ -823,58 +886,52 @@ class _FilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    final fgColor = isSelected ? Colors.white : AppColors.textPrimary(context);
 
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? AppColors.primary100
-              : isDark
-                  ? Colors.white.withValues(alpha: 0.08)
-                  : Colors.black.withValues(alpha: 0.05),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isSelected
-                ? AppColors.primary100
-                : isDark
-                    ? Colors.white.withValues(alpha: 0.1)
-                    : Colors.black.withValues(alpha: 0.1),
-            width: 1,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null) ...[
-              Icon(
-                icon,
-                size: 13,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: AnimatedContainer(
+            duration: disableAnimations
+                ? Duration.zero
+                : const Duration(milliseconds: 180),
+            constraints: const BoxConstraints(minHeight: 44),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? AppColors.primary100
+                  : AppColors.surfaceElevated(context),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
                 color: isSelected
-                    ? Colors.black
-                    : isDark
-                        ? Colors.white
-                        : Colors.black,
-              ),
-              const SizedBox(width: 6),
-            ],
-            Text(
-              label,
-              style: TextStyle(
-                color: isSelected
-                    ? Colors.black
-                    : isDark
-                        ? Colors.white
-                        : Colors.black,
-                fontFamily: 'Montserrat',
-                fontSize: 12,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                    ? AppColors.primary100
+                    : AppColors.hairline(context),
               ),
             ),
-          ],
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, size: 15, color: fgColor),
+                  const SizedBox(width: 6),
+                ],
+                isSelected
+                    ? Text(label).captionBold(
+                        color: fgColor,
+                        tabular: true,
+                      )
+                    : Text(label).caption(
+                        color: fgColor,
+                        tabular: true,
+                      ),
+              ],
+            ),
+          ),
         ),
       ),
     );

@@ -5,9 +5,10 @@ import '../../domain/entities/auth_user.dart';
 import 'auth_remote_datasource.dart';
 
 class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
-  final FirebaseAuth _auth;
-  AuthRemoteDataSourceImpl([FirebaseAuth? auth])
-      : _auth = auth ?? FirebaseAuth.instance;
+  final FirebaseAuth? _injectedAuth;
+  AuthRemoteDataSourceImpl([this._injectedAuth]);
+
+  FirebaseAuth get _auth => _injectedAuth ?? FirebaseAuth.instance;
 
   @override
   Future<AuthUser> signInWithGoogle() async {

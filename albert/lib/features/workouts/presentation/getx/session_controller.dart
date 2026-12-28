@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:albert/features/progress/presentation/getx/progress_controller.dart';
 import 'package:albert/features/utils/colors/app_colors.dart';
+import 'package:albert/features/utils/fonts/app_fonts.dart';
 import 'package:albert/features/utils/go_router/files/routes.dart';
 import 'package:albert/features/utils/hive/files/boxes.dart';
 import 'package:albert/features/workouts/data/hive/exercise.dart';
@@ -191,33 +192,23 @@ class SessionController extends GetxController with WidgetsBindingObserver {
       context: context,
       barrierColor: Colors.black.withValues(alpha: 0.75),
       builder: (dialogCtx) => AlertDialog(
-        backgroundColor: AppColors.surfaceCard,
+        backgroundColor: Theme.of(dialogCtx).cardColor,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        actionsAlignment: MainAxisAlignment.spaceBetween,
+        actionsPadding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
         title: Row(
           children: [
-            const Icon(Icons.timer_outlined, color: AppColors.primary100),
+            Icon(Icons.timer_outlined, color: AppColors.accentText(dialogCtx)),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
                 title,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontFamily: 'Montserrat',
-                  fontSize: 18,
-                ),
-              ),
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ).subtitle1(color: AppColors.textPrimary(dialogCtx)),
             ),
           ],
         ),
-        content: Text(
-          body,
-          style: const TextStyle(
-            color: AppColors.neutral60,
-            fontFamily: 'Montserrat',
-            fontSize: 14,
-          ),
-        ),
+        content: Text(body).body2(color: AppColors.textMuted(dialogCtx)),
         actions: [
           TextButton(
             onPressed: () {
@@ -228,25 +219,37 @@ class SessionController extends GetxController with WidgetsBindingObserver {
                 _clearSnapshot();
               }
             },
+            style: TextButton.styleFrom(
+              minimumSize: const Size(48, 48),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+            ),
             child: Text(
               allowDiscard
                   ? 'session_restore_discard'.tr
                   : 'session_cancel'.tr,
-              style: const TextStyle(color: AppColors.neutral60),
+            ).body2Bold(
+              color: allowDiscard
+                  ? AppColors.error100
+                  : AppColors.textMuted(dialogCtx),
             ),
           ),
-          TextButton(
+          ElevatedButton(
             onPressed: () {
               Navigator.of(dialogCtx).pop();
               resumePendingSession(context);
             },
-            child: Text(
-              'session_restore_resume'.tr,
-              style: const TextStyle(
-                color: AppColors.primary100,
-                fontWeight: FontWeight.bold,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary100,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              minimumSize: const Size(48, 48),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
               ),
             ),
+            child: Text('session_restore_resume'.tr)
+                .body2Bold(color: Colors.white),
           ),
         ],
       ),
@@ -436,46 +439,97 @@ class SessionController extends GetxController with WidgetsBindingObserver {
     showDialog(
       context: context,
       barrierColor: Colors.black.withValues(alpha: 0.75),
-      builder: (_) => AlertDialog(
-        backgroundColor: AppColors.surfaceCard,
+      builder: (dialogCtx) => AlertDialog(
+        backgroundColor: Theme.of(dialogCtx).cardColor,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
         title: Text(
           'session_finish_title'.tr,
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'Montserrat',
-            fontSize: 18,
-          ),
-        ),
-        content: Text(
-          'session_finish_body'.tr,
-          style: const TextStyle(
-            color: AppColors.neutral60,
-            fontFamily: 'Montserrat',
-            fontSize: 14,
-          ),
-        ),
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ).subtitle1(color: AppColors.textPrimary(dialogCtx)),
+        content: Text('session_finish_body'.tr)
+            .body2(color: AppColors.textMuted(dialogCtx)),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(
-              'session_cancel'.tr,
-              style: const TextStyle(color: AppColors.neutral60),
+            onPressed: () => Navigator.of(dialogCtx).pop(),
+            style: TextButton.styleFrom(
+              minimumSize: const Size(48, 48),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
             ),
+            child: Text('session_cancel'.tr)
+                .body2Bold(color: AppColors.textMuted(dialogCtx)),
           ),
-          TextButton(
+          ElevatedButton(
             onPressed: () {
-              Navigator.of(context).pop();
+              Navigator.of(dialogCtx).pop();
               finishSession(context);
             },
-            child: Text(
-              'session_confirm'.tr,
-              style: const TextStyle(
-                color: AppColors.primary100,
-                fontWeight: FontWeight.bold,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary100,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              minimumSize: const Size(48, 48),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
               ),
             ),
+            child:
+                Text('session_confirm'.tr).body2Bold(color: Colors.white),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Discards immediately if no exercises are checked, otherwise asks confirmation.
+  void showDiscardConfirmation(BuildContext context) {
+    if (completedCount == 0) {
+      cancelSession(context, showToast: true);
+      return;
+    }
+
+    showDialog(
+      context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.75),
+      builder: (dialogCtx) => AlertDialog(
+        backgroundColor: Theme.of(dialogCtx).cardColor,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        actionsAlignment: MainAxisAlignment.spaceBetween,
+        actionsPadding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+        title: Text(
+          'session_discard_title'.tr,
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ).subtitle1(color: AppColors.textPrimary(dialogCtx)),
+        content: Text('session_discard_body'.tr)
+            .body2(color: AppColors.textMuted(dialogCtx)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(),
+            style: TextButton.styleFrom(
+              minimumSize: const Size(48, 48),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+            ),
+            child: Text('session_cancel'.tr)
+                .body2Bold(color: AppColors.textMuted(dialogCtx)),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.of(dialogCtx).pop();
+              cancelSession(context, showToast: true);
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.error100,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              minimumSize: const Size(48, 48),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            child:
+                Text('session_discard'.tr).body2Bold(color: Colors.white),
           ),
         ],
       ),
@@ -568,14 +622,14 @@ class SessionController extends GetxController with WidgetsBindingObserver {
     }
   }
 
-  void cancelSession(BuildContext context) {
+  void cancelSession(BuildContext context, {bool showToast = false}) {
     _timer?.cancel();
     _timer = null;
 
     final session = activeSession.value;
     if (session != null) {
-      // Remove it from the database since it's cancelled
-      boxWorkoutSessions.delete(session.id);
+      // Remove it locally and remotely since it's discarded
+      _deleteSession(session.id);
     }
 
     activeSession.value = null;
@@ -583,7 +637,33 @@ class SessionController extends GetxController with WidgetsBindingObserver {
     elapsedSeconds.value = 0;
     _clearSnapshot();
 
-    context.pop();
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final toastBg = AppColors.surfaceElevated(context);
+    final toastTextColor = AppColors.textPrimary(context);
+    final toastBorder = AppColors.hairline(context);
+
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(Routes.workoutsPage);
+    }
+
+    if (showToast && messenger != null) {
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 3),
+          backgroundColor: toastBg,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: BorderSide(color: toastBorder),
+          ),
+          content: Text('session_discarded_toast'.tr)
+              .body2(color: toastTextColor),
+        ),
+      );
+    }
   }
 
   @override
@@ -607,7 +687,7 @@ class _StartConfirmationDialog extends StatelessWidget {
     final count = routine.exercises.length;
 
     return Dialog(
-      backgroundColor: AppColors.surfaceCard,
+      backgroundColor: Theme.of(context).cardColor,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       insetPadding: const EdgeInsets.symmetric(horizontal: 28, vertical: 40),
       child: Padding(
@@ -616,17 +696,20 @@ class _StartConfirmationDialog extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Routine icon avatar
+            // Routine icon avatar (concentric r=14 inside outer 24)
             Container(
               width: 56,
               height: 56,
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [AppColors.primaryGradientStart, AppColors.primary100],
+                  colors: [
+                    AppColors.primaryGradientStart,
+                    AppColors.primary100,
+                  ],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(14),
               ),
               alignment: Alignment.center,
               child: Text(
@@ -638,115 +721,78 @@ class _StartConfirmationDialog extends StatelessWidget {
             // Title
             Text(
               'session_start_title'.trParams({'name': routine.name}),
-              style: const TextStyle(
-                color: Colors.white,
-                fontFamily: 'Montserrat',
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
+            ).headline(color: AppColors.textPrimary(context)),
             const SizedBox(height: 10),
             // Body
             Text(
               'session_start_body'.trParams({'count': '$count'}),
-              style: const TextStyle(
-                color: AppColors.neutral60,
-                fontFamily: 'Montserrat',
-                fontSize: 14,
-                height: 1.5,
-              ),
-            ),
+            ).body2(color: AppColors.textMuted(context), tabular: true),
             const SizedBox(height: 20),
-            // Timer warning pill
+            // Timer note pill
             Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               decoration: BoxDecoration(
-                color: AppColors.surfaceLight,
+                color: AppColors.surfaceElevated(context),
                 borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.hairline(context)),
               ),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.timer_outlined,
-                    color: AppColors.primary100,
+                    color: AppColors.accentText(context),
                     size: 16,
                   ),
                   const SizedBox(width: 10),
-                  Text(
-                    'session_timer_note'.tr,
-                    style: const TextStyle(
-                      color: AppColors.primary100,
-                      fontFamily: 'Montserrat',
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
+                  Expanded(
+                    child: Text('session_timer_note'.tr).captionBold(
+                      color: AppColors.accentText(context),
                     ),
                   ),
                 ],
               ),
             ),
             const SizedBox(height: 24),
-            // Action buttons
+            // Action buttons (>= 48dp touch targets)
             Row(
               children: [
                 // Cancel
                 Expanded(
-                  child: GestureDetector(
-                    onTap: () => Navigator.of(context).pop(),
-                    child: Container(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: AppColors.surfaceElevated(context),
+                      foregroundColor: AppColors.textPrimary(context),
+                      side: BorderSide(color: AppColors.hairline(context)),
+                      minimumSize: const Size.fromHeight(48),
                       padding: const EdgeInsets.symmetric(vertical: 14),
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceLight,
-                        borderRadius: BorderRadius.circular(50),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(24),
                       ),
-                      alignment: Alignment.center,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(Icons.close, color: Colors.white, size: 16),
-                          const SizedBox(width: 6),
-                          Text(
-                            'session_cancel'.tr,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontFamily: 'Montserrat',
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
-                            ),
-                          ),
-                        ],
-                      ),
+                    ),
+                    child: Text('session_cancel'.tr).body2Bold(
+                      color: AppColors.textPrimary(context),
                     ),
                   ),
                 ),
                 const SizedBox(width: 12),
-                // Start session
+                // Start session (single Von Restorff accent fill)
                 Expanded(
-                  child: GestureDetector(
-                    onTap: () => ctrl.startSession(context, routine),
-                    child: Container(
+                  child: ElevatedButton(
+                    onPressed: () => ctrl.startSession(context, routine),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary100,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      minimumSize: const Size.fromHeight(48),
                       padding: const EdgeInsets.symmetric(vertical: 14),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [
-                            AppColors.primaryGradientStart,
-                            AppColors.primary100,
-                          ],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        borderRadius: BorderRadius.circular(50),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(24),
                       ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        'session_start_btn'.tr,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontFamily: 'Montserrat',
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
-                        ),
-                      ),
+                    ),
+                    child: Text('session_start_btn'.tr).body2Bold(
+                      color: Colors.white,
                     ),
                   ),
                 ),

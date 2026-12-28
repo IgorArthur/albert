@@ -11,148 +11,133 @@ class LoginPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = LoginController.to;
-    final topPadding = MediaQuery.of(context).padding.top;
-    final bottomPadding = MediaQuery.of(context).padding.bottom;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = AppColors.isDark(context);
 
     return Scaffold(
-      body: Padding(
-        padding: EdgeInsets.fromLTRB(24.0, topPadding + 32.0, 24.0, bottomPadding + 16.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Spacer(),
-            
-            // Flame Logo with peach/orange gradient
-            Center(
-              child: Container(
-                width: 84,
-                height: 84,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [
-                      AppColors.primaryGradientStart,
-                      AppColors.primary100,
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(24),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.primary100.withValues(alpha: 0.15),
-                      blurRadius: 20,
-                      offset: const Offset(0, 8),
+      body: SafeArea(
+        child: CustomScrollView(
+          physics: const BouncingScrollPhysics(),
+          slivers: [
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24.0, 32.0, 24.0, 24.0),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Spacer(),
+
+                    // Brand Flame Mark
+                    Center(
+                      child: Container(
+                        width: 84,
+                        height: 84,
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [
+                              AppColors.primaryGradientStart,
+                              AppColors.primary100,
+                            ],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.circular(24),
+                        ),
+                        child: const Center(
+                          child: Icon(
+                            CupertinoIcons.flame,
+                            color: Color(0xFF1F0A04),
+                            size: 44,
+                          ),
+                        ),
+                      ),
                     ),
+                    const SizedBox(height: 28),
+
+                    // Title
+                    Text(
+                      'login_welcome'.tr,
+                      textAlign: TextAlign.center,
+                    ).display(color: AppColors.textPrimary(context)),
+                    const SizedBox(height: 12),
+
+                    // Subtitle
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12.0),
+                      child: Text(
+                        'login_subtitle'.tr,
+                        textAlign: TextAlign.center,
+                      ).body1(color: AppColors.textMuted(context)),
+                    ),
+
+                    const Spacer(),
+                    const SizedBox(height: 28),
+
+                    // "Continue with Google" Primary Action
+                    ElevatedButton(
+                      onPressed: () => controller.continueWithGoogle(context),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor:
+                            isDark ? Colors.white : const Color(0xFF171514),
+                        foregroundColor:
+                            isDark ? const Color(0xFF171514) : Colors.white,
+                        elevation: 0,
+                        minimumSize: const Size(double.infinity, 52),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        padding: const EdgeInsets.fromLTRB(17, 14, 20, 14),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const GoogleLogo(size: 20),
+                          const SizedBox(width: 12),
+                          Flexible(
+                            child: Text(
+                              'login_continue_google'.tr,
+                              textAlign: TextAlign.center,
+                            ).body1Bold(
+                              color: isDark
+                                  ? const Color(0xFF171514)
+                                  : Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    // "Continue without login" Secondary Action (no "OR" divider noise)
+                    OutlinedButton(
+                      onPressed: () =>
+                          _showGuestWarningModal(context, controller),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.textPrimary(context),
+                        side: BorderSide(
+                          color: AppColors.hairline(context),
+                          width: 1.5,
+                        ),
+                        minimumSize: const Size(double.infinity, 52),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 14,
+                        ),
+                      ),
+                      child: Text(
+                        'login_continue_without'.tr,
+                        textAlign: TextAlign.center,
+                      ).body1Bold(color: AppColors.textPrimary(context)),
+                    ),
+                    const SizedBox(height: 8),
                   ],
                 ),
-                child: const Center(
-                  child: Icon(
-                    CupertinoIcons.flame,
-                    color: Colors.black,
-                    size: 44,
-                  ),
-                ),
               ),
             ),
-            const SizedBox(height: 32),
-
-            // Title: "Welcome to Albert"
-            Text(
-              'login_welcome'.tr,
-              textAlign: TextAlign.center,
-            ).display(),
-            const SizedBox(height: 12),
-
-            // Subtitle
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20.0),
-              child: Text(
-                'login_subtitle'.tr,
-                textAlign: TextAlign.center,
-              ).body1(color: AppColors.neutral60),
-            ),
-            
-            const Spacer(),
-
-            // "Continue with Google" Button
-            ElevatedButton(
-              onPressed: () => controller.continueWithGoogle(context),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: isDark ? Colors.white : Colors.black,
-                foregroundColor: isDark ? Colors.black : Colors.white,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(30),
-                ),
-                padding: const EdgeInsets.symmetric(vertical: 16),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const GoogleLogo(size: 20),
-                  const SizedBox(width: 12),
-                  Text(
-                    'login_continue_google'.tr,
-                    style: const TextStyle(
-                      fontFamily: 'Montserrat',
-                      fontWeight: FontWeight.w700,
-                      fontSize: 16,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-
-            // OR Divider
-            Row(
-              children: [
-                Expanded(
-                  child: Divider(
-                    color: Theme.of(context).dividerColor,
-                    thickness: 1,
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                  child: Text(
-                    'login_or'.tr,
-                  ).caption(color: AppColors.neutral60),
-                ),
-                Expanded(
-                  child: Divider(
-                    color: Theme.of(context).dividerColor,
-                    thickness: 1,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
-
-            // "Continue without login" Button
-            OutlinedButton(
-              onPressed: () => _showGuestWarningModal(context, controller, isDark),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: isDark ? Colors.white : Colors.black,
-                side: BorderSide(color: Theme.of(context).dividerColor, width: 1.5),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(30),
-                ),
-                padding: const EdgeInsets.symmetric(vertical: 16),
-              ),
-              child: Text(
-                'login_continue_without'.tr,
-                style: const TextStyle(
-                  fontFamily: 'Montserrat',
-                  fontWeight: FontWeight.w700,
-                  fontSize: 16,
-                ),
-              ),
-            ),
-            
-            const SizedBox(height: 16),
           ],
         ),
       ),
@@ -162,7 +147,6 @@ class LoginPage extends StatelessWidget {
   void _showGuestWarningModal(
     BuildContext context,
     LoginController controller,
-    bool isDark,
   ) {
     showDialog(
       context: context,
@@ -181,7 +165,7 @@ class LoginPage extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
               child: const Icon(
-                Icons.auto_awesome_rounded,
+                Icons.person_outline_rounded,
                 color: AppColors.primary100,
                 size: 28,
               ),
@@ -190,23 +174,13 @@ class LoginPage extends StatelessWidget {
             Text(
               'login_guest_modal_title'.tr,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                color: isDark ? Colors.white : Colors.black,
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+            ).subtitle1(color: AppColors.textPrimary(ctx)),
           ],
         ),
         content: Text(
           'login_guest_modal_body'.tr,
           textAlign: TextAlign.center,
-          style: const TextStyle(
-            color: AppColors.neutral60,
-            fontSize: 14,
-            height: 1.45,
-          ),
-        ),
+        ).body2(color: AppColors.textMuted(ctx)),
         actionsPadding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
         actions: [
           Column(
@@ -222,19 +196,19 @@ class LoginPage extends StatelessWidget {
                   backgroundColor: AppColors.primary100,
                   foregroundColor: Colors.white,
                   elevation: 0,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  minimumSize: const Size(double.infinity, 48),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
                 ),
                 child: Text(
                   'login_continue_google'.tr,
-                  style: const TextStyle(
-                    fontFamily: 'Montserrat',
-                    fontWeight: FontWeight.w700,
-                    fontSize: 15,
-                  ),
-                ),
+                  textAlign: TextAlign.center,
+                ).body1Bold(color: Colors.white),
               ),
               const SizedBox(height: 6),
               TextButton(
@@ -243,9 +217,11 @@ class LoginPage extends StatelessWidget {
                   controller.continueWithoutLogin();
                 },
                 style: TextButton.styleFrom(
-                  foregroundColor: AppColors.neutral60,
+                  minimumSize: const Size(double.infinity, 48),
+                  foregroundColor: AppColors.textMuted(ctx),
                 ),
-                child: Text('login_guest_proceed'.tr),
+                child: Text('login_guest_proceed'.tr)
+                    .body2Bold(color: AppColors.textMuted(ctx)),
               ),
             ],
           ),
@@ -276,8 +252,7 @@ class _GoogleLogoPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final double length = size.width;
     final double arcThickness = length / 4.5;
-    
-    // Inset bounds to fit the stroke within the canvas size
+
     final double halfThickness = arcThickness / 2;
     final Rect bounds = Rect.fromLTWH(
       halfThickness,
@@ -293,25 +268,25 @@ class _GoogleLogoPainter extends CustomPainter {
       ..strokeCap = StrokeCap.butt;
 
     void drawArc(double startAngle, double sweepAngle, Color color) {
-      canvas.drawArc(bounds, startAngle, sweepAngle, false, paint..color = color);
+      canvas.drawArc(
+        bounds,
+        startAngle,
+        sweepAngle,
+        false,
+        paint..color = color,
+      );
     }
 
-    // Google Brand Colors:
-    // Red (top)
     drawArc(3.5, 1.9, const Color(0xFFEA4335));
-    // Yellow (left)
     drawArc(2.5, 1.0, const Color(0xFFFBBC05));
-    // Green (bottom)
     drawArc(0.9, 1.6, const Color(0xFF34A853));
-    // Blue (right)
     drawArc(-0.18, 1.1, const Color(0xFF4285F4));
 
-    // Draw the horizontal bar of the 'G'
     canvas.drawRect(
       Rect.fromLTRB(
         center.dx,
         center.dy - halfThickness,
-        bounds.right + halfThickness - 0.5, // extends to the outer edge of the stroked circle
+        bounds.right + halfThickness - 0.5,
         center.dy + halfThickness,
       ),
       paint

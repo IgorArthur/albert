@@ -11,6 +11,7 @@ import '../../../coach/domain/services/knowledge_retriever.dart';
 import '../../../workouts/data/hive/exercise.dart';
 import '../../../workouts/data/hive/routine.dart';
 import '../../../workouts/presentation/getx/workouts_controller.dart';
+import '../../../utils/firebase/files/resilient_app_check.dart';
 import '../../../utils/hive/files/boxes.dart';
 import '../../domain/entities/onboarding_profile.dart';
 
@@ -69,7 +70,7 @@ class OnboardingPlanGenerator {
 
     if (rawJson == null) {
       try {
-        final model = FirebaseAI.googleAI().generativeModel(
+        final model = createAlbertFirebaseAI().generativeModel(
           model: 'gemini-3.5-flash-lite',
           generationConfig: GenerationConfig(
             maxOutputTokens: 800,

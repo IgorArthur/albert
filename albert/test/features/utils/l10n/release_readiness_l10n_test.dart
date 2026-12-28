@@ -19,6 +19,23 @@ void main() {
         expect(entry.value.trim(), isNotEmpty, reason: 'Empty PT key: ${entry.key}');
       }
     });
+
+    test('translations never leak internal "Logged to Hive" debug strings', () {
+      for (final entry in en.entries) {
+        expect(
+          entry.value.toLowerCase(),
+          isNot(contains('logged to hive')),
+          reason: 'Internal DB leak in EN key: ${entry.key}',
+        );
+      }
+      for (final entry in pt.entries) {
+        expect(
+          entry.value.toLowerCase(),
+          isNot(contains('logged to hive')),
+          reason: 'Internal DB leak in PT key: ${entry.key}',
+        );
+      }
+    });
   });
 
   group('Google Play AI Report & Account Deletion contracts', () {

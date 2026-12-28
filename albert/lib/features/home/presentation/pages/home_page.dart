@@ -17,6 +17,8 @@ class HomePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final controller = HomeController.to;
     final topPadding = MediaQuery.of(context).padding.top;
+    final routineStripHeight =
+        160.0 * TextSizeManager.currentSize.scale.clamp(1.0, 1.3);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (context.mounted) SessionController.to.promptRestoreIfNeeded(context);
@@ -27,33 +29,34 @@ class HomePage extends StatelessWidget {
         onRefresh: refreshAppData,
         color: AppColors.primary100,
         child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics(),
+          ),
           padding: EdgeInsets.fromLTRB(20.0, topPadding + 24.0, 20.0, 24.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Welcome Header
-            Text('home_welcome_back'.tr).overline(color: AppColors.primary100),
-            const SizedBox(height: 6),
-            Text('home_subtitle'.tr).display(),
-            const SizedBox(height: 6),
-            Text('home_body'.tr).body1(color: AppColors.neutral60),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Welcome Header — quiet eyebrow so the single hero CTA dominates
+              Text('home_welcome_back'.tr)
+                  .overline(color: AppColors.textMuted(context)),
+              const SizedBox(height: 6),
+              Text('home_subtitle'.tr)
+                  .display(color: AppColors.textPrimary(context)),
+              const SizedBox(height: 6),
+              Text('home_body'.tr).body1(color: AppColors.textMuted(context)),
 
-            const SizedBox(height: 32),
+              const SizedBox(height: 24),
+              // Primary Hero Action (Pareto + Von Restorff: single accent surface)
+              const StartWorkoutCard(),
+              const SizedBox(height: 12),
+              // Secondary Quiet Surface Action
+              const CoachAlbertCard(),
+
+              const SizedBox(height: 24),
               // Athlete Level Card
               const LevelCard(),
 
-              const SizedBox(height: 24),
-              // Quick Actions
-              const Row(
-                children: [
-                  StartWorkoutCard(),
-                  SizedBox(width: 16),
-                  CoachAlbertCard(),
-                ],
-              ),
-
-              const SizedBox(height: 32),
+              const SizedBox(height: 28),
               // Routines Section — reactive, hidden when empty
               Obx(() {
                 final routines = controller.routines;
@@ -66,22 +69,37 @@ class HomePage extends StatelessWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('home_your_routines'.tr).subtitle1(color: AppColors.neutral100),
-                        GestureDetector(
-                          onTap: () => controller.seeAllRoutines(context),
-                          child: Text('home_see_all'.tr).captionBold(color: AppColors.primary100),
+                        Expanded(
+                          child: Text('home_your_routines'.tr).subtitle1(
+                            color: AppColors.textPrimary(context),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () => controller.seeAllRoutines(context),
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size(48, 48),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            foregroundColor: AppColors.accentText(context),
+                          ),
+                          child: Text('home_see_all'.tr).body2Bold(
+                            color: AppColors.accentText(context),
+                          ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 12),
                     SizedBox(
-                      height: 160,
+                      height: routineStripHeight,
                       child: ListView.separated(
                         scrollDirection: Axis.horizontal,
                         physics: const BouncingScrollPhysics(),
                         itemCount: routines.length,
-                        separatorBuilder: (_, _) => const SizedBox(width: 16),
-                        itemBuilder: (_, index) => RoutineCard(routine: routines[index]),
+                        separatorBuilder: (_, _) => const SizedBox(width: 14),
+                        itemBuilder: (_, index) =>
+                            RoutineCard(routine: routines[index]),
                       ),
                     ),
                     const SizedBox(height: 16),

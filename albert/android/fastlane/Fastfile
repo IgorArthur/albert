@@ -1,0 +1,212 @@
+require "fileutils"
+require "tmpdir"
+
+default_platform(:android)
+
+platform :android do
+  desc "Run Compasso DevOps Firebase/Cloud preflight audit, Flutter tests, build signed AAB, and upload to Google Play Internal Testing"
+  lane :internal do |options|
+    build_and_deploy_track((options || {}).merge(track: "internal"))
+  end
+
+  desc "Run Compasso DevOps Firebase/Cloud preflight audit, Flutter tests, build (or take verified) signed AAB, and upload to Google Play Closed Testing (alpha)"
+  lane :closed do |options|
+    build_and_deploy_track((options || {}).merge(track: "alpha"))
+  end
+
+  desc "Upload already-built app-release.aab directly to Google Play Internal Testing"
+  lane :upload_internal do |options|
+    opts = options || {}
+    project_root = File.expand_path("../..", __dir__)
+    aab_path = opts[:aab_path] || File.join(project_root, "build", "app", "outputs", "bundle", "release", "app-release.aab")
+    UI.user_error!("AAB not found at #{aab_path}") unless File.exist?(aab_path)
+
+    upload_aab_smart(
+      aab_path: aab_path,
+      track: "internal",
+      force_draft: opts[:draft],
+      skip_changelogs: opts[:skip_changelogs],
+      metadata_path: opts[:metadata_path],
+      notes_pt_br: opts[:notes_pt_br],
+      notes_en_us: opts[:notes_en_us]
+    )
+  end
+
+  desc "Upload already-built app-release.aab directly to Google Play Closed Testing (alpha)"
+  lane :upload_closed do |options|
+    opts = options || {}
+    project_root = File.expand_path("../..", __dir__)
+    aab_path = opts[:aab_path] || File.join(project_root, "build", "app", "outputs", "bundle", "release", "app-release.aab")
+    UI.user_error!("AAB not found at #{aab_path}") unless File.exist?(aab_path)
+
+    upload_aab_smart(
+      aab_path: aab_path,
+      track: "alpha",
+      force_draft: opts[:draft],
+      skip_changelogs: opts[:skip_changelogs],
+      metadata_path: opts[:metadata_path],
+      notes_pt_br: opts[:notes_pt_br],
+      notes_en_us: opts[:notes_en_us]
+    )
+  end
+
+  private_lane :build_and_deploy_track do |options|
+    opts = options || {}
+    track = opts[:track] || "internal"
+    flutter_bin = ENV["FLUTTER_BIN"] || "/Users/ramosi/development/flutter/bin/flutter"
+    project_root = File.expand_path("../..", __dir__)
+    sync_script = File.expand_path("~/.gemini/config/plugins/compasso-squad/skills/squad-release/scripts/firebase_cloud_sync.py")
+    release_cfg = File.join(project_root, "deploy", "release_config.json")
+
+    unless opts[:skip_cloud_audit]
+      sh("python3", sync_script, "--config", release_cfg, "--mode", "audit")
+    end
+
+    unless opts[:skip_tests]
+      Dir.chdir(project_root) do
+        sh(flutter_bin, "test")
+      end
+    end
+
+    unless opts[:skip_build]
+      Dir.chdir(project_root) do
+        sh(flutter_bin, "build", "appbundle", "--release")
+      end
+    end
+
+    aab_path = opts[:aab_path] || File.join(project_root, "build", "app", "outputs", "bundle", "release", "app-release.aab")
+    UI.user_error!("AAB not found at #{aab_path}") unless File.exist?(aab_path)
+
+    sa_path = ENV["PLAY_SERVICE_ACCOUNT_JSON"] || File.expand_path("~/.config/compasso/albert-play-service-account.json")
+    if File.exist?(sa_path)
+      upload_aab_smart(
+        aab_path: aab_path,
+        track: track,
+        force_draft: opts[:draft],
+        skip_changelogs: opts[:skip_changelogs],
+        metadata_path: opts[:metadata_path],
+        notes_pt_br: opts[:notes_pt_br],
+        notes_en_us: opts[:notes_en_us]
+      )
+    else
+      UI.important("Signed AAB verified at #{aab_path}. Place Google Play Service Account JSON at #{sa_path} to enable 1-command store uploads.")
+    end
+  end
+
+  private_lane :upload_aab_smart do |options|
+    opts = options || {}
+    aab_path = opts[:aab_path]
+    track = opts[:track] || "internal"
+    status = opts[:force_draft] ? "draft" : "completed"
+
+    default_meta_dir = File.join(__dir__, "metadata", "android")
+    explicit_meta_dir = opts[:metadata_path]
+    notes_pt = opts[:notes_pt_br]
+    notes_en = opts[:notes_en_us]
+    tmp_meta_dir = nil
+
+    begin
+      if !opts[:skip_changelogs] && (notes_pt || notes_en)
+        tmp_meta_dir = Dir.mktmpdir("albert-fastlane-changelogs-")
+        { "pt-BR" => notes_pt, "en-US" => notes_en }.each do |locale, text|
+          next if text.nil? || text.to_s.strip.empty?
+          changelog_dir = File.join(tmp_meta_dir, locale, "changelogs")
+          FileUtils.mkdir_p(changelog_dir)
+          File.write(File.join(changelog_dir, "default.txt"), "#{text.to_s.strip}\n")
+        end
+        resolved_meta_dir = tmp_meta_dir
+        has_changelogs = true
+      else
+        resolved_meta_dir = explicit_meta_dir || default_meta_dir
+        has_changelogs = !opts[:skip_changelogs] && (
+          File.directory?(File.join(resolved_meta_dir, "pt-BR", "changelogs")) ||
+          File.directory?(File.join(resolved_meta_dir, "en-US", "changelogs"))
+        )
+      end
+
+      pubspec_path = File.expand_path("../../pubspec.yaml", __dir__)
+      full_version_label = opts[:version_name]
+      if (full_version_label.nil? || full_version_label.to_s.strip.empty?) && File.exist?(pubspec_path)
+        m = File.read(pubspec_path).match(/^version:\s*(\S+)/)
+        full_version_label = m[1] if m
+      end
+
+      supply_base = {
+        track: track,
+        aab: aab_path,
+        skip_upload_metadata: true,
+        skip_upload_changelogs: !has_changelogs,
+        skip_upload_images: true,
+        skip_upload_screenshots: true
+      }
+      supply_base[:version_name] = full_version_label if full_version_label && !full_version_label.to_s.strip.empty?
+      supply_base[:metadata_path] = resolved_meta_dir if has_changelogs
+
+      begin
+        upload_to_play_store(supply_base.merge(release_status: status))
+      rescue => ex
+        if status == "completed" && ex.message.to_s.downcase.include?("draft")
+          UI.important("Play Console app is in Draft state — retrying upload to '#{track}' with release_status: 'draft'...")
+          upload_to_play_store(supply_base.merge(release_status: "draft"))
+        else
+          raise ex
+        end
+      end
+    ensure
+      FileUtils.remove_entry(tmp_meta_dir) if tmp_meta_dir && Dir.exist?(tmp_meta_dir)
+    end
+  end
+
+  desc "Promote latest Internal Testing release to Closed Testing (alpha)"
+  lane :promote_closed do |options|
+    opts = options || {}
+    status = opts[:draft] ? "draft" : "completed"
+    deactivate = opts.key?(:deactivate_on_promote) ? opts[:deactivate_on_promote] : false
+    begin
+      upload_to_play_store(
+        track: "internal",
+        track_promote_to: "alpha",
+        track_promote_release_status: status,
+        deactivate_on_promote: deactivate,
+        skip_upload_aab: true,
+        skip_upload_metadata: true,
+        skip_upload_changelogs: true,
+        skip_upload_images: true,
+        skip_upload_screenshots: true
+      )
+    rescue => ex
+      if status == "completed" && ex.message.to_s.downcase.include?("draft")
+        UI.important("Play Console app is in Draft state — retrying promotion to 'alpha' with track_promote_release_status: 'draft'...")
+        upload_to_play_store(
+          track: "internal",
+          track_promote_to: "alpha",
+          track_promote_release_status: "draft",
+          deactivate_on_promote: deactivate,
+          skip_upload_aab: true,
+          skip_upload_metadata: true,
+          skip_upload_changelogs: true,
+          skip_upload_images: true,
+          skip_upload_screenshots: true
+        )
+      else
+        raise ex
+      end
+    end
+  end
+
+  desc "Promote latest Internal Testing release to Production"
+  lane :promote_production do |options|
+    opts = options || {}
+    deactivate = opts.key?(:deactivate_on_promote) ? opts[:deactivate_on_promote] : false
+    upload_to_play_store(
+      track: "internal",
+      track_promote_to: "production",
+      deactivate_on_promote: deactivate,
+      skip_upload_aab: true,
+      skip_upload_metadata: true,
+      skip_upload_changelogs: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    )
+  end
+end

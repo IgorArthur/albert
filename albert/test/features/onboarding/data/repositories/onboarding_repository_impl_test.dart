@@ -1,4 +1,3 @@
-import 'package:albert/core/usecases/usecase.dart';
 import 'package:albert/features/onboarding/data/datasources/onboarding_local_datasource.dart';
 import 'package:albert/features/onboarding/data/datasources/onboarding_remote_datasource.dart';
 import 'package:albert/features/onboarding/data/repositories/onboarding_repository_impl.dart';

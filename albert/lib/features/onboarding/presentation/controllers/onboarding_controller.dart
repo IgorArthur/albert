@@ -15,6 +15,8 @@ class OnboardingController extends GetxController {
 
   final SaveOnboardingProfile saveOnboardingProfile;
 
+  static const Cubic _stepCurve = Cubic(0.32, 0.72, 0.0, 1.0);
+
   static const goals = [
     'Lose weight',
     'Gain muscle mass',
@@ -76,7 +78,8 @@ class OnboardingController extends GetxController {
       var saved = await local.getCachedProfile();
 
       if (saved == null) {
-        final remote = await OnboardingRemoteDataSourceImpl().fetchUserOnboarding();
+        final remote =
+            await OnboardingRemoteDataSourceImpl().fetchUserOnboarding();
         if (remote.state != null) {
           saved = remote.state;
           step = remote.step;
@@ -86,6 +89,10 @@ class OnboardingController extends GetxController {
       if (saved != null) {
         selectedGoal.value = saved.goal;
         selectedSport.value = saved.sport;
+        if (selectedGoal.value == 'Sport preparation' &&
+            (selectedSport.value == null || selectedSport.value!.isEmpty)) {
+          selectedSport.value = sports.first;
+        }
         selectedLevel.value = saved.experienceLevel;
         daysPerWeek.value = saved.daysPerWeek;
         sessionMinutes.value = saved.sessionMinutes;
@@ -109,17 +116,28 @@ class OnboardingController extends GetxController {
     } catch (_) {}
   }
 
+  void selectGoal(String goal) {
+    selectedGoal.value = goal;
+    if (goal == 'Sport preparation' &&
+        (selectedSport.value == null || selectedSport.value!.isEmpty)) {
+      selectedSport.value = sports.first;
+    }
+  }
+
+  bool get isGoalStepValid =>
+      selectedGoal.value != 'Sport preparation' ||
+      (selectedSport.value != null && selectedSport.value!.isNotEmpty);
+
   OnboardingProfile _buildDraft({bool completed = false}) => OnboardingProfile(
         goal: selectedGoal.value,
         sport: selectedGoal.value == 'Sport preparation'
-            ? selectedSport.value
+            ? (selectedSport.value ?? sports.first)
             : null,
         experienceLevel: selectedLevel.value,
         daysPerWeek: daysPerWeek.value,
         sessionMinutes: sessionMinutes.value,
         place: selectedPlace.value,
-        limitations:
-            selectedLimitations.where((e) => e != 'None').toList(),
+        limitations: selectedLimitations.where((e) => e != 'None').toList(),
         limitationNote: limitationNoteController.text.trim(),
         completed: completed,
       );
@@ -150,29 +168,40 @@ class OnboardingController extends GetxController {
 
   int get totalSteps => isSignedIn ? 5 : 4;
 
-  List<String> get availableGoals => isSignedIn
-      ? goals
-      : goals.where((g) => g != 'Sport preparation').toList();
+  List<String> get availableGoals =>
+      isSignedIn ? goals : goals.where((g) => g != 'Sport preparation').toList();
 
   void nextPage(BuildContext context) {
     if (currentPage.value < totalSteps - 1) {
       final nextStep = currentPage.value + 1;
       _persistStep(nextStep);
-      pageController.nextPage(
-        duration: const Duration(milliseconds: 280),
-        curve: Curves.easeOut,
-      );
+      final disableAnimations = MediaQuery.disableAnimationsOf(context);
+      if (disableAnimations) {
+        pageController.jumpToPage(nextStep);
+      } else {
+        pageController.nextPage(
+          duration: const Duration(milliseconds: 320),
+          curve: _stepCurve,
+        );
+      }
     } else {
       complete(context);
     }
   }
 
-  void previousPage() {
+  void previousPage([BuildContext? context]) {
     if (currentPage.value > 0) {
-      pageController.previousPage(
-        duration: const Duration(milliseconds: 280),
-        curve: Curves.easeOut,
-      );
+      final prevStep = currentPage.value - 1;
+      final disableAnimations =
+          context != null && MediaQuery.disableAnimationsOf(context);
+      if (disableAnimations) {
+        pageController.jumpToPage(prevStep);
+      } else {
+        pageController.previousPage(
+          duration: const Duration(milliseconds: 320),
+          curve: _stepCurve,
+        );
+      }
     }
   }
 
@@ -181,7 +210,7 @@ class OnboardingController extends GetxController {
     final profile = OnboardingProfile(
       goal: selectedGoal.value,
       sport: selectedGoal.value == 'Sport preparation'
-          ? selectedSport.value
+          ? (selectedSport.value ?? sports.first)
           : null,
       experienceLevel: selectedLevel.value,
       daysPerWeek: daysPerWeek.value,

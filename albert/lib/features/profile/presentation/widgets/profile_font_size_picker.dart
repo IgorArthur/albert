@@ -13,29 +13,37 @@ class ProfileFontSizePicker extends StatelessWidget {
 
     return Obx(() {
       final current = c.textSize.value;
-      return Row(
-        children: [
-          _SizeOption(
-            size: TextSize.small,
-            label: 'profile_compact'.tr,
-            letterFontSize: 18,
-            current: current,
-          ),
-          const SizedBox(width: 12),
-          _SizeOption(
-            size: TextSize.normal,
-            label: 'profile_standard'.tr,
-            letterFontSize: 24,
-            current: current,
-          ),
-          const SizedBox(width: 12),
-          _SizeOption(
-            size: TextSize.large,
-            label: 'profile_better_viz'.tr,
-            letterFontSize: 30,
-            current: current,
-          ),
-        ],
+      return Container(
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: AppColors.trackBg(context),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.hairline(context)),
+        ),
+        child: Row(
+          children: [
+            _SizeOption(
+              size: TextSize.small,
+              label: 'profile_compact'.tr,
+              letterFontSize: 15,
+              current: current,
+            ),
+            const SizedBox(width: 4),
+            _SizeOption(
+              size: TextSize.normal,
+              label: 'profile_standard'.tr,
+              letterFontSize: 18,
+              current: current,
+            ),
+            const SizedBox(width: 4),
+            _SizeOption(
+              size: TextSize.large,
+              label: 'profile_better_viz'.tr,
+              letterFontSize: 21,
+              current: current,
+            ),
+          ],
+        ),
       );
     });
   }
@@ -58,44 +66,53 @@ class _SizeOption extends StatelessWidget {
   Widget build(BuildContext context) {
     final isSelected = size == current;
 
+    // Outer r=14, pad=4 -> concentric inner r=10
     return Expanded(
       child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: () => ProfileController.to.setTextSize(size),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          decoration: BoxDecoration(
-            color: isSelected
-                ? AppColors.primary100.withValues(alpha: 0.12)
-                : (Theme.of(context).brightness == Brightness.dark
-                    ? AppColors.surfaceLight
-                    : Colors.white),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 54),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+            decoration: BoxDecoration(
               color: isSelected
-                  ? AppColors.primary100
-                  : (Theme.of(context).brightness == Brightness.dark
-                      ? Colors.transparent
-                      : Theme.of(context).dividerColor),
-              width: 1.5,
+                  ? AppColors.surfaceElevated(context)
+                  : AppColors.transparent,
+              borderRadius: BorderRadius.circular(10),
+              border: isSelected
+                  ? Border.all(color: AppColors.hairline(context))
+                  : null,
             ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'A',
-                style: TextStyle(
-                  fontFamily: 'Montserrat',
-                  fontSize: letterFontSize,
-                  fontWeight: FontWeight.bold,
-                  color: isSelected ? AppColors.primary100 : AppColors.neutral60,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  'Aa',
+                  style: TextStyle(
+                    fontFamily: 'Montserrat',
+                    fontSize: letterFontSize,
+                    fontWeight: FontWeight.w700,
+                    height: 1.15,
+                    color: isSelected
+                        ? AppColors.textPrimary(context)
+                        : AppColors.textMuted(context),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              Text(label).caption(
-                color: isSelected ? AppColors.primary100 : AppColors.neutral60,
-              ),
-            ],
+                const SizedBox(height: 4),
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ).captionBold(
+                  color: isSelected
+                      ? AppColors.textPrimary(context)
+                      : AppColors.textMuted(context),
+                ),
+              ],
+            ),
           ),
         ),
       ),

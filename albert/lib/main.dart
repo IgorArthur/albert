@@ -40,17 +40,31 @@ class MyApp extends StatelessWidget {
         // ── Theme ───────────────────────────────────────────────────────────
         theme: ThemeData(
           brightness: Brightness.light,
-          scaffoldBackgroundColor: Colors.white,
-          canvasColor: Colors.white,
-          cardColor: const Color(0xFFF2F2F7),
+          scaffoldBackgroundColor: AppColors.lightBackground,
+          canvasColor: AppColors.lightBackground,
+          cardColor: AppColors.lightCard,
           dividerColor: Colors.black.withValues(alpha: 0.08),
+          colorScheme: const ColorScheme.light(
+            primary: AppColors.primary100,
+            onPrimary: Colors.white,
+            surface: AppColors.lightCard,
+            onSurface: Color(0xFF171514),
+            error: AppColors.error100,
+          ),
         ),
         darkTheme: ThemeData(
           brightness: Brightness.dark,
           scaffoldBackgroundColor: AppColors.background,
           canvasColor: AppColors.background,
           cardColor: AppColors.surfaceCard,
-          dividerColor: AppColors.neutral30,
+          dividerColor: Colors.white.withValues(alpha: 0.08),
+          colorScheme: const ColorScheme.dark(
+            primary: AppColors.primary100,
+            onPrimary: Colors.white,
+            surface: AppColors.surfaceCard,
+            onSurface: Color(0xFFF5F3F0),
+            error: AppColors.error100,
+          ),
         ),
         themeMode: ProfileController.to.currentThemeMode,
         // ── Router (GoRouter delegates) ──────────────────────────────────────

@@ -1,5 +1,6 @@
 import 'package:albert/features/login/data/services/account_sync_service.dart';
 import 'package:albert/features/utils/colors/app_colors.dart';
+import 'package:albert/features/utils/fonts/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -35,13 +36,12 @@ class _SyncConflictDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Dialog(
       backgroundColor: Theme.of(context).cardColor,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(22, 26, 22, 18),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(22, 26, 22, 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -50,32 +50,25 @@ class _SyncConflictDialog extends StatelessWidget {
               width: 56,
               height: 56,
               decoration: BoxDecoration(
-                color: AppColors.primary100.withValues(alpha: 0.12),
+                color: AppColors.primary100.withValues(alpha: 0.14),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.sync_problem_rounded,
-                  color: AppColors.primary100, size: 30),
+              child: const Icon(
+                Icons.sync_problem_rounded,
+                color: AppColors.primary100,
+                size: 30,
+              ),
             ),
             const SizedBox(height: 16),
             Text(
               'login_sync_title'.tr,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                color: isDark ? Colors.white : Colors.black,
-                fontSize: 19,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+            ).subtitle1(color: AppColors.textPrimary(context)),
             const SizedBox(height: 10),
             Text(
               'login_sync_body'.tr,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AppColors.neutral60,
-                fontSize: 14,
-                height: 1.4,
-              ),
-            ),
+            ).body2(color: AppColors.textMuted(context)),
             const SizedBox(height: 22),
             _ChoiceButton(
               primary: true,
@@ -112,6 +105,8 @@ class _ChoiceButton extends StatelessWidget {
     required this.onTap,
   });
 
+  static const Color _primaryInk = Color(0xFF1F0A04);
+
   final bool primary;
   final IconData icon;
   final String title;
@@ -120,56 +115,55 @@ class _ChoiceButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final fg = primary ? Colors.white : (isDark ? Colors.white : Colors.black);
+    final fg = primary ? _primaryInk : AppColors.textPrimary(context);
+    final subFg = primary
+        ? _primaryInk.withValues(alpha: 0.86)
+        : AppColors.textMuted(context);
+
+    // Outer dialog r=22, pad=22 -> inner r=14 (concentric floor max(0, 11) -> 12)
     return Material(
-      color: primary ? AppColors.primary100 : Colors.transparent,
+      color: primary ? AppColors.primary100 : AppColors.surfaceElevated(context),
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: onTap,
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: primary
-                ? null
-                : Border.all(color: AppColors.neutral60.withValues(alpha: 0.5)),
-          ),
-          child: Column(
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(icon, size: 18, color: fg),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Text(
-                      title,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: fg,
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w700,
-                      ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: primary
+                  ? null
+                  : Border.all(color: AppColors.hairline(context)),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(icon, size: 18, color: fg),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        title,
+                        textAlign: TextAlign.center,
+                      ).body1Bold(color: fg),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                subtitle,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: primary
-                      ? Colors.white.withValues(alpha: 0.85)
-                      : AppColors.neutral60,
-                  fontSize: 12,
-                  height: 1.3,
+                  ],
                 ),
-              ),
-            ],
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  textAlign: TextAlign.center,
+                ).caption(
+                  color: subFg,
+                  tabular: true,
+                ),
+              ],
+            ),
           ),
         ),
       ),

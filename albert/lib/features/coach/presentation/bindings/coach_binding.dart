@@ -1,5 +1,6 @@
 import 'package:firebase_ai/firebase_ai.dart';
 import 'package:get/get.dart';
+import '../../../utils/firebase/files/resilient_app_check.dart';
 import '../../data/datasources/coach_cache_local_datasource.dart';
 import '../../data/datasources/coach_intent_catalog_datasource.dart';
 import '../../data/datasources/coach_kb_datasource.dart';
@@ -15,7 +16,7 @@ import '../controllers/coach_controller.dart';
 class CoachBinding extends Bindings {
   @override
   void dependencies() {
-    final model = FirebaseAI.googleAI().generativeModel(
+    final model = createAlbertFirebaseAI().generativeModel(
       model: 'gemini-3.5-flash-lite',
       systemInstruction: Content.system(
         'You are Albert, a didactic, empathetic, practical 1-on-1 gym coach '

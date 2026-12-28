@@ -11,6 +11,7 @@ class ProfileTextField extends StatelessWidget {
     this.hint = '',
     this.keyboardType = TextInputType.text,
     this.enabled = true,
+    this.tabular = false,
   });
 
   final String label;
@@ -18,37 +19,71 @@ class ProfileTextField extends StatelessWidget {
   final String hint;
   final TextInputType keyboardType;
   final bool enabled;
+  final bool tabular;
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = AppColors.isDark(context);
+    final fillColor = enabled
+        ? AppColors.inputFill(context)
+        : (isDark ? AppColors.background : const Color(0xFFE6E0D8));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label).body2Bold(color: enabled ? (isDark ? Colors.white : Colors.black) : AppColors.neutral60),
+        Text(label).body2Bold(
+          color: enabled
+              ? AppColors.textPrimary(context)
+              : AppColors.textMuted(context),
+        ),
         const SizedBox(height: 8),
-        Container(
-          decoration: BoxDecoration(
-            color: isDark
-                ? (enabled ? AppColors.surfaceLight : AppColors.neutral0)
-                : (enabled ? Colors.white : const Color(0xFFE5E5EA)),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: Theme.of(context).dividerColor, width: 0.5),
+        TextField(
+          controller: controller,
+          keyboardType: keyboardType,
+          enabled: enabled,
+          style: TextStyle(
+            fontFamily: 'Montserrat',
+            fontSize: 15 * TextSizeManager.currentSize.scale,
+            height: 1.38,
+            color: enabled
+                ? AppColors.textPrimary(context)
+                : AppColors.textMuted(context),
+            fontFeatures:
+                tabular ? const [FontFeature.tabularFigures()] : null,
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-          child: TextField(
-            controller: controller,
-            keyboardType: keyboardType,
-            enabled: enabled,
-            style: TextStyle(
-              color: enabled ? (isDark ? Colors.white : Colors.black) : AppColors.neutral60,
-              fontSize: 15,
+          decoration: InputDecoration(
+            filled: true,
+            fillColor: fillColor,
+            hintText: hint,
+            hintStyle: TextStyle(
+              fontFamily: 'Montserrat',
+              fontSize: 15 * TextSizeManager.currentSize.scale,
+              color: AppColors.textMuted(context),
+              fontFeatures:
+                  tabular ? const [FontFeature.tabularFigures()] : null,
             ),
-            decoration: InputDecoration(
-              border: InputBorder.none,
-              hintText: hint,
-              hintStyle: const TextStyle(color: AppColors.neutral60),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 14,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(color: AppColors.hairline(context)),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(color: AppColors.hairline(context)),
+            ),
+            disabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(color: AppColors.hairline(context)),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(
+                color: AppColors.primary100,
+                width: 1.5,
+              ),
             ),
           ),
         ),

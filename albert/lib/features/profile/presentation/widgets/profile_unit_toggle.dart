@@ -4,7 +4,7 @@ import 'package:albert/features/utils/fonts/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-/// Metric / Imperial toggle pair.
+/// Metric / Imperial segmented toggle pair.
 class ProfileUnitToggle extends StatelessWidget {
   const ProfileUnitToggle({super.key});
 
@@ -14,27 +14,35 @@ class ProfileUnitToggle extends StatelessWidget {
 
     return Obx(() {
       final metric = c.isMetric.value;
-      return Row(
-        children: [
-          _UnitButton(
-            label: 'profile_metric'.tr,
-            selected: metric,
-            onTap: () => c.toggleUnit(true),
-          ),
-          const SizedBox(width: 12),
-          _UnitButton(
-            label: 'profile_imperial'.tr,
-            selected: !metric,
-            onTap: () => c.toggleUnit(false),
-          ),
-        ],
+      return Container(
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: AppColors.trackBg(context),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.hairline(context)),
+        ),
+        child: Row(
+          children: [
+            _UnitSegment(
+              label: 'profile_metric'.tr,
+              selected: metric,
+              onTap: () => c.toggleUnit(true),
+            ),
+            const SizedBox(width: 4),
+            _UnitSegment(
+              label: 'profile_imperial'.tr,
+              selected: !metric,
+              onTap: () => c.toggleUnit(false),
+            ),
+          ],
+        ),
       );
     });
   }
 }
 
-class _UnitButton extends StatelessWidget {
-  const _UnitButton({
+class _UnitSegment extends StatelessWidget {
+  const _UnitSegment({
     required this.label,
     required this.selected,
     required this.onTap,
@@ -46,22 +54,35 @@ class _UnitButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Outer r=14, pad=4 -> concentric inner r=10
     return Expanded(
       child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          decoration: BoxDecoration(
-            color: selected ? AppColors.primary100.withValues(alpha: 0.12) : Colors.transparent,
-            border: Border.all(
-              color: selected ? AppColors.primary100 : Theme.of(context).dividerColor,
-              width: 1.5,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+            decoration: BoxDecoration(
+              color: selected
+                  ? AppColors.surfaceElevated(context)
+                  : AppColors.transparent,
+              borderRadius: BorderRadius.circular(10),
+              border: selected
+                  ? Border.all(color: AppColors.hairline(context))
+                  : null,
             ),
-            borderRadius: BorderRadius.circular(50),
-          ),
-          alignment: Alignment.center,
-          child: Text(label).captionBold(
-            color: selected ? AppColors.primary100 : AppColors.neutral60,
+            alignment: Alignment.center,
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ).captionBold(
+              color: selected
+                  ? AppColors.textPrimary(context)
+                  : AppColors.textMuted(context),
+            ),
           ),
         ),
       ),

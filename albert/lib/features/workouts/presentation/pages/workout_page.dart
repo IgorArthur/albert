@@ -1,4 +1,5 @@
 import 'package:albert/features/utils/utils.dart';
+import 'package:albert/features/utils/widgets/tactile_press.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../utils/colors/app_colors.dart';
@@ -13,7 +14,6 @@ class WorkoutPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final controller = Get.find<WorkoutController>();
     final topPadding = MediaQuery.of(context).viewPadding.top;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       body: RefreshIndicator(
@@ -28,32 +28,40 @@ class WorkoutPage extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Header
-              Text('workouts_library'.tr.toUpperCase()).overline(color: AppColors.primary100),
+              Text('workouts_library'.tr.toUpperCase())
+                  .overline(color: AppColors.accentText(context)),
               const SizedBox(height: 6),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('workouts_title'.tr).display(),
-                  GestureDetector(
+                  Expanded(
+                    child: Text('workouts_title'.tr)
+                        .display(color: AppColors.textPrimary(context)),
+                  ),
+                  TactilePress(
                     onTap: () => refreshAppData(),
                     child: Container(
-                      width: 44,
-                      height: 44,
+                      width: 48,
+                      height: 48,
                       decoration: BoxDecoration(
-                        color: isDark ? AppColors.surfaceLight : Colors.grey.shade200,
+                        color: AppColors.surfaceElevated(context),
                         shape: BoxShape.circle,
+                        border: Border.all(
+                          color: AppColors.hairline(context),
+                        ),
                       ),
                       child: Icon(
                         Icons.refresh_rounded,
-                        color: isDark ? Colors.white : Colors.black,
-                        size: 24,
+                        color: AppColors.textPrimary(context),
+                        size: 22,
                       ),
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 6),
-              Text('workouts_logged_history'.tr).body1(color: AppColors.neutral60),
+              Text('workouts_logged_history'.tr)
+                  .body1(color: AppColors.textMuted(context)),
               const SizedBox(height: 32),
               // Workouts List
               Obx(() {
@@ -61,7 +69,9 @@ class WorkoutPage extends StatelessWidget {
                   return SizedBox(
                     height: MediaQuery.of(context).size.height * 0.45,
                     child: const Center(
-                      child: CircularProgressIndicator(color: AppColors.primary100),
+                      child: CircularProgressIndicator(
+                        color: AppColors.primary100,
+                      ),
                     ),
                   );
                 }
@@ -84,14 +94,14 @@ class WorkoutPage extends StatelessWidget {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.fitness_center_rounded,
-                            color: AppColors.neutral60,
+                            color: AppColors.textMuted(context),
                             size: 48,
                           ),
                           const SizedBox(height: 16),
                           Text('workouts_no_logged'.tr)
-                              .subtitle2(color: AppColors.neutral60),
+                              .subtitle2(color: AppColors.textMuted(context)),
                         ],
                       ),
                     ),

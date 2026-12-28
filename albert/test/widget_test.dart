@@ -28,6 +28,7 @@ void main() {
     boxExercises = await Hive.openBox<Exercise>('exerciseBox');
     boxRoutines = await Hive.openBox<Routine>('routineBox');
     boxWorkoutSessions = await Hive.openBox<WorkoutSession>('workoutSessionBox');
+    boxActiveSession = await Hive.openBox('activeSessionBox');
     boxAuth = await Hive.openBox('authBox');
     await boxAuth.put('user', {
       'uid': '123',
