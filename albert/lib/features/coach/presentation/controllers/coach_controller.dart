@@ -8,6 +8,7 @@ import 'package:albert/features/utils/go_router/files/routes.dart';
 import 'package:albert/features/utils/hive/files/boxes.dart';
 import 'package:albert/features/workouts/data/hive/exercise.dart';
 import 'package:albert/features/workouts/data/hive/routine.dart';
+import 'package:albert/features/workouts/domain/services/exercise_catalog.dart';
 import 'package:albert/features/workouts/data/hive/workout_session.dart';
 import 'package:albert/features/workouts/presentation/getx/workouts_controller.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -577,11 +578,21 @@ class CoachController extends GetxController {
     final name = (routineData['name'] as String? ?? 'Coach Routine').trim();
     final rawExercises = routineData['exercises'] as List? ?? const [];
     final exercises = rawExercises.whereType<Map>().map((e) {
+      final rawName = (e['name'] as String? ?? 'Exercise').trim();
+      final catalogId = e['catalogId'] as String?;
+      final entry = catalogId != null
+          ? ExerciseCatalog.instance.byId(catalogId)
+          : ExerciseCatalog.instance.byExactName(rawName);
       return Exercise(
-        name: (e['name'] as String? ?? 'Exercise').trim(),
+        name: rawName,
         sets: (e['sets'] as num?)?.toInt() ?? 3,
         reps: (e['reps'] as num?)?.toInt() ?? 10,
         kg: (e['weight'] as num?)?.toDouble() ?? 0.0,
+        catalogId: entry?.id ?? catalogId,
+        muscleGroup: (e['muscleGroup'] as String?) ?? entry?.muscleGroup,
+        imageUrl: (e['imageUrl'] as String?) ?? entry?.imageUrl,
+        videoUrl: (e['videoUrl'] as String?) ?? entry?.videoUrl,
+        isCustom: e['isCustom'] as bool? ?? false,
       );
     }).toList();
 

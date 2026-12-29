@@ -365,14 +365,7 @@ class SessionController extends GetxController with WidgetsBindingObserver {
       return;
     }
 
-    final cloned = routine.exercises
-        .map((e) => Exercise(
-            name: e.name,
-            sets: e.sets,
-            reps: e.reps,
-            kg: e.kg,
-            bisetWith: e.bisetWith))
-        .toList();
+    final cloned = routine.exercises.map((e) => e.copyWith()).toList();
 
     final session = WorkoutSession(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
@@ -605,15 +598,7 @@ class SessionController extends GetxController with WidgetsBindingObserver {
         'status': status,
         'completedIndices': completedIndices.toList(),
         'elapsedSeconds': elapsedSeconds.value,
-        'exercises': session.exercises
-            .map((e) => {
-                  'name': e.name,
-                  'sets': e.sets,
-                  'reps': e.reps,
-                  'kg': e.kg,
-                  if (e.bisetWith != null) 'bisetWith': e.bisetWith,
-                })
-            .toList(),
+        'exercises': session.exercises.map((e) => e.toMap()).toList(),
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
       debugPrint('Workout session $status synced to Firestore: ${session.id}');

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../utils/colors/app_colors.dart';
 import '../../../utils/fonts/app_fonts.dart';
+import '../../../workouts/domain/services/exercise_catalog.dart';
 import '../../domain/entities/coach_message.dart';
 import '../controllers/coach_controller.dart';
 
@@ -221,8 +222,13 @@ class CoachMessageBubble extends StatelessWidget {
                   ),
                   itemBuilder: (_, i) {
                     final ex = exercises[i];
-                    final exName =
+                    final rawName =
                         (ex['name'] as String? ?? 'Exercise').trim();
+                    final matched = ExerciseCatalog.instance.byId(
+                          ex['catalogId'] as String?,
+                        ) ??
+                        ExerciseCatalog.instance.byExactName(rawName);
+                    final exName = matched?.localizedName() ?? rawName;
                     final sets = (ex['sets'] as num?)?.toInt() ?? 3;
                     final reps = (ex['reps'] as num?)?.toInt() ?? 10;
                     final weight = (ex['weight'] as num?)?.toDouble() ?? 0;

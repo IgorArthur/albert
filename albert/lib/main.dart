@@ -4,6 +4,7 @@ import 'package:albert/features/utils/firebase/files/firebase_utils.dart';
 import 'package:albert/features/utils/hive/files/hive_utils.dart';
 import 'package:albert/features/utils/l10n/app_translations.dart';
 import 'package:albert/features/utils/utils.dart';
+import 'package:albert/features/workouts/domain/services/exercise_catalog.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -15,6 +16,7 @@ void main() async {
   
   await initFirebase();
   await initHiveAndBoxes();
+  await ExerciseCatalog.ensureLoaded();
   registerGetxControllers();
 
   runApp(const MyApp());

@@ -296,20 +296,20 @@ class AccountSyncService {
     await _clearWorkoutCacheBox();
     await _clearOptionalBox('coachChatBox');
 
-    // 2. Save merged cloud profile (preserving remote height/weight/avatar/dob)
+    // 2. Save merged cloud profile (preserving remote height/weight/avatar/dob without fake defaults)
     final base = cloud.remoteProfile;
     final mergedProfile = UserProfile(
       uid: user.uid,
       email: user.email.isNotEmpty ? user.email : (base?.email ?? ''),
       displayName: user.displayName.isNotEmpty
           ? user.displayName
-          : (base?.displayName ?? 'Athlete'),
+          : (base?.displayName ?? ''),
       photoUrl:
           user.photoUrl.isNotEmpty ? user.photoUrl : (base?.photoUrl ?? ''),
       avatar: base?.avatar ?? '💪',
-      heightCm: base?.heightCm ?? 180.0,
-      weightKg: base?.weightKg ?? 75.0,
-      dateOfBirth: base?.dateOfBirth ?? DateTime(1998, 10, 24),
+      heightCm: base?.heightCm ?? 0.0,
+      weightKg: base?.weightKg ?? 0.0,
+      dateOfBirth: base?.dateOfBirth,
     );
     await _profiles.saveProfile(mergedProfile);
 
@@ -369,20 +369,20 @@ class AccountSyncService {
   }) async {
     final userDocRef = _db.collection('users').doc(user.uid);
 
-    // 1. Save merged local profile
+    // 1. Save merged local profile (no fake defaults)
     final base = local.existingProfile;
     final mergedProfile = UserProfile(
       uid: user.uid,
       email: user.email.isNotEmpty ? user.email : (base?.email ?? ''),
       displayName: user.displayName.isNotEmpty
           ? user.displayName
-          : (base?.displayName ?? 'Athlete'),
+          : (base?.displayName ?? ''),
       photoUrl:
           user.photoUrl.isNotEmpty ? user.photoUrl : (base?.photoUrl ?? ''),
       avatar: base?.avatar ?? '💪',
-      heightCm: base?.heightCm ?? 180.0,
-      weightKg: base?.weightKg ?? 75.0,
-      dateOfBirth: base?.dateOfBirth ?? DateTime(1998, 10, 24),
+      heightCm: base?.heightCm ?? 0.0,
+      weightKg: base?.weightKg ?? 0.0,
+      dateOfBirth: base?.dateOfBirth,
     );
     await _profiles.saveProfile(mergedProfile);
 
@@ -445,12 +445,14 @@ class AccountSyncService {
     final profile = UserProfile(
       uid: user.uid,
       email: user.email,
-      displayName: user.displayName.isNotEmpty ? user.displayName : 'Athlete',
+      displayName: user.displayName.isNotEmpty
+          ? user.displayName
+          : (base?.displayName ?? ''),
       photoUrl: user.photoUrl,
       avatar: base?.avatar ?? '💪',
-      heightCm: base?.heightCm ?? 180.0,
-      weightKg: base?.weightKg ?? 75.0,
-      dateOfBirth: base?.dateOfBirth ?? DateTime(1998, 10, 24),
+      heightCm: base?.heightCm ?? 0.0,
+      weightKg: base?.weightKg ?? 0.0,
+      dateOfBirth: base?.dateOfBirth,
     );
     await _profiles.saveProfile(profile);
     _resetOnboardingController();
@@ -545,15 +547,7 @@ class AccountSyncService {
         name: r.name,
         icon: r.icon,
         createdAt: r.createdAt,
-        exercises: r.exercises
-            .map((e) => Exercise(
-                  name: e.name,
-                  sets: e.sets,
-                  reps: e.reps,
-                  kg: e.kg,
-                  bisetWith: e.bisetWith,
-                ))
-            .toList(),
+        exercises: r.exercises.map((e) => e.copyWith()).toList(),
       );
 
   static WorkoutSession _cloneSession(WorkoutSession s) => WorkoutSession(
@@ -562,15 +556,7 @@ class AccountSyncService {
         routineName: s.routineName,
         startedAt: s.startedAt,
         finishedAt: s.finishedAt,
-        exercises: s.exercises
-            .map((e) => Exercise(
-                  name: e.name,
-                  sets: e.sets,
-                  reps: e.reps,
-                  kg: e.kg,
-                  bisetWith: e.bisetWith,
-                ))
-            .toList(),
+        exercises: s.exercises.map((e) => e.copyWith()).toList(),
       );
 
   static Map<String, dynamic> _sessionToMap(WorkoutSession session) => {
@@ -580,15 +566,7 @@ class AccountSyncService {
         'startedAt': session.startedAt.toIso8601String(),
         'finishedAt': session.finishedAt?.toIso8601String(),
         'status': session.finishedAt != null ? 'finished' : 'in_progress',
-        'exercises': session.exercises
-            .map((e) => {
-                  'name': e.name,
-                  'sets': e.sets,
-                  'reps': e.reps,
-                  'kg': e.kg,
-                  if (e.bisetWith != null) 'bisetWith': e.bisetWith,
-                })
-            .toList(),
+        'exercises': session.exercises.map((e) => e.toMap()).toList(),
         'updatedAt': FieldValue.serverTimestamp(),
       };
 
@@ -597,16 +575,9 @@ class AccountSyncService {
     String? fallbackId,
   }) {
     final exercisesData = data['exercises'] as List<dynamic>? ?? [];
-    final exercises = exercisesData.map((e) {
-      final map = Map<String, dynamic>.from(e as Map);
-      return Exercise(
-        name: map['name'] as String? ?? '',
-        sets: (map['sets'] as num? ?? 0).toInt(),
-        reps: (map['reps'] as num? ?? 0).toInt(),
-        kg: (map['kg'] as num? ?? 0).toDouble(),
-        bisetWith: (map['bisetWith'] as num?)?.toInt(),
-      );
-    }).toList();
+    final exercises = exercisesData
+        .map((e) => Exercise.fromMap(Map<String, dynamic>.from(e as Map)))
+        .toList();
 
     DateTime parseDate(dynamic val) {
       if (val is Timestamp) return val.toDate();

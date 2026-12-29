@@ -4,6 +4,9 @@ import '../../../utils/colors/app_colors.dart';
 import '../../../utils/disclaimer/health_disclaimer_dialog.dart';
 import '../../../utils/fonts/app_fonts.dart';
 import '../controllers/onboarding_controller.dart';
+import '../widgets/basic_profile_gate_view.dart';
+import '../widgets/manual_disclaimer_view.dart';
+import '../widgets/plan_choice_gate_view.dart';
 
 String _goalDisplay(String canonical) {
   switch (canonical) {
@@ -220,26 +223,66 @@ class OnboardingPage extends StatelessWidget {
               ),
             );
           }
+          if (c.phase.value == OnboardingPhase.welcome) {
+            return Column(
+              children: [
+                const Expanded(child: _WelcomeStep()),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: c.proceedFromWelcome,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary100,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(double.infinity, 52),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 14,
+                        ),
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                      child: Text('ob_btn_get_started'.tr)
+                          .body1Bold(color: Colors.white),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          }
+          if (c.phase.value == OnboardingPhase.basicProfile) {
+            return BasicProfileGateView(controller: c);
+          }
+          if (c.phase.value == OnboardingPhase.planChoice) {
+            return PlanChoiceGateView(controller: c);
+          }
+          if (c.phase.value == OnboardingPhase.manualDisclaimer) {
+            return ManualDisclaimerView(controller: c);
+          }
           return Column(
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
                 child: Row(
                   children: [
-                    Obx(() => c.currentPage.value > 0
-                        ? IconButton(
-                            onPressed: () => c.previousPage(context),
-                            constraints: const BoxConstraints(
-                              minWidth: 48,
-                              minHeight: 48,
-                            ),
-                            icon: Icon(
-                              Icons.arrow_back_ios_new_rounded,
-                              color: AppColors.textPrimary(context),
-                              size: 20,
-                            ),
-                          )
-                        : const SizedBox(width: 48, height: 48)),
+                    Obx(() => IconButton(
+                          onPressed: c.currentPage.value > 0
+                              ? () => c.previousPage(context)
+                              : c.backToPlanChoice,
+                          constraints: const BoxConstraints(
+                            minWidth: 48,
+                            minHeight: 48,
+                          ),
+                          icon: Icon(
+                            Icons.arrow_back_ios_new_rounded,
+                            color: AppColors.textPrimary(context),
+                            size: 20,
+                          ),
+                        )),
                     const SizedBox(width: 4),
                     Expanded(
                       child: Obx(
@@ -293,7 +336,6 @@ class OnboardingPage extends StatelessWidget {
                   physics: const NeverScrollableScrollPhysics(),
                   onPageChanged: (i) => c.currentPage.value = i,
                   children: [
-                    const _WelcomeStep(),
                     _GoalStep(c: c),
                     _LevelStep(c: c),
                     _ScheduleStep(c: c),
@@ -305,7 +347,7 @@ class OnboardingPage extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
                 child: Obx(() {
                   final isLastStep = c.currentPage.value == c.totalSteps - 1;
-                  final isGoalStep = c.currentPage.value == 1;
+                  final isGoalStep = c.currentPage.value == 0;
                   final goalValid = !isGoalStep || c.isGoalStepValid;
                   final canProceed = !c.isSaving.value &&
                       goalValid &&
@@ -431,11 +473,9 @@ class OnboardingPage extends StatelessWidget {
                             ),
                           ),
                           child: Text(
-                            c.currentPage.value == 0
-                                ? 'ob_btn_get_started'.tr
-                                : (isLastStep
-                                    ? 'ob_btn_finish'.tr
-                                    : 'ob_btn_continue'.tr),
+                            isLastStep
+                                ? 'ob_btn_finish'.tr
+                                : 'ob_btn_continue'.tr,
                           ).body1Bold(
                             color: canProceed
                                 ? Colors.white
@@ -487,7 +527,7 @@ class OnboardingPage extends StatelessWidget {
           TextButton(
             onPressed: () {
               Navigator.of(ctx).pop();
-              c.complete(context, skipped: true);
+              c.chooseCreateOwnPlan();
             },
             style: TextButton.styleFrom(
               minimumSize: const Size(48, 48),

@@ -1,6 +1,7 @@
 import 'package:albert/features/profile/presentation/getx/profile_controller.dart';
 import 'package:albert/features/utils/colors/app_colors.dart';
 import 'package:albert/features/utils/fonts/app_fonts.dart';
+import 'package:albert/features/workouts/domain/services/exercise_catalog.dart';
 import 'package:albert/features/workouts/presentation/getx/session_controller.dart';
 import 'package:albert/features/workouts/presentation/widgets/dashed_border_painter.dart';
 import 'package:flutter/material.dart';
@@ -170,7 +171,8 @@ class _SessionPageState extends State<SessionPage> {
                               padding: const EdgeInsets.only(bottom: 12),
                               child: _ExerciseCard(
                                 index: i,
-                                name: exercises[i].name,
+                                name: ExerciseCatalog.instance
+                                    .resolveExerciseName(exercises[i]),
                                 sets: exercises[i].sets,
                                 reps: exercises[i].reps,
                                 kg: exercises[i].kg,
@@ -241,7 +243,9 @@ class _SessionPageState extends State<SessionPage> {
                                         if (k > 0) const SizedBox(height: 8),
                                         _ExerciseCard(
                                           index: group[k],
-                                          name: exercises[group[k]].name,
+                                          name: ExerciseCatalog.instance
+                                              .resolveExerciseName(
+                                                  exercises[group[k]]),
                                           sets: exercises[group[k]].sets,
                                           reps: exercises[group[k]].reps,
                                           kg: exercises[group[k]].kg,

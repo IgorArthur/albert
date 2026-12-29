@@ -19,6 +19,14 @@ class UserProfile {
     this.dateOfBirth,
   });
 
+  bool get hasValidName =>
+      displayName.trim().isNotEmpty && displayName.trim() != 'Athlete';
+  bool get hasValidHeight => heightCm > 0;
+  bool get hasValidWeight => weightKg > 0;
+  bool get hasValidBirthdate => dateOfBirth != null;
+  bool get isBasicProfileComplete =>
+      hasValidName && hasValidHeight && hasValidWeight && hasValidBirthdate;
+
   UserProfile copyWith({
     String? uid,
     String? email,

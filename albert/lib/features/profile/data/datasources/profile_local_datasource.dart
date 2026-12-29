@@ -15,17 +15,17 @@ class ProfileLocalDataSourceImpl implements ProfileLocalDataSource {
   Future<UserProfile?> getCachedProfile() async {
     final user = boxAuth.get('user');
     if (user != null && user is Map) {
-      final height = boxAuth.get('height') ?? 180.0;
-      final weight = boxAuth.get('weight') ?? 75.0;
+      final height = (boxAuth.get('height') as num?)?.toDouble() ?? 0.0;
+      final weight = (boxAuth.get('weight') as num?)?.toDouble() ?? 0.0;
       final savedBirthday = user['birthday'] ?? boxAuth.get('birthday');
-      final dob = savedBirthday != null ? DateTime.tryParse(savedBirthday) : null;
+      final dob = savedBirthday is String ? DateTime.tryParse(savedBirthday) : null;
 
       return UserProfile(
-        uid: user['uid'] ?? '',
-        email: user['email'] ?? '',
-        displayName: user['displayName'] ?? 'Athlete',
-        photoUrl: user['photoURL'] ?? '',
-        avatar: user['avatar'] ?? '💪',
+        uid: user['uid'] as String? ?? '',
+        email: user['email'] as String? ?? '',
+        displayName: user['displayName'] as String? ?? '',
+        photoUrl: user['photoURL'] as String? ?? '',
+        avatar: user['avatar'] as String? ?? '💪',
         heightCm: height,
         weightKg: weight,
         dateOfBirth: dob,

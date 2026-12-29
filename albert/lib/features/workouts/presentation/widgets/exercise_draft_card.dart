@@ -2,6 +2,7 @@ import 'package:albert/features/profile/presentation/getx/profile_controller.dar
 import 'package:albert/features/utils/colors/app_colors.dart';
 import 'package:albert/features/utils/fonts/app_fonts.dart';
 import 'package:albert/features/workouts/data/hive/exercise.dart';
+import 'package:albert/features/workouts/domain/services/exercise_catalog.dart';
 import 'package:albert/features/workouts/presentation/getx/workouts_controller.dart';
 import 'package:albert/features/workouts/presentation/widgets/dashed_border_painter.dart';
 import 'package:albert/features/workouts/presentation/widgets/exercise_number_input.dart';
@@ -34,26 +35,89 @@ class ExerciseDraftCard extends StatefulWidget {
 class _ExerciseDraftCardState extends State<ExerciseDraftCard> {
   static const Cubic _snappyCurve = Cubic(0.32, 0.72, 0, 1);
   late final TextEditingController _nameController;
+  final FocusNode _nameFocusNode = FocusNode();
+
+  String? _selectedMuscleGroup;
+  bool _showSuggestions = false;
 
   @override
   void initState() {
     super.initState();
-    _nameController = TextEditingController(text: widget.exercise.name);
+    final resolved = ExerciseCatalog.instance.resolveExerciseName(widget.exercise);
+    _nameController = TextEditingController(text: resolved);
+    _selectedMuscleGroup = widget.exercise.muscleGroup ??
+        ExerciseCatalog.instance.byId(widget.exercise.catalogId)?.muscleGroup;
+    _nameFocusNode.addListener(_onFocusChanged);
+  }
+
+  void _onFocusChanged() {
+    if (!mounted) return;
+    if (_nameFocusNode.hasFocus && !_showSuggestions) {
+      setState(() => _showSuggestions = true);
+    }
   }
 
   @override
   void didUpdateWidget(covariant ExerciseDraftCard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!identical(oldWidget.exercise, widget.exercise) &&
-        _nameController.text != widget.exercise.name) {
-      _nameController.text = widget.exercise.name;
+    if (!identical(oldWidget.exercise, widget.exercise)) {
+      final resolved =
+          ExerciseCatalog.instance.resolveExerciseName(widget.exercise);
+      if (_nameController.text != resolved) {
+        _nameController.text = resolved;
+      }
+      _selectedMuscleGroup = widget.exercise.muscleGroup ??
+          ExerciseCatalog.instance.byId(widget.exercise.catalogId)?.muscleGroup;
     }
   }
 
   @override
   void dispose() {
+    _nameFocusNode
+      ..removeListener(_onFocusChanged)
+      ..dispose();
     _nameController.dispose();
     super.dispose();
+  }
+
+  void _selectMuscleGroup(String group) {
+    setState(() {
+      _selectedMuscleGroup = group;
+      widget.exercise.muscleGroup = group;
+      _showSuggestions = true;
+    });
+  }
+
+  void _selectCatalogEntry(ExerciseCatalogEntry entry) {
+    final localized = entry.localizedName();
+    setState(() {
+      widget.exercise.catalogId = entry.id;
+      widget.exercise.muscleGroup = entry.muscleGroup;
+      widget.exercise.name = localized;
+      widget.exercise.imageUrl = entry.imageUrl;
+      widget.exercise.videoUrl = entry.videoUrl;
+      widget.exercise.isCustom = false;
+      _selectedMuscleGroup = entry.muscleGroup;
+      _nameController.text = localized;
+      _showSuggestions = false;
+    });
+    _nameFocusNode.unfocus();
+  }
+
+  void _selectCustomExercise(String rawName) {
+    final trimmed = rawName.trim();
+    if (trimmed.isEmpty) return;
+    setState(() {
+      widget.exercise.catalogId = null;
+      widget.exercise.muscleGroup = _selectedMuscleGroup;
+      widget.exercise.name = trimmed;
+      widget.exercise.imageUrl = null;
+      widget.exercise.videoUrl = null;
+      widget.exercise.isCustom = true;
+      _nameController.text = trimmed;
+      _showSuggestions = false;
+    });
+    _nameFocusNode.unfocus();
   }
 
   void _handleInstantRemove(BuildContext context, WorkoutsController ctrl) {
@@ -62,8 +126,10 @@ class _ExerciseDraftCardState extends State<ExerciseDraftCard> {
 
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (messenger == null) return;
-    final labelName = snapshot.exercise.name.trim().isNotEmpty
-        ? snapshot.exercise.name.trim()
+    final resolvedName =
+        ExerciseCatalog.instance.resolveExerciseName(snapshot.exercise).trim();
+    final labelName = resolvedName.isNotEmpty
+        ? resolvedName
         : 'session_exercise_fallback'
             .trParams({'index': '${snapshot.index + 1}'});
 
@@ -99,6 +165,7 @@ class _ExerciseDraftCardState extends State<ExerciseDraftCard> {
     final cardRadius = widget.isGrouped ? 10.0 : 16.0;
     final fontScale = TextSizeManager.currentSize.scale;
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    final isDark = AppColors.isDark(context);
 
     return Obx(() {
       final pickingIdx = ctrl.pickingBisetIndex.value;
@@ -139,11 +206,22 @@ class _ExerciseDraftCardState extends State<ExerciseDraftCard> {
           ? AppColors.accentText(context)
           : AppColors.textMuted(context);
 
+      final activeGroup = _selectedMuscleGroup;
+      final query = _nameController.text;
+      final trimmedQuery = query.trim();
+      final catalog = ExerciseCatalog.instance;
+      final suggestions = activeGroup == null
+          ? const <ExerciseCatalogEntry>[]
+          : catalog.search(muscleGroup: activeGroup, query: query);
+      final hasExact = activeGroup != null &&
+          catalog.hasExactMatch(muscleGroup: activeGroup, query: query);
+      final showCustomAction = trimmedQuery.isNotEmpty && !hasExact;
+
       // ── Card inner content ───────────────────────────────────────────────────
       final content = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Title row: index · name · [link icon] · [trash icon]
+          // Title row: index · search/name · [clear] · [link icon] · [trash icon]
           Row(
             children: [
               Text(
@@ -153,10 +231,11 @@ class _ExerciseDraftCardState extends State<ExerciseDraftCard> {
                 color: AppColors.accentText(context),
                 tabular: true,
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 8),
               Expanded(
                 child: TextField(
                   controller: _nameController,
+                  focusNode: _nameFocusNode,
                   style: TextStyle(
                     fontFamily: 'Montserrat',
                     color: AppColors.textPrimary(context),
@@ -164,17 +243,61 @@ class _ExerciseDraftCardState extends State<ExerciseDraftCard> {
                     fontWeight: FontWeight.w500,
                   ),
                   decoration: InputDecoration(
-                    hintText: 'workouts_exercise_hint'.tr,
+                    prefixIcon: Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 12, 8, 12),
+                      child: Icon(
+                        Icons.search_rounded,
+                        size: 18,
+                        color: AppColors.textMuted(context),
+                      ),
+                    ),
+                    prefixIconConstraints: const BoxConstraints(
+                      minWidth: 28,
+                      minHeight: 28,
+                    ),
+                    suffixIcon: trimmedQuery.isNotEmpty
+                        ? IconButton(
+                            onPressed: () {
+                              setState(() {
+                                _nameController.clear();
+                                exercise.name = '';
+                                exercise.catalogId = null;
+                                exercise.isCustom = false;
+                                _showSuggestions = true;
+                              });
+                            },
+                            constraints: const BoxConstraints(
+                              minWidth: 48,
+                              minHeight: 48,
+                            ),
+                            padding: EdgeInsets.zero,
+                            icon: Icon(
+                              Icons.close_rounded,
+                              size: 18,
+                              color: AppColors.textMuted(context),
+                            ),
+                          )
+                        : null,
+                    hintText: 'workout_search_exercise_hint'.tr,
                     hintStyle: TextStyle(
                       fontFamily: 'Montserrat',
                       color: AppColors.textMuted(context),
-                      fontSize: 16 * fontScale,
+                      fontSize: 14 * fontScale,
                     ),
                     border: InputBorder.none,
                     isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                    contentPadding: const EdgeInsets.symmetric(vertical: 12),
                   ),
-                  onChanged: (val) => exercise.name = val,
+                  onChanged: (val) {
+                    setState(() {
+                      exercise.name = val;
+                      if (exercise.catalogId != null) {
+                        exercise.catalogId = null;
+                      }
+                      exercise.isCustom = false;
+                      _showSuggestions = true;
+                    });
+                  },
                 ),
               ),
               // ── Biset link icon (48x48dp hit target) ─────────────────────────
@@ -204,6 +327,175 @@ class _ExerciseDraftCardState extends State<ExerciseDraftCard> {
                 ),
             ],
           ),
+
+          // ── Muscle group selector chips (8 canonical groups) ─────────────────
+          const SizedBox(height: 6),
+          Text('workout_select_muscle_group'.tr)
+              .caption(color: AppColors.textMuted(context)),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: kCanonicalMuscleGroups.map((group) {
+              final selected = activeGroup == group;
+              return ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Center(
+                  widthFactor: 1,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => _selectMuscleGroup(group),
+                      child: AnimatedContainer(
+                        duration: disableAnimations
+                            ? Duration.zero
+                            : const Duration(milliseconds: 140),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 7,
+                        ),
+                        decoration: BoxDecoration(
+                          color: selected
+                              ? AppColors.primary100.withValues(alpha: 0.16)
+                              : AppColors.surfaceElevated(context),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: selected
+                                ? AppColors.primary100
+                                : AppColors.hairline(context),
+                          ),
+                        ),
+                        child: Text('muscle_group_$group'.tr).captionBold(
+                          color: selected
+                              ? AppColors.accentText(context)
+                              : AppColors.textMuted(context),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+
+          // ── Autocomplete results + explicit custom exercise option ────────────
+          if (_showSuggestions &&
+              (suggestions.isNotEmpty || showCustomAction)) ...[
+            const SizedBox(height: 8),
+            Container(
+              constraints: const BoxConstraints(maxHeight: 220),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceElevated(context),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.hairline(context)),
+              ),
+              child: ListView(
+                shrinkWrap: true,
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                children: [
+                  for (final entry in suggestions.take(6))
+                    InkWell(
+                      onTap: () => _selectCatalogEntry(entry),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 10,
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(entry.localizedName()).body2Bold(
+                                  color: AppColors.textPrimary(context),
+                                ),
+                              ),
+                              if (entry.equipment.isNotEmpty) ...[
+                                const SizedBox(width: 8),
+                                Text(entry.equipment).caption(
+                                  color: AppColors.textMuted(context),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (showCustomAction)
+                    InkWell(
+                      onTap: () => _selectCustomExercise(trimmedQuery),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 10,
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.add_circle_outline_rounded,
+                                size: 18,
+                                color: AppColors.accentText(context),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  '+ ${'workout_add_custom_exercise'.trParams({'name': trimmedQuery})}',
+                                ).body2Bold(
+                                  color: AppColors.accentText(context),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+
+          // ── Custom exercise inline notice (AC-12) ────────────────────────────
+          if (exercise.isCustom) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.fromLTRB(13, 10, 16, 10),
+              decoration: BoxDecoration(
+                color: isDark
+                    ? const Color(0xFF332614)
+                    : const Color(0xFFFFF4E5),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: isDark
+                      ? const Color(0xFF8C6226)
+                      : const Color(0xFFE0A858),
+                ),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.info_outline_rounded,
+                    size: 18,
+                    color: isDark
+                        ? const Color(0xFFF3B765)
+                        : const Color(0xFF8A5200),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text('workout_custom_exercise_notice'.tr).caption(
+                      color: isDark
+                          ? const Color(0xFFF7DFC2)
+                          : const Color(0xFF5C3700),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+
           // ── Divider + set/rep/weight inputs ─────────────────────────────────
           Divider(
             color: AppColors.hairline(context),
