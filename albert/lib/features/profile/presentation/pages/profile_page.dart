@@ -1,5 +1,7 @@
 import 'package:albert/features/login/presentation/getx/login_controller.dart';
 import 'package:albert/features/profile/presentation/getx/profile_controller.dart';
+import 'package:albert/features/tour/presentation/controllers/app_tour_controller.dart';
+import 'package:go_router/go_router.dart';
 import 'package:albert/features/profile/presentation/widgets/profile_avatar_picker.dart';
 import 'package:albert/features/profile/presentation/widgets/profile_font_size_picker.dart';
 import 'package:albert/features/profile/presentation/widgets/profile_language_selector.dart';
@@ -526,6 +528,34 @@ class _ProfilePageState extends State<ProfilePage> {
                   .body2Bold(color: AppColors.textPrimary(context)),
               const SizedBox(height: 8),
               _ThemeSegmentedControl(controller: c),
+              const SizedBox(height: 20),
+              OutlinedButton.icon(
+                onPressed: () {
+                  context.go(Routes.homePage);
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    final rootCtx = rootNavigatorKey.currentContext;
+                    if (rootCtx != null &&
+                        Get.isRegistered<AppTourController>()) {
+                      AppTourController.to.start(rootCtx);
+                    }
+                  });
+                },
+                icon: Icon(
+                  Icons.explore_outlined,
+                  color: AppColors.textPrimary(context),
+                  size: 18,
+                ),
+                label: Text('tour_replay_btn'.tr)
+                    .body2Bold(color: AppColors.textPrimary(context)),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(double.infinity, 48),
+                  padding: const EdgeInsets.fromLTRB(17, 13, 20, 13),
+                  side: BorderSide(color: AppColors.hairline(context)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+              ),
             ],
           ),
         ),

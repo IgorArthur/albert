@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 import '../../../profile/presentation/getx/profile_controller.dart';
+import '../../../tour/presentation/controllers/app_tour_controller.dart';
 import '../../../utils/go_router/files/routes.dart';
 import '../../../workouts/presentation/getx/workouts_controller.dart';
 import '../../data/datasources/onboarding_local_datasource.dart';
@@ -290,6 +291,9 @@ class OnboardingController extends GetxController {
       }
     }
     isSaving.value = false;
+    if (Get.isRegistered<AppTourController>()) {
+      AppTourController.to.scheduleAfterOnboarding();
+    }
     if (!skipped && !isSignedIn) {
       guestPlanReady.value = true;
       return;
@@ -302,6 +306,9 @@ class OnboardingController extends GetxController {
 
   void finishGuestOnboarding(BuildContext context) {
     guestPlanReady.value = false;
+    if (Get.isRegistered<AppTourController>()) {
+      AppTourController.to.scheduleAfterOnboarding();
+    }
     context.go(Routes.homePage);
   }
 

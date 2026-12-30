@@ -91,6 +91,7 @@ class WorkoutsController extends GetxController {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (_) => const AddWorkoutSheet(),
     );
@@ -115,6 +116,7 @@ class WorkoutsController extends GetxController {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (_) => const AddWorkoutSheet(),
     );

@@ -15,6 +15,7 @@ class Exercise extends HiveObject {
     this.imageUrl,
     this.videoUrl,
     this.isCustom = false,
+    this.equipment,
   });
 
   @HiveField(0) String name;
@@ -41,6 +42,9 @@ class Exercise extends HiveObject {
   /// True when the user explicitly created a custom exercise outside the catalog.
   @HiveField(9, defaultValue: false) bool isCustom;
 
+  /// Optional equipment key (`barbell`, `dumbbell`, `cable`, `machine`, `bodyweight`, `other`).
+  @HiveField(10) String? equipment;
+
   Exercise copyWith({
     String? name,
     int? sets,
@@ -54,6 +58,8 @@ class Exercise extends HiveObject {
     String? imageUrl,
     String? videoUrl,
     bool? isCustom,
+    String? equipment,
+    bool clearEquipment = false,
   }) {
     return Exercise(
       name: name ?? this.name,
@@ -66,6 +72,7 @@ class Exercise extends HiveObject {
       imageUrl: imageUrl ?? this.imageUrl,
       videoUrl: videoUrl ?? this.videoUrl,
       isCustom: isCustom ?? this.isCustom,
+      equipment: clearEquipment ? null : (equipment ?? this.equipment),
     );
   }
 
@@ -80,6 +87,7 @@ class Exercise extends HiveObject {
         if (imageUrl != null) 'imageUrl': imageUrl,
         if (videoUrl != null) 'videoUrl': videoUrl,
         if (isCustom) 'isCustom': isCustom,
+        if (equipment != null) 'equipment': equipment,
       };
 
   factory Exercise.fromMap(Map<String, dynamic> map) => Exercise(
@@ -93,5 +101,6 @@ class Exercise extends HiveObject {
         imageUrl: map['imageUrl'] as String?,
         videoUrl: map['videoUrl'] as String?,
         isCustom: map['isCustom'] as bool? ?? false,
+        equipment: map['equipment'] as String?,
       );
 }

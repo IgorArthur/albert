@@ -473,10 +473,50 @@ const Map<String, String> _en = {
   'muscle_group_glutes': 'Glutes',
   'muscle_group_cardio': 'Cardio',
   'workout_select_muscle_group': 'Select muscle group',
+  'workout_muscle_group_label': 'Muscle group',
+  'workout_exercise_label': 'Exercise',
+  'workout_search_pick_group_hint': 'Pick a muscle group to filter catalog',
+  'workout_search_in_group_hint': 'Search @group exercises...',
   'workout_search_exercise_hint': 'Search exercise in English or Portuguese',
   'workout_add_custom_exercise': 'Add "@name" as custom exercise',
+  'workout_add_exercise_btn': 'Add exercise',
+  'workout_custom_exercise_title': 'No demonstration images or videos',
   'workout_custom_exercise_notice':
-      "Custom exercises won't show demonstration images or videos.",
+      "Custom exercises don't have a visual guide. You can switch to a catalog exercise anytime.",
+  'workout_equipment_label': 'Equipment (optional)',
+  'workout_select_equipment': 'Select equipment',
+  'equipment_none': 'None / Any',
+  'equipment_barbell': 'Barbell',
+  'equipment_dumbbell': 'Dumbbell',
+  'equipment_cable': 'Cable',
+  'equipment_machine': 'Machine',
+  'equipment_bodyweight': 'Bodyweight',
+  'equipment_other': 'Other',
+  'workout_media_btn_tooltip': 'Exercise demo',
+  'workout_media_coming_soon_title': 'Media guide coming soon',
+  'workout_media_coming_soon_body':
+      'Images and videos for @name will be added in a future update.',
+  // ── Guided App Tour ───────────────────────────────────────────────────────
+  'tour_step_home_title': 'Start your workout',
+  'tour_step_home_body':
+      'Start your next routine in one tap — or create your first one when ready.',
+  'tour_step_workouts_title': 'Your routines',
+  'tour_step_workouts_body':
+      'Build routines by muscle group, search bilingual exercises, and pair bisets.',
+  'tour_step_coach_title': 'Coach Albert',
+  'tour_step_coach_body':
+      'Your 1-on-1 training partner: ask questions, adapt for pain, and get free warm-ups.',
+  'tour_step_progress_title': 'Your progress',
+  'tour_step_progress_body':
+      'Track your streak, 14-day consistency, levels, XP, and session history.',
+  'tour_step_profile_title': 'Profile & settings',
+  'tour_step_profile_body':
+      'Switch language (PT/EN), units (kg/lb), theme, text size, or replay this tour.',
+  'tour_btn_skip': 'Skip',
+  'tour_btn_back': 'Back',
+  'tour_btn_next': 'Next',
+  'tour_btn_done': 'Got it',
+  'tour_replay_btn': 'Replay app tour',
 };
 
 // ── Portuguese (Brazil) ───────────────────────────────────────────────────
@@ -951,8 +991,48 @@ const Map<String, String> _pt = {
   'muscle_group_glutes': 'Glúteos',
   'muscle_group_cardio': 'Cardio',
   'workout_select_muscle_group': 'Selecionar grupo muscular',
+  'workout_muscle_group_label': 'Grupo muscular',
+  'workout_exercise_label': 'Exercício',
+  'workout_search_pick_group_hint': 'Escolha um grupo muscular para filtrar',
+  'workout_search_in_group_hint': 'Buscar exercícios de @group...',
   'workout_search_exercise_hint': 'Buscar exercício em português ou inglês',
   'workout_add_custom_exercise': 'Adicionar "@name" como exercício personalizado',
+  'workout_add_exercise_btn': 'Adicionar exercício',
+  'workout_custom_exercise_title': 'Sem imagens ou vídeos de execução',
   'workout_custom_exercise_notice':
-      'Exercícios personalizados não exibem imagens ou vídeos de execução.',
+      'Exercícios personalizados não têm guia visual. Você pode trocar por um exercício do catálogo quando quiser.',
+  'workout_equipment_label': 'Equipamento (opcional)',
+  'workout_select_equipment': 'Selecionar equipamento',
+  'equipment_none': 'Nenhum / Qualquer',
+  'equipment_barbell': 'Barra',
+  'equipment_dumbbell': 'Halter',
+  'equipment_cable': 'Polia',
+  'equipment_machine': 'Máquina',
+  'equipment_bodyweight': 'Peso corporal',
+  'equipment_other': 'Outro',
+  'workout_media_btn_tooltip': 'Demonstração do exercício',
+  'workout_media_coming_soon_title': 'Guia visual em breve',
+  'workout_media_coming_soon_body':
+      'Imagens e vídeos de @name serão adicionados em uma próxima atualização.',
+  // ── Tour guiado do app ────────────────────────────────────────────────────
+  'tour_step_home_title': 'Comece seu treino',
+  'tour_step_home_body':
+      'Inicie sua próxima rotina em um toque — ou crie sua primeira ficha quando estiver pronto.',
+  'tour_step_workouts_title': 'Suas rotinas',
+  'tour_step_workouts_body':
+      'Monte fichas por grupo muscular, use a busca bilíngue de exercícios e combine bisets.',
+  'tour_step_coach_title': 'Coach Albert',
+  'tour_step_coach_body':
+      'Seu parceiro de treino 1-a-1: tire dúvidas, adapte dores e gere aquecimentos grátis.',
+  'tour_step_progress_title': 'Seu progresso',
+  'tour_step_progress_body':
+      'Acompanhe sua sequência, frequência de 14 dias, níveis, XP e histórico de sessões.',
+  'tour_step_profile_title': 'Ajustes e perfil',
+  'tour_step_profile_body':
+      'Mude idioma (PT/EN), unidades (kg/lb), tema, tamanho da fonte ou reveja este tour.',
+  'tour_btn_skip': 'Pular',
+  'tour_btn_back': 'Voltar',
+  'tour_btn_next': 'Próximo',
+  'tour_btn_done': 'Entendi',
+  'tour_replay_btn': 'Rever tour do app',
 };

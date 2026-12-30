@@ -19,6 +19,25 @@ const List<String> kCanonicalMuscleGroups = <String>[
   'cardio',
 ];
 
+/// Canonical equipment identifiers for the optional equipment dropdown.
+const List<String> kCanonicalEquipment = <String>[
+  'barbell',
+  'dumbbell',
+  'cable',
+  'machine',
+  'bodyweight',
+  'other',
+];
+
+/// Maps raw catalog equipment strings (e.g. `cardio_machine`) to [kCanonicalEquipment].
+String normalizeEquipmentKey(String? raw) {
+  final value = (raw ?? '').trim().toLowerCase();
+  if (value.isEmpty) return '';
+  if (value == 'cardio_machine') return 'machine';
+  if (kCanonicalEquipment.contains(value)) return value;
+  return 'other';
+}
+
 /// Immutable catalog entry loaded from `assets/data/exercise_catalog.json`.
 class ExerciseCatalogEntry {
   const ExerciseCatalogEntry({
@@ -159,14 +178,20 @@ class ExerciseCatalog {
   }
 
   /// Searches within [muscleGroup] across both `pt` and `en` names,
-  /// ignoring case and diacritics.
+  /// ignoring case and diacritics. Optionally filters by canonical [equipment].
   List<ExerciseCatalogEntry> search({
     required String muscleGroup,
     required String query,
+    String? equipment,
   }) {
     final normalized = normalize(query);
-    final groupEntries = byMuscleGroup(muscleGroup);
-    if (normalized.isEmpty) return groupEntries;
+    final eqFilter =
+        (equipment != null && equipment.trim().isNotEmpty) ? equipment.trim() : null;
+    final groupEntries = byMuscleGroup(muscleGroup).where((e) {
+      if (eqFilter == null) return true;
+      return normalizeEquipmentKey(e.equipment) == eqFilter;
+    });
+    if (normalized.isEmpty) return groupEntries.toList();
     return groupEntries.where((e) => e.matchesQuery(normalized)).toList();
   }
 

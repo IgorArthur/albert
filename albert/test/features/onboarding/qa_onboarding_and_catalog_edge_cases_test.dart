@@ -387,7 +387,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Peito'));
+      await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Peito').last);
       await tester.pumpAndSettle();
 
       await tester.enterText(find.byType(TextField).first, 'Supino diferente');
@@ -398,7 +400,13 @@ void main() {
 
       expect(exercise.isCustom, isTrue);
       expect(
-        find.text('Exercícios personalizados não exibem imagens ou vídeos de execução.'),
+        find.text('Sem imagens ou vídeos de execução'),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'Exercícios personalizados não têm guia visual. Você pode trocar por um exercício do catálogo quando quiser.',
+        ),
         findsOneWidget,
       );
     });

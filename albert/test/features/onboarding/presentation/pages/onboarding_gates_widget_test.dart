@@ -236,8 +236,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Select Arms muscle group
-    await tester.tap(find.text('Arms'));
+    // Select Arms muscle group via dropdown
+    await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Arms').last);
     await tester.pumpAndSettle();
 
     // Type diacritic-less query matching Portuguese "Tríceps corda na polia"
@@ -256,7 +258,13 @@ void main() {
     expect(exercise.isCustom, isTrue);
     expect(exercise.catalogId, isNull);
     expect(
-      find.text("Custom exercises won't show demonstration images or videos."),
+      find.text('No demonstration images or videos'),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        "Custom exercises don't have a visual guide. You can switch to a catalog exercise anytime.",
+      ),
       findsOneWidget,
     );
   });

@@ -26,7 +26,7 @@ class ExerciseNumberInput extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-          ).overline(color: AppColors.textMuted(context)),
+          ).captionBold(color: AppColors.textMuted(context)),
           const SizedBox(height: 6),
           ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 48),

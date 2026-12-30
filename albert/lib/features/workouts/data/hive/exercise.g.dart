@@ -27,13 +27,14 @@ class ExerciseAdapter extends TypeAdapter<Exercise> {
       imageUrl: fields[7] as String?,
       videoUrl: fields[8] as String?,
       isCustom: fields[9] == null ? false : fields[9] as bool,
+      equipment: fields[10] as String?,
     );
   }
 
   @override
   void write(BinaryWriter writer, Exercise obj) {
     writer
-      ..writeByte(10)
+      ..writeByte(11)
       ..writeByte(0)
       ..write(obj.name)
       ..writeByte(1)
@@ -53,7 +54,9 @@ class ExerciseAdapter extends TypeAdapter<Exercise> {
       ..writeByte(8)
       ..write(obj.videoUrl)
       ..writeByte(9)
-      ..write(obj.isCustom);
+      ..write(obj.isCustom)
+      ..writeByte(10)
+      ..write(obj.equipment);
   }
 
   @override

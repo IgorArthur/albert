@@ -62,14 +62,13 @@ class _AddWorkoutSheetState extends State<AddWorkoutSheet> {
   @override
   Widget build(BuildContext context) {
     final controller = WorkoutsController.to;
-    final topPadding = MediaQuery.of(context).viewPadding.top;
     final bottomPadding = MediaQuery.of(context).viewPadding.bottom;
     final fontScale = TextSizeManager.currentSize.scale;
     final isDark = AppColors.isDark(context);
 
     return ConstrainedBox(
       constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.88,
+        maxHeight: MediaQuery.of(context).size.height * 0.90,
       ),
       child: ClipRRect(
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
@@ -81,7 +80,7 @@ class _AddWorkoutSheetState extends State<AddWorkoutSheet> {
                 padding: EdgeInsets.only(
                   left: 16,
                   right: 16,
-                  top: topPadding > 0 ? topPadding + 16 : 24,
+                  top: 24,
                   bottom: bottomPadding > 0 ? bottomPadding + 16 : 24,
                 ),
                 child: Column(
@@ -123,6 +122,8 @@ class _AddWorkoutSheetState extends State<AddWorkoutSheet> {
                     Flexible(
                       child: SingleChildScrollView(
                         controller: _scrollController,
+                        keyboardDismissBehavior:
+                            ScrollViewKeyboardDismissBehavior.onDrag,
                         physics: const BouncingScrollPhysics(),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -174,67 +175,9 @@ class _AddWorkoutSheetState extends State<AddWorkoutSheet> {
                             const SizedBox(height: 8),
                             const RoutineIconSelector(),
                             const SizedBox(height: 24),
-                            // EXERCISES header (+ Add secondary surface pill, >= 48dp, -3px optical trim)
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Expanded(
-                                  child: Text('workouts_exercises'.tr).overline(
-                                    color: AppColors.textMuted(sheetContext),
-                                  ),
-                                ),
-                                Material(
-                                  color: AppColors.surfaceElevated(sheetContext),
-                                  borderRadius: BorderRadius.circular(24),
-                                  child: InkWell(
-                                    onTap: () => _onAddExercise(
-                                      sheetContext,
-                                      controller,
-                                    ),
-                                    borderRadius: BorderRadius.circular(24),
-                                    child: ConstrainedBox(
-                                      constraints: const BoxConstraints(
-                                        minWidth: 48,
-                                        minHeight: 48,
-                                      ),
-                                      child: Container(
-                                        padding: const EdgeInsets.fromLTRB(
-                                          13,
-                                          8,
-                                          16,
-                                          8,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          borderRadius:
-                                              BorderRadius.circular(24),
-                                          border: Border.all(
-                                            color:
-                                                AppColors.hairline(sheetContext),
-                                          ),
-                                        ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Icon(
-                                              Icons.add_rounded,
-                                              color: AppColors.accentText(
-                                                sheetContext,
-                                              ),
-                                              size: 18,
-                                            ),
-                                            const SizedBox(width: 6),
-                                            Text('workouts_add'.tr).captionBold(
-                                              color: AppColors.accentText(
-                                                sheetContext,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
+                            // EXERCISES header
+                            Text('workouts_exercises'.tr).overline(
+                              color: AppColors.textMuted(sheetContext),
                             ),
                             const SizedBox(height: 10),
                             // ── Biset banner (dashed, reactive) ──────────────
@@ -455,6 +398,77 @@ class _AddWorkoutSheetState extends State<AddWorkoutSheet> {
 
                               return Column(children: widgets);
                             }),
+                            // ── Dashed Add Exercise button at end of list ──────
+                            CustomPaint(
+                              painter: DashedBorderPainter(
+                                color: isDark
+                                    ? Colors.white.withValues(alpha: 0.24)
+                                    : Colors.black.withValues(alpha: 0.24),
+                                radius: 16,
+                                strokeWidth: 1.2,
+                                dashLength: 5,
+                                gapLength: 4,
+                              ),
+                              child: Material(
+                                color: Colors.transparent,
+                                borderRadius: BorderRadius.circular(16),
+                                child: InkWell(
+                                  onTap: () => _onAddExercise(
+                                    sheetContext,
+                                    controller,
+                                  ),
+                                  borderRadius: BorderRadius.circular(16),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 14,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        CustomPaint(
+                                          painter: DashedBorderPainter(
+                                            color: isDark
+                                                ? Colors.white
+                                                    .withValues(alpha: 0.28)
+                                                : Colors.black
+                                                    .withValues(alpha: 0.28),
+                                            radius: 10,
+                                            strokeWidth: 1.2,
+                                            dashLength: 4,
+                                            gapLength: 3,
+                                          ),
+                                          child: SizedBox(
+                                            width: 36,
+                                            height: 36,
+                                            child: Icon(
+                                              Icons.add_rounded,
+                                              size: 20,
+                                              color: AppColors.textMuted(
+                                                sheetContext,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 14),
+                                        Expanded(
+                                          child: Text(
+                                            'workout_add_exercise_btn'.tr,
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ).subtitle2(
+                                            color: AppColors.textPrimary(
+                                              sheetContext,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
                           ],
                         ),
                       ),
@@ -473,7 +487,7 @@ class _AddWorkoutSheetState extends State<AddWorkoutSheet> {
                         minimumSize: const Size.fromHeight(52),
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(26),
+                          borderRadius: BorderRadius.circular(16),
                         ),
                         elevation: 0,
                       ),
