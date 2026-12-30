@@ -425,6 +425,98 @@ const Map<String, String> _en = {
   'ob_limit_shoulder': 'Shoulder',
   'ob_limit_wrist': 'Wrist/elbow',
   'ob_limit_mobility': 'Mobility/wheelchair',
+
+  // ── Onboarding Basic Profile & Choice Gate ──────────────────────────────
+  'onboarding_profile_title': 'Tell us about you',
+  'onboarding_profile_subtitle':
+      'Used to adapt training volume and loads safely.',
+  'onboarding_profile_subtitle_google':
+      'We got your name from Google. Add the details below to personalize your training safely.',
+  'onboarding_edit_name': 'Edit',
+  'onboarding_field_name': 'Name',
+  'onboarding_field_birthdate': 'Birthdate',
+  'onboarding_birthdate_hint': 'MM/DD/YYYY',
+  'onboarding_field_height': 'Height',
+  'onboarding_field_weight': 'Weight',
+  'onboarding_field_height_optional': 'Height (optional)',
+  'onboarding_field_weight_optional': 'Weight (optional)',
+  'onboarding_units_metric': 'cm / kg',
+  'onboarding_units_imperial': 'in / lb',
+  'onboarding_continue_cta': 'Continue',
+  'onboarding_error_name': 'Enter your name',
+  'onboarding_error_birthdate': 'Enter a valid birthdate (minimum 12 years old)',
+  'onboarding_error_height': 'Enter a valid height',
+  'onboarding_error_weight': 'Enter a valid weight',
+  'onboarding_choice_title': 'Want Albert to build your workout plan?',
+  'onboarding_choice_subtitle':
+      'Answer 4 quick questions and get a plan tailored to your age, goal, and schedule.',
+  'onboarding_choice_recommended': 'Recommended',
+  'onboarding_choice_build_title': 'Yes, build my plan',
+  'onboarding_choice_build_desc':
+      'Guided setup tailored to your profile (~1 min).',
+  'onboarding_choice_manual_title': "No, I'll create my own",
+  'onboarding_choice_manual_desc':
+      'Go straight to the app and build routines manually.',
+  'onboarding_disclaimer_checkbox':
+      'I confirm I am fit for physical exercise and accept the health terms.',
+  'onboarding_disclaimer_cta': 'Confirm and continue',
+  'onboarding_plan_ready_title': 'Your plan is ready',
+  'onboarding_plan_ready_cta': 'Go to workouts',
+
+  // ── Muscle Groups & Bilingual Exercise Catalog ──────────────────────────
+  'muscle_group_chest': 'Chest',
+  'muscle_group_back': 'Back',
+  'muscle_group_legs': 'Legs',
+  'muscle_group_shoulders': 'Shoulders',
+  'muscle_group_arms': 'Arms',
+  'muscle_group_core': 'Core',
+  'muscle_group_glutes': 'Glutes',
+  'muscle_group_cardio': 'Cardio',
+  'workout_select_muscle_group': 'Select muscle group',
+  'workout_muscle_group_label': 'Muscle group',
+  'workout_exercise_label': 'Exercise',
+  'workout_search_pick_group_hint': 'Pick a muscle group to filter catalog',
+  'workout_search_in_group_hint': 'Search @group exercises...',
+  'workout_search_exercise_hint': 'Search exercise in English or Portuguese',
+  'workout_add_custom_exercise': 'Add "@name" as custom exercise',
+  'workout_add_exercise_btn': 'Add exercise',
+  'workout_custom_exercise_title': 'No demonstration images or videos',
+  'workout_custom_exercise_notice':
+      "Custom exercises don't have a visual guide. You can switch to a catalog exercise anytime.",
+  'workout_equipment_label': 'Equipment (optional)',
+  'workout_select_equipment': 'Select equipment',
+  'equipment_none': 'None / Any',
+  'equipment_barbell': 'Barbell',
+  'equipment_dumbbell': 'Dumbbell',
+  'equipment_cable': 'Cable',
+  'equipment_machine': 'Machine',
+  'equipment_bodyweight': 'Bodyweight',
+  'equipment_other': 'Other',
+  'workout_media_btn_tooltip': 'Exercise demo',
+  'workout_media_coming_soon_title': 'Media guide coming soon',
+  'workout_media_coming_soon_body':
+      'Images and videos for @name will be added in a future update.',
+  // ── Guided App Tour ───────────────────────────────────────────────────────
+  'tour_step_home_title': 'Start your workout',
+  'tour_step_home_body':
+      'Start your next routine in one tap — or create your first one when ready.',
+  'tour_step_workouts_title': 'Your routines',
+  'tour_step_workouts_body':
+      'Build routines by muscle group, search bilingual exercises, and pair bisets.',
+  'tour_step_coach_title': 'Coach Albert',
+  'tour_step_coach_body':
+      'Your 1-on-1 training partner: ask questions, adapt for pain, and get free warm-ups.',
+  'tour_step_progress_title': 'Your progress',
+  'tour_step_progress_body':
+      'Track your streak, 14-day consistency, levels, XP, and session history.',
+  'tour_step_profile_title': 'Profile & settings',
+  'tour_step_profile_body':
+      'Switch language (PT/EN), units (kg/lb), theme, text size, or replay this tour.',
+  'tour_btn_skip': 'Skip',
+  'tour_btn_back': 'Back',
+  'tour_btn_next': 'Next',
+  'tour_btn_done': 'Got it',
+  'tour_replay_btn': 'Replay app tour',
 };
 
 // ── Portuguese (Brazil) ───────────────────────────────────────────────────
@@ -851,4 +943,96 @@ const Map<String, String> _pt = {
   'ob_limit_shoulder': 'Ombro',
   'ob_limit_wrist': 'Punho/cotovelo',
   'ob_limit_mobility': 'Mobilidade/cadeira de rodas',
+
+  // ── Onboarding Basic Profile & Choice Gate ──────────────────────────────
+  'onboarding_profile_title': 'Conte sobre você',
+  'onboarding_profile_subtitle':
+      'Usado para adaptar volume e cargas com segurança.',
+  'onboarding_profile_subtitle_google':
+      'Pegamos seu nome da conta Google. Complete os dados abaixo para personalizar seu treino com segurança.',
+  'onboarding_edit_name': 'Editar',
+  'onboarding_field_name': 'Nome',
+  'onboarding_field_birthdate': 'Data de nascimento',
+  'onboarding_birthdate_hint': 'DD/MM/AAAA',
+  'onboarding_field_height': 'Altura',
+  'onboarding_field_weight': 'Peso',
+  'onboarding_field_height_optional': 'Altura (opcional)',
+  'onboarding_field_weight_optional': 'Peso (opcional)',
+  'onboarding_units_metric': 'cm / kg',
+  'onboarding_units_imperial': 'in / lb',
+  'onboarding_continue_cta': 'Continuar',
+  'onboarding_error_name': 'Informe seu nome',
+  'onboarding_error_birthdate': 'Informe uma data válida (mínimo 12 anos)',
+  'onboarding_error_height': 'Informe uma altura válida',
+  'onboarding_error_weight': 'Informe um peso válido',
+  'onboarding_choice_title': 'Quer que o Albert monte seu plano de treino?',
+  'onboarding_choice_subtitle':
+      'Responda 4 perguntas rápidas e receba um treino adaptado à sua idade, objetivo e rotina.',
+  'onboarding_choice_recommended': 'Recomendado',
+  'onboarding_choice_build_title': 'Sim, montar meu plano',
+  'onboarding_choice_build_desc':
+      'Criação guiada para o seu perfil (~1 min).',
+  'onboarding_choice_manual_title': 'Não, vou criar o meu',
+  'onboarding_choice_manual_desc':
+      'Ir direto para o app e montar suas fichas manualmente.',
+  'onboarding_disclaimer_checkbox':
+      'Confirmo que estou apto para exercícios físicos e aceito os termos de saúde.',
+  'onboarding_disclaimer_cta': 'Confirmar e continuar',
+  'onboarding_plan_ready_title': 'Seu plano está pronto',
+  'onboarding_plan_ready_cta': 'Ir para treinos',
+
+  // ── Muscle Groups & Bilingual Exercise Catalog ──────────────────────────
+  'muscle_group_chest': 'Peito',
+  'muscle_group_back': 'Costas',
+  'muscle_group_legs': 'Pernas',
+  'muscle_group_shoulders': 'Ombros',
+  'muscle_group_arms': 'Braços',
+  'muscle_group_core': 'Core',
+  'muscle_group_glutes': 'Glúteos',
+  'muscle_group_cardio': 'Cardio',
+  'workout_select_muscle_group': 'Selecionar grupo muscular',
+  'workout_muscle_group_label': 'Grupo muscular',
+  'workout_exercise_label': 'Exercício',
+  'workout_search_pick_group_hint': 'Escolha um grupo muscular para filtrar',
+  'workout_search_in_group_hint': 'Buscar exercícios de @group...',
+  'workout_search_exercise_hint': 'Buscar exercício em português ou inglês',
+  'workout_add_custom_exercise': 'Adicionar "@name" como exercício personalizado',
+  'workout_add_exercise_btn': 'Adicionar exercício',
+  'workout_custom_exercise_title': 'Sem imagens ou vídeos de execução',
+  'workout_custom_exercise_notice':
+      'Exercícios personalizados não têm guia visual. Você pode trocar por um exercício do catálogo quando quiser.',
+  'workout_equipment_label': 'Equipamento (opcional)',
+  'workout_select_equipment': 'Selecionar equipamento',
+  'equipment_none': 'Nenhum / Qualquer',
+  'equipment_barbell': 'Barra',
+  'equipment_dumbbell': 'Halter',
+  'equipment_cable': 'Polia',
+  'equipment_machine': 'Máquina',
+  'equipment_bodyweight': 'Peso corporal',
+  'equipment_other': 'Outro',
+  'workout_media_btn_tooltip': 'Demonstração do exercício',
+  'workout_media_coming_soon_title': 'Guia visual em breve',
+  'workout_media_coming_soon_body':
+      'Imagens e vídeos de @name serão adicionados em uma próxima atualização.',
+  // ── Tour guiado do app ────────────────────────────────────────────────────
+  'tour_step_home_title': 'Comece seu treino',
+  'tour_step_home_body':
+      'Inicie sua próxima rotina em um toque — ou crie sua primeira ficha quando estiver pronto.',
+  'tour_step_workouts_title': 'Suas rotinas',
+  'tour_step_workouts_body':
+      'Monte fichas por grupo muscular, use a busca bilíngue de exercícios e combine bisets.',
+  'tour_step_coach_title': 'Coach Albert',
+  'tour_step_coach_body':
+      'Seu parceiro de treino 1-a-1: tire dúvidas, adapte dores e gere aquecimentos grátis.',
+  'tour_step_progress_title': 'Seu progresso',
+  'tour_step_progress_body':
+      'Acompanhe sua sequência, frequência de 14 dias, níveis, XP e histórico de sessões.',
+  'tour_step_profile_title': 'Ajustes e perfil',
+  'tour_step_profile_body':
+      'Mude idioma (PT/EN), unidades (kg/lb), tema, tamanho da fonte ou reveja este tour.',
+  'tour_btn_skip': 'Pular',
+  'tour_btn_back': 'Voltar',
+  'tour_btn_next': 'Próximo',
+  'tour_btn_done': 'Entendi',
+  'tour_replay_btn': 'Rever tour do app',
 };

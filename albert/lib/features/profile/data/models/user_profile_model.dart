@@ -19,8 +19,8 @@ class UserProfileModel extends UserProfile {
       displayName: json['displayName'] as String? ?? '',
       photoUrl: json['photoUrl'] as String? ?? '',
       avatar: json['avatar'] as String? ?? '💪',
-      heightCm: (json['heightCm'] as num?)?.toDouble() ?? 180.0,
-      weightKg: (json['weightKg'] as num?)?.toDouble() ?? 75.0,
+      heightCm: (json['heightCm'] as num?)?.toDouble() ?? 0.0,
+      weightKg: (json['weightKg'] as num?)?.toDouble() ?? 0.0,
       dateOfBirth: json['dateOfBirth'] != null
           ? DateTime.tryParse(json['dateOfBirth'] as String)
           : null,

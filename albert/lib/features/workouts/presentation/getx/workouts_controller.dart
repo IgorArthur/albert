@@ -91,6 +91,7 @@ class WorkoutsController extends GetxController {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (_) => const AddWorkoutSheet(),
     );
@@ -115,6 +116,7 @@ class WorkoutsController extends GetxController {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (_) => const AddWorkoutSheet(),
     );
@@ -194,7 +196,7 @@ class WorkoutsController extends GetxController {
     newRoutineIcon.value = routine.icon;
     newRoutineExercises.assignAll(
       routine.exercises
-          .map((e) => Exercise(name: e.name, sets: e.sets, reps: e.reps, kg: e.kg))
+          .map((e) => e.copyWith(clearBiset: true))
           .toList(),
     );
     _resetBisetState();
@@ -210,12 +212,9 @@ class WorkoutsController extends GetxController {
   List<Exercise> _draftExercisesWithBisets() {
     return [
       for (var i = 0; i < newRoutineExercises.length; i++)
-        Exercise(
-          name: newRoutineExercises[i].name,
-          sets: newRoutineExercises[i].sets,
-          reps: newRoutineExercises[i].reps,
-          kg: newRoutineExercises[i].kg,
+        newRoutineExercises[i].copyWith(
           bisetWith: bisetLinks[i],
+          clearBiset: bisetLinks[i] == null,
         ),
     ];
   }
@@ -470,21 +469,9 @@ class WorkoutsController extends GetxController {
 
 // ─── JSON helpers ───────────────────────────────────────────────────────────
 
-Map<String, dynamic> _exerciseToJson(Exercise e) => {
-      'name': e.name,
-      'sets': e.sets,
-      'reps': e.reps,
-      'kg': e.kg,
-      if (e.bisetWith != null) 'bisetWith': e.bisetWith,
-    };
+Map<String, dynamic> _exerciseToJson(Exercise e) => e.toMap();
 
-Exercise _exerciseFromJson(Map<String, dynamic> json) => Exercise(
-      name: json['name'] as String? ?? '',
-      sets: json['sets'] as int? ?? 0,
-      reps: json['reps'] as int? ?? 0,
-      kg: (json['kg'] as num?)?.toDouble() ?? 0.0,
-      bisetWith: (json['bisetWith'] as num?)?.toInt(),
-    );
+Exercise _exerciseFromJson(Map<String, dynamic> json) => Exercise.fromMap(json);
 
 Map<String, dynamic> routineToMap(Routine r) => {
       'id': r.id,

@@ -1,0 +1,517 @@
+{
+  "version": 1,
+  "exercises": [
+    {
+      "id": "chest_barbell_bench_press",
+      "name": { "pt": "Supino reto com barra", "en": "Barbell bench press" },
+      "muscleGroup": "chest",
+      "equipment": "barbell",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "chest_incline_dumbbell_press",
+      "name": { "pt": "Supino inclinado com halteres", "en": "Incline dumbbell press" },
+      "muscleGroup": "chest",
+      "equipment": "dumbbell",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "chest_dumbbell_bench_press",
+      "name": { "pt": "Supino reto com halteres", "en": "Dumbbell bench press" },
+      "muscleGroup": "chest",
+      "equipment": "dumbbell",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "chest_machine_chest_press",
+      "name": { "pt": "Supino na máquina", "en": "Machine chest press" },
+      "muscleGroup": "chest",
+      "equipment": "machine",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "chest_cable_crossover",
+      "name": { "pt": "Crucifixo na polia", "en": "Cable crossover" },
+      "muscleGroup": "chest",
+      "equipment": "cable",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "chest_dumbbell_fly",
+      "name": { "pt": "Crucifixo com halteres", "en": "Dumbbell fly" },
+      "muscleGroup": "chest",
+      "equipment": "dumbbell",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "chest_pec_deck",
+      "name": { "pt": "Peck deck (voador)", "en": "Pec deck fly" },
+      "muscleGroup": "chest",
+      "equipment": "machine",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "chest_push_up",
+      "name": { "pt": "Flexão de braço", "en": "Push-up" },
+      "muscleGroup": "chest",
+      "equipment": "bodyweight",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "back_lat_pulldown",
+      "name": { "pt": "Puxada frontal na polia", "en": "Lat pulldown" },
+      "muscleGroup": "back",
+      "equipment": "cable",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "back_barbell_row",
+      "name": { "pt": "Remada curvada com barra", "en": "Barbell row" },
+      "muscleGroup": "back",
+      "equipment": "barbell",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "back_single_arm_dumbbell_row",
+      "name": { "pt": "Remada unilateral com halter", "en": "Single-arm dumbbell row" },
+      "muscleGroup": "back",
+      "equipment": "dumbbell",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "back_seated_cable_row",
+      "name": { "pt": "Remada baixa na polia", "en": "Seated cable row" },
+      "muscleGroup": "back",
+      "equipment": "cable",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "back_chest_supported_row",
+      "name": { "pt": "Remada apoiada na máquina", "en": "Chest-supported machine row" },
+      "muscleGroup": "back",
+      "equipment": "machine",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "back_pull_up",
+      "name": { "pt": "Barra fixa", "en": "Pull-up" },
+      "muscleGroup": "back",
+      "equipment": "bodyweight",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "back_inverted_row",
+      "name": { "pt": "Remada invertida", "en": "Inverted row" },
+      "muscleGroup": "back",
+      "equipment": "bodyweight",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "back_straight_arm_pulldown",
+      "name": { "pt": "Pulldown com braços estendidos", "en": "Straight-arm pulldown" },
+      "muscleGroup": "back",
+      "equipment": "cable",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "legs_barbell_squat",
+      "name": { "pt": "Agachamento livre com barra", "en": "Barbell squat" },
+      "muscleGroup": "legs",
+      "equipment": "barbell",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "legs_leg_press_45",
+      "name": { "pt": "Leg press 45°", "en": "Leg press 45°" },
+      "muscleGroup": "legs",
+      "equipment": "machine",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "legs_goblet_squat",
+      "name": { "pt": "Agachamento goblet", "en": "Goblet squat" },
+      "muscleGroup": "legs",
+      "equipment": "dumbbell",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "legs_romanian_deadlift",
+      "name": { "pt": "Levantamento terra romeno", "en": "Romanian deadlift" },
+      "muscleGroup": "legs",
+      "equipment": "barbell",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "legs_leg_extension",
+      "name": { "pt": "Cadeira extensora", "en": "Leg extension" },
+      "muscleGroup": "legs",
+      "equipment": "machine",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "legs_seated_leg_curl",
+      "name": { "pt": "Cadeira flexora", "en": "Seated leg curl" },
+      "muscleGroup": "legs",
+      "equipment": "machine",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "legs_bulgarian_split_squat",
+      "name": { "pt": "Agachamento búlgaro", "en": "Bulgarian split squat" },
+      "muscleGroup": "legs",
+      "equipment": "dumbbell",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "legs_standing_calf_raise",
+      "name": { "pt": "Panturrilha em pé", "en": "Standing calf raise" },
+      "muscleGroup": "legs",
+      "equipment": "machine",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "shoulders_overhead_press",
+      "name": { "pt": "Desenvolvimento com barra", "en": "Overhead press" },
+      "muscleGroup": "shoulders",
+      "equipment": "barbell",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "shoulders_dumbbell_shoulder_press",
+      "name": { "pt": "Desenvolvimento com halteres", "en": "Dumbbell shoulder press" },
+      "muscleGroup": "shoulders",
+      "equipment": "dumbbell",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "shoulders_lateral_raise",
+      "name": { "pt": "Elevação lateral", "en": "Lateral raise" },
+      "muscleGroup": "shoulders",
+      "equipment": "dumbbell",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "shoulders_front_raise",
+      "name": { "pt": "Elevação frontal", "en": "Front raise" },
+      "muscleGroup": "shoulders",
+      "equipment": "dumbbell",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "shoulders_face_pull",
+      "name": { "pt": "Face pull na polia", "en": "Face pull" },
+      "muscleGroup": "shoulders",
+      "equipment": "cable",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "shoulders_reverse_pec_deck",
+      "name": { "pt": "Crucifixo inverso na máquina", "en": "Reverse pec deck" },
+      "muscleGroup": "shoulders",
+      "equipment": "machine",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "shoulders_arnold_press",
+      "name": { "pt": "Desenvolvimento Arnold", "en": "Arnold press" },
+      "muscleGroup": "shoulders",
+      "equipment": "dumbbell",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "shoulders_pike_push_up",
+      "name": { "pt": "Flexão pike", "en": "Pike push-up" },
+      "muscleGroup": "shoulders",
+      "equipment": "bodyweight",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "arms_barbell_bicep_curl",
+      "name": { "pt": "Rosca direta com barra", "en": "Barbell bicep curl" },
+      "muscleGroup": "arms",
+      "equipment": "barbell",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "arms_dumbbell_bicep_curl",
+      "name": { "pt": "Rosca alternada com halteres", "en": "Dumbbell bicep curl" },
+      "muscleGroup": "arms",
+      "equipment": "dumbbell",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "arms_hammer_curl",
+      "name": { "pt": "Rosca martelo", "en": "Hammer curl" },
+      "muscleGroup": "arms",
+      "equipment": "dumbbell",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "arms_preacher_curl",
+      "name": { "pt": "Rosca Scott", "en": "Preacher curl" },
+      "muscleGroup": "arms",
+      "equipment": "barbell",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "arms_cable_tricep_pushdown",
+      "name": { "pt": "Tríceps corda na polia", "en": "Cable tricep pushdown" },
+      "muscleGroup": "arms",
+      "equipment": "cable",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "arms_overhead_tricep_extension",
+      "name": { "pt": "Tríceps francês com halter", "en": "Overhead tricep extension" },
+      "muscleGroup": "arms",
+      "equipment": "dumbbell",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "arms_skull_crusher",
+      "name": { "pt": "Tríceps testa com barra", "en": "Skull crusher" },
+      "muscleGroup": "arms",
+      "equipment": "barbell",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "arms_bench_dip",
+      "name": { "pt": "Mergulho no banco", "en": "Bench dip" },
+      "muscleGroup": "arms",
+      "equipment": "bodyweight",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "core_plank",
+      "name": { "pt": "Prancha abdominal", "en": "Plank" },
+      "muscleGroup": "core",
+      "equipment": "bodyweight",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "core_side_plank",
+      "name": { "pt": "Prancha lateral", "en": "Side plank" },
+      "muscleGroup": "core",
+      "equipment": "bodyweight",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "core_crunch",
+      "name": { "pt": "Abdominal supra", "en": "Crunch" },
+      "muscleGroup": "core",
+      "equipment": "bodyweight",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "core_hanging_leg_raise",
+      "name": { "pt": "Elevação de pernas na barra", "en": "Hanging leg raise" },
+      "muscleGroup": "core",
+      "equipment": "bodyweight",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "core_cable_crunch",
+      "name": { "pt": "Abdominal na polia", "en": "Cable crunch" },
+      "muscleGroup": "core",
+      "equipment": "cable",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "core_dead_bug",
+      "name": { "pt": "Dead bug (inseto morto)", "en": "Dead bug" },
+      "muscleGroup": "core",
+      "equipment": "bodyweight",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "core_russian_twist",
+      "name": { "pt": "Torção russa", "en": "Russian twist" },
+      "muscleGroup": "core",
+      "equipment": "bodyweight",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "core_pallof_press",
+      "name": { "pt": "Pallof press na polia", "en": "Pallof press" },
+      "muscleGroup": "core",
+      "equipment": "cable",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "glutes_barbell_hip_thrust",
+      "name": { "pt": "Elevação pélvica com barra", "en": "Barbell hip thrust" },
+      "muscleGroup": "glutes",
+      "equipment": "barbell",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "glutes_glute_bridge",
+      "name": { "pt": "Ponte de glúteos", "en": "Glute bridge" },
+      "muscleGroup": "glutes",
+      "equipment": "bodyweight",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "glutes_cable_kickback",
+      "name": { "pt": "Glúteo coice na polia", "en": "Cable glute kickback" },
+      "muscleGroup": "glutes",
+      "equipment": "cable",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "glutes_hip_abduction_machine",
+      "name": { "pt": "Cadeira abdutora", "en": "Hip abduction machine" },
+      "muscleGroup": "glutes",
+      "equipment": "machine",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "glutes_step_up",
+      "name": { "pt": "Subida no banco (step-up)", "en": "Step-up" },
+      "muscleGroup": "glutes",
+      "equipment": "dumbbell",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "glutes_sumo_squat",
+      "name": { "pt": "Agachamento sumô", "en": "Sumo squat" },
+      "muscleGroup": "glutes",
+      "equipment": "dumbbell",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "glutes_reverse_lunge",
+      "name": { "pt": "Afundo reverso", "en": "Reverse lunge" },
+      "muscleGroup": "glutes",
+      "equipment": "dumbbell",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "glutes_single_leg_glute_bridge",
+      "name": { "pt": "Ponte de glúteos unilateral", "en": "Single-leg glute bridge" },
+      "muscleGroup": "glutes",
+      "equipment": "bodyweight",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "cardio_treadmill_walk",
+      "name": { "pt": "Caminhada na esteira", "en": "Treadmill walk" },
+      "muscleGroup": "cardio",
+      "equipment": "cardio_machine",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "cardio_treadmill_run",
+      "name": { "pt": "Corrida na esteira", "en": "Treadmill run" },
+      "muscleGroup": "cardio",
+      "equipment": "cardio_machine",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "cardio_stationary_bike",
+      "name": { "pt": "Bicicleta ergométrica", "en": "Stationary bike" },
+      "muscleGroup": "cardio",
+      "equipment": "cardio_machine",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "cardio_elliptical",
+      "name": { "pt": "Elíptico", "en": "Elliptical" },
+      "muscleGroup": "cardio",
+      "equipment": "cardio_machine",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "cardio_rowing_machine",
+      "name": { "pt": "Remo ergométrico", "en": "Rowing machine" },
+      "muscleGroup": "cardio",
+      "equipment": "cardio_machine",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "cardio_jump_rope",
+      "name": { "pt": "Pular corda", "en": "Jump rope" },
+      "muscleGroup": "cardio",
+      "equipment": "bodyweight",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "cardio_stair_climber",
+      "name": { "pt": "Simulador de escada", "en": "Stair climber" },
+      "muscleGroup": "cardio",
+      "equipment": "cardio_machine",
+      "imageUrl": null,
+      "videoUrl": null
+    },
+    {
+      "id": "cardio_jumping_jacks",
+      "name": { "pt": "Polichinelo", "en": "Jumping jacks" },
+      "muscleGroup": "cardio",
+      "equipment": "bodyweight",
+      "imageUrl": null,
+      "videoUrl": null
+    }
+  ]
+}

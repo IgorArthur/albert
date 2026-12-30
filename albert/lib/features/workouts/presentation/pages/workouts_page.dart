@@ -1,8 +1,8 @@
 import 'package:albert/features/utils/colors/app_colors.dart';
 import 'package:albert/features/utils/fonts/app_fonts.dart';
 import 'package:albert/features/utils/utils.dart';
-import 'package:albert/features/utils/widgets/tactile_press.dart';
 import 'package:albert/features/workouts/presentation/getx/workouts_controller.dart';
+import 'package:albert/features/workouts/presentation/widgets/dashed_border_painter.dart';
 import 'package:albert/features/workouts/presentation/widgets/workout_card.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -15,6 +15,7 @@ class WorkoutsPage extends StatelessWidget {
     final controller = WorkoutsController.to;
     controller.handlePendingEditSheet(context);
     final topPadding = MediaQuery.of(context).padding.top;
+    final isDark = AppColors.isDark(context);
 
     return Scaffold(
       body: RefreshIndicator(
@@ -32,31 +33,8 @@ class WorkoutsPage extends StatelessWidget {
               Text('workouts_library'.tr)
                   .overline(color: AppColors.accentText(context)),
               const SizedBox(height: 6),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text('workouts_title'.tr)
-                        .display(color: AppColors.textPrimary(context)),
-                  ),
-                  TactilePress(
-                    onTap: () => controller.showAddSheet(context),
-                    child: Container(
-                      width: 48,
-                      height: 48,
-                      decoration: const BoxDecoration(
-                        color: AppColors.primary100,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.add_rounded,
-                        color: Colors.white,
-                        size: 24,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              Text('workouts_title'.tr)
+                  .display(color: AppColors.textPrimary(context)),
               const SizedBox(height: 6),
               Text('workouts_subtitle'.tr)
                   .body1(color: AppColors.textMuted(context)),
@@ -103,13 +81,80 @@ class WorkoutsPage extends StatelessWidget {
                   );
                 }
 
-                return ListView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  padding: const EdgeInsets.only(bottom: 24.0),
-                  itemCount: routines.length,
-                  itemBuilder: (context, index) =>
-                      WorkoutCard(routine: routines[index]),
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ListView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      padding: EdgeInsets.zero,
+                      itemCount: routines.length,
+                      itemBuilder: (context, index) =>
+                          WorkoutCard(routine: routines[index]),
+                    ),
+                    // ── Dashed Add Routine button at end of list ─────────────
+                    CustomPaint(
+                      painter: DashedBorderPainter(
+                        color: isDark
+                            ? Colors.white.withValues(alpha: 0.24)
+                            : Colors.black.withValues(alpha: 0.24),
+                        radius: 16,
+                        strokeWidth: 1.2,
+                        dashLength: 5,
+                        gapLength: 4,
+                      ),
+                      child: Material(
+                        color: Colors.transparent,
+                        borderRadius: BorderRadius.circular(16),
+                        child: InkWell(
+                          onTap: () => controller.showAddSheet(context),
+                          borderRadius: BorderRadius.circular(16),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 14,
+                            ),
+                            child: Row(
+                              children: [
+                                CustomPaint(
+                                  painter: DashedBorderPainter(
+                                    color: isDark
+                                        ? Colors.white.withValues(alpha: 0.28)
+                                        : Colors.black.withValues(alpha: 0.28),
+                                    radius: 10,
+                                    strokeWidth: 1.2,
+                                    dashLength: 4,
+                                    gapLength: 3,
+                                  ),
+                                  child: SizedBox(
+                                    width: 36,
+                                    height: 36,
+                                    child: Icon(
+                                      Icons.add_rounded,
+                                      size: 20,
+                                      color: AppColors.textMuted(context),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Text(
+                                    'workouts_build_new'.tr,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ).subtitle2(
+                                    color: AppColors.textPrimary(context),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                  ],
                 );
               }),
             ],

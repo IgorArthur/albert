@@ -1,6 +1,7 @@
 import 'package:albert/features/utils/colors/app_colors.dart';
 import 'package:albert/features/utils/fonts/app_fonts.dart';
 import 'package:albert/features/workouts/data/hive/routine.dart';
+import 'package:albert/features/workouts/domain/services/exercise_catalog.dart';
 import 'package:albert/features/workouts/presentation/getx/session_controller.dart';
 import 'package:albert/features/workouts/presentation/getx/workouts_controller.dart';
 import 'package:flutter/material.dart';
@@ -14,7 +15,9 @@ class WorkoutCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = WorkoutsController.to;
-    final exercisesText = routine.exercises.map((e) => e.name).join(' · ');
+    final exercisesText = routine.exercises
+        .map((e) => ExerciseCatalog.instance.resolveExerciseName(e))
+        .join(' · ');
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),

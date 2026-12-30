@@ -1,5 +1,6 @@
 import 'package:albert/features/navigation_bar/data/destinations_model.dart';
 import 'package:albert/features/navigation_bar/presentation/widgets/getx/navigation_bar_controller.dart';
+import 'package:albert/features/tour/presentation/controllers/app_tour_controller.dart';
 import 'package:albert/features/utils/colors/app_colors.dart';
 import 'package:albert/features/utils/fonts/app_fonts.dart';
 import 'package:albert/features/utils/widgets/tactile_press.dart';
@@ -55,6 +56,14 @@ class CustomNavigationBar extends StatelessWidget {
 
     final bottomPadding = MediaQuery.of(context).padding.bottom;
     final isDark = AppColors.isDark(context);
+    final tour =
+        Get.isRegistered<AppTourController>() ? AppTourController.to : null;
+    final tourKeys = <int, GlobalKey?>{
+      1: tour?.navWorkoutsKey,
+      2: tour?.navCoachKey,
+      3: tour?.navProgressKey,
+      4: tour?.navProfileKey,
+    };
 
     return GetBuilder<NavigationBarController>(
       builder: (controller) {
@@ -95,6 +104,7 @@ class CustomNavigationBar extends StatelessWidget {
                             mainAxisAlignment: MainAxisAlignment.end,
                             children: [
                               Container(
+                                key: tourKeys[index],
                                 width: 44,
                                 height: 44,
                                 alignment: Alignment.center,
@@ -167,6 +177,7 @@ class CustomNavigationBar extends StatelessWidget {
                                 height: 44,
                                 child: Center(
                                   child: Container(
+                                    key: tourKeys[index],
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 16,
                                       vertical: 5,

@@ -3,6 +3,7 @@ import 'package:albert/features/home/presentation/widgets/coach_albert_card.dart
 import 'package:albert/features/home/presentation/widgets/level_card.dart';
 import 'package:albert/features/home/presentation/widgets/routine_card.dart';
 import 'package:albert/features/home/presentation/widgets/start_workout_card.dart';
+import 'package:albert/features/tour/presentation/controllers/app_tour_controller.dart';
 import 'package:albert/features/utils/colors/app_colors.dart';
 import 'package:albert/features/utils/fonts/app_fonts.dart';
 import 'package:albert/features/utils/utils.dart';
@@ -20,8 +21,17 @@ class HomePage extends StatelessWidget {
     final routineStripHeight =
         160.0 * TextSizeManager.currentSize.scale.clamp(1.0, 1.3);
 
+    final tour =
+        Get.isRegistered<AppTourController>() ? AppTourController.to : null;
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (context.mounted) SessionController.to.promptRestoreIfNeeded(context);
+      if (!context.mounted) return;
+      SessionController.to.promptRestoreIfNeeded(context);
+      if (tour != null &&
+          SessionController.to.activeSession.value == null &&
+          ModalRoute.of(context)?.isCurrent == true) {
+        tour.startIfPending(context);
+      }
     });
 
     return Scaffold(
@@ -47,7 +57,7 @@ class HomePage extends StatelessWidget {
 
               const SizedBox(height: 24),
               // Primary Hero Action (Pareto + Von Restorff: single accent surface)
-              const StartWorkoutCard(),
+              StartWorkoutCard(key: tour?.startWorkoutKey),
               const SizedBox(height: 12),
               // Secondary Quiet Surface Action
               const CoachAlbertCard(),

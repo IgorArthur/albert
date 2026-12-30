@@ -248,16 +248,9 @@ class ProgressController extends GetxController {
 
   WorkoutSession _sessionFromMap(Map<String, dynamic> data, {String? fallbackId}) {
     final exercisesData = data['exercises'] as List<dynamic>? ?? [];
-    final exercises = exercisesData.map((e) {
-      final map = e as Map<String, dynamic>;
-      return Exercise(
-        name: map['name'] as String? ?? '',
-        sets: (map['sets'] as num? ?? 0).toInt(),
-        reps: (map['reps'] as num? ?? 0).toInt(),
-        kg: (map['kg'] as num? ?? 0).toDouble(),
-        bisetWith: (map['bisetWith'] as num?)?.toInt(),
-      );
-    }).toList();
+    final exercises = exercisesData
+        .map((e) => Exercise.fromMap(Map<String, dynamic>.from(e as Map)))
+        .toList();
 
     DateTime parseDate(dynamic val) {
       if (val is Timestamp) return val.toDate();

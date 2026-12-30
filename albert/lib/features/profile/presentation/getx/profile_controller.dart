@@ -40,7 +40,7 @@ class ProfileController extends GetxController {
   ];
 
   final RxString selectedAvatar = '💪'.obs;
-  final RxString displayName = 'Athlete'.obs;
+  final RxString displayName = ''.obs;
   final RxString email = ''.obs;
   final RxString photoUrl = ''.obs;
   final RxBool isEditingProfile = false.obs;
@@ -48,11 +48,19 @@ class ProfileController extends GetxController {
   late final TextEditingController nameController;
   late final TextEditingController emailController;
 
-  // ─── Body Stats (canonical metric storage: cm & kg) ───────────────────────
+  // ─── Body Stats (canonical metric storage: cm & kg; 0 = unset) ────────────
 
-  final RxDouble heightCm = 180.0.obs;
-  final RxDouble weightKg = 75.0.obs;
+  final RxDouble heightCm = 0.0.obs;
+  final RxDouble weightKg = 0.0.obs;
   final Rxn<DateTime> dateOfBirth = Rxn<DateTime>();
+
+  bool get hasValidName =>
+      displayName.value.trim().isNotEmpty &&
+      displayName.value.trim() != 'Athlete';
+  bool get hasValidBirthdate => dateOfBirth.value != null;
+  bool get hasValidHeight => heightCm.value > 0;
+  bool get hasValidWeight => weightKg.value > 0;
+  bool get isBasicProfileComplete => hasValidName && hasValidBirthdate;
 
   late final TextEditingController heightController;
   late final TextEditingController weightController;
@@ -81,10 +89,10 @@ class ProfileController extends GetxController {
   }
 
   String _formattedHeightForUnit(double cm, {required bool metric}) =>
-      formatMeasurement(metric ? cm : (cm / cmPerInch));
+      cm <= 0 ? '' : formatMeasurement(metric ? cm : (cm / cmPerInch));
 
   String _formattedWeightForUnit(double kg, {required bool metric}) =>
-      formatMeasurement(metric ? kg : (kg * lbPerKg));
+      kg <= 0 ? '' : formatMeasurement(metric ? kg : (kg * lbPerKg));
 
   static String formatDateForLanguage(DateTime d, String langCode) {
     final day = d.day.toString().padLeft(2, '0');
@@ -261,24 +269,58 @@ class ProfileController extends GetxController {
       dateOfBirth.value = profile.dateOfBirth;
       birthdayController.text = formattedBirthday;
     } else {
-      displayName.value = 'Athlete';
+      displayName.value = '';
       email.value = '';
       photoUrl.value = '';
       selectedAvatar.value = '💪';
-      nameController.text = 'Athlete';
+      nameController.text = '';
       emailController.text = '';
-      heightCm.value = 180.0;
-      weightKg.value = 75.0;
-      heightController.text = _formattedHeightForUnit(
-        180.0,
-        metric: isMetric.value,
-      );
-      weightController.text = _formattedWeightForUnit(
-        75.0,
-        metric: isMetric.value,
-      );
+      heightCm.value = 0.0;
+      weightKg.value = 0.0;
+      heightController.text = '';
+      weightController.text = '';
       dateOfBirth.value = null;
       birthdayController.text = '';
+    }
+  }
+
+  /// Persists the Basic Profile Info Gate values to local Hive (and Firestore if signed in).
+  Future<void> saveBasicProfile({
+    required String name,
+    required DateTime birthdate,
+    required double heightCmVal,
+    required double weightKgVal,
+  }) async {
+    final trimmedName = name.trim();
+    displayName.value = trimmedName;
+    nameController.text = trimmedName;
+    dateOfBirth.value = birthdate;
+    birthdayController.text = formattedBirthday;
+    heightCm.value = heightCmVal;
+    weightKg.value = weightKgVal;
+    heightController.text = _formattedHeightForUnit(
+      heightCmVal,
+      metric: isMetric.value,
+    );
+    weightController.text = _formattedWeightForUnit(
+      weightKgVal,
+      metric: isMetric.value,
+    );
+
+    final userMap = boxAuth.get('user');
+    final uid = userMap is Map ? (userMap['uid'] as String? ?? '') : '';
+    final profile = UserProfile(
+      uid: uid,
+      email: email.value,
+      displayName: trimmedName,
+      photoUrl: photoUrl.value,
+      avatar: selectedAvatar.value,
+      heightCm: heightCmVal,
+      weightKg: weightKgVal,
+      dateOfBirth: birthdate,
+    );
+    if (Get.isRegistered<ProfileRepository>()) {
+      await Get.find<ProfileRepository>().saveProfile(profile);
     }
   }
 
@@ -512,32 +554,32 @@ class ProfileController extends GetxController {
     final isLoggedIn = user != null && user is Map;
     if (!isLoggedIn) {
       await Get.find<ProfileRepository>().clearProfile();
-      displayName.value = 'Athlete';
+      displayName.value = '';
       email.value = '';
       photoUrl.value = '';
       selectedAvatar.value = '💪';
-      nameController.text = 'Athlete';
+      nameController.text = '';
       emailController.text = '';
-      heightCm.value = 180.0;
-      weightKg.value = 75.0;
-      heightController.text = '180';
-      weightController.text = '75';
+      heightCm.value = 0.0;
+      weightKg.value = 0.0;
+      heightController.text = '';
+      weightController.text = '';
       dateOfBirth.value = null;
       birthdayController.text = '';
     } else {
-      heightCm.value = 180.0;
-      weightKg.value = 75.0;
-      heightController.text = '180';
-      weightController.text = '75';
+      heightCm.value = 0.0;
+      weightKg.value = 0.0;
+      heightController.text = '';
+      weightController.text = '';
 
       final current = UserProfile(
         uid: user['uid'] ?? '',
         email: user['email'] ?? '',
-        displayName: user['displayName'] ?? 'Athlete',
+        displayName: user['displayName'] ?? '',
         photoUrl: user['photoURL'] ?? '',
         avatar: selectedAvatar.value,
-        heightCm: 180.0,
-        weightKg: 75.0,
+        heightCm: 0.0,
+        weightKg: 0.0,
         dateOfBirth: dateOfBirth.value,
       );
       await Get.find<ProfileRepository>().saveProfile(current);
@@ -605,12 +647,16 @@ class ProfileController extends GetxController {
       await Hive.box('coachUsageBox').clear();
     }
 
-    displayName.value = 'Athlete';
+    displayName.value = '';
     email.value = '';
     photoUrl.value = '';
     selectedAvatar.value = '💪';
-    nameController.text = 'Athlete';
+    nameController.text = '';
     emailController.text = '';
+    heightCm.value = 0.0;
+    weightKg.value = 0.0;
+    heightController.text = '';
+    weightController.text = '';
     dateOfBirth.value = null;
     birthdayController.text = '';
 

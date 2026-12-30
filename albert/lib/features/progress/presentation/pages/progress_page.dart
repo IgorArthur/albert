@@ -5,6 +5,7 @@ import 'package:albert/features/utils/colors/app_colors.dart';
 import 'package:albert/features/utils/fonts/app_fonts.dart';
 import 'package:albert/features/utils/utils.dart';
 import 'package:albert/features/workouts/data/hive/workout_session.dart';
+import 'package:albert/features/workouts/domain/services/exercise_catalog.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
@@ -809,6 +810,17 @@ class _SessionCard extends StatelessWidget {
               ],
             ],
           ),
+          if (session.exercises.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text(
+              session.exercises
+                  .map((e) => ExerciseCatalog.instance.resolveExerciseName(e))
+                  .where((n) => n.isNotEmpty)
+                  .join(' · '),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ).caption(color: AppColors.textMuted(context)),
+          ],
           const SizedBox(height: 14),
           Divider(
             height: 1,

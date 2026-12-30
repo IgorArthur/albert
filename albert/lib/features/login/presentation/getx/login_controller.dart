@@ -130,13 +130,13 @@ class LoginController extends GetxController {
       email: user.email.isNotEmpty ? user.email : (existing?.email ?? ''),
       displayName: user.displayName.isNotEmpty
           ? user.displayName
-          : (existing?.displayName ?? 'Athlete'),
+          : (existing?.displayName ?? ''),
       photoUrl:
           user.photoUrl.isNotEmpty ? user.photoUrl : (existing?.photoUrl ?? ''),
       avatar: existing?.avatar ?? '💪',
-      heightCm: existing?.heightCm ?? 180.0,
-      weightKg: existing?.weightKg ?? 75.0,
-      dateOfBirth: existing?.dateOfBirth ?? DateTime(1998, 10, 24),
+      heightCm: existing?.heightCm ?? 0.0,
+      weightKg: existing?.weightKg ?? 0.0,
+      dateOfBirth: existing?.dateOfBirth,
     ));
     if (Get.isRegistered<ProfileController>()) {
       ProfileController.to.loadUserFromStorage();

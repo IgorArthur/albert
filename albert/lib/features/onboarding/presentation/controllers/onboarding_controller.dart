@@ -2,6 +2,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
+import '../../../profile/presentation/getx/profile_controller.dart';
+import '../../../tour/presentation/controllers/app_tour_controller.dart';
 import '../../../utils/go_router/files/routes.dart';
 import '../../../workouts/presentation/getx/workouts_controller.dart';
 import '../../data/datasources/onboarding_local_datasource.dart';
@@ -9,6 +11,14 @@ import '../../data/datasources/onboarding_plan_generator.dart';
 import '../../data/datasources/onboarding_remote_datasource.dart';
 import '../../domain/entities/onboarding_profile.dart';
 import '../../domain/usecases/save_onboarding_profile.dart';
+
+enum OnboardingPhase {
+  welcome,
+  basicProfile,
+  planChoice,
+  manualDisclaimer,
+  questionnaire,
+}
 
 class OnboardingController extends GetxController {
   OnboardingController({required this.saveOnboardingProfile});
@@ -50,6 +60,7 @@ class OnboardingController extends GetxController {
   ];
 
   final pageController = PageController();
+  final phase = OnboardingPhase.welcome.obs;
   final currentPage = 0.obs;
   final isSaving = false.obs;
   final guestPlanReady = false.obs;
@@ -72,6 +83,10 @@ class OnboardingController extends GetxController {
 
   Future<void> _restoreState() async {
     guestPlanReady.value = false;
+    final profileComplete = Get.isRegistered<ProfileController>() &&
+        ProfileController.to.isBasicProfileComplete;
+    phase.value = OnboardingPhase.welcome;
+
     try {
       final local = OnboardingLocalDataSourceImpl();
       var step = await local.getSavedStep();
@@ -104,8 +119,9 @@ class OnboardingController extends GetxController {
         disclaimerAccepted.value = saved.disclaimerAcceptedAt != null;
       }
 
-      final clampedStep = step.clamp(0, 4);
-      if (clampedStep > 0) {
+      final clampedStep = step.clamp(0, totalSteps - 1);
+      if (clampedStep > 0 && profileComplete) {
+        phase.value = OnboardingPhase.questionnaire;
         currentPage.value = clampedStep;
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (pageController.hasClients) {
@@ -114,6 +130,40 @@ class OnboardingController extends GetxController {
         });
       }
     } catch (_) {}
+  }
+
+  void proceedFromWelcome() {
+    final profileComplete = Get.isRegistered<ProfileController>() &&
+        ProfileController.to.isBasicProfileComplete;
+    phase.value = profileComplete
+        ? OnboardingPhase.planChoice
+        : OnboardingPhase.basicProfile;
+  }
+
+  void backToWelcome() {
+    phase.value = OnboardingPhase.welcome;
+  }
+
+  void proceedFromBasicProfile() {
+    phase.value = OnboardingPhase.planChoice;
+  }
+
+  void chooseBuildCustomPlan() {
+    currentPage.value = 0;
+    phase.value = OnboardingPhase.questionnaire;
+  }
+
+  void chooseCreateOwnPlan() {
+    disclaimerAccepted.value = false;
+    phase.value = OnboardingPhase.manualDisclaimer;
+  }
+
+  void backToPlanChoice() {
+    phase.value = OnboardingPhase.planChoice;
+  }
+
+  void backToBasicProfile() {
+    phase.value = OnboardingPhase.basicProfile;
   }
 
   void selectGoal(String goal) {
@@ -164,9 +214,15 @@ class OnboardingController extends GetxController {
     }
   }
 
-  bool get isSignedIn => FirebaseAuth.instance.currentUser != null;
+  bool get isSignedIn {
+    try {
+      return FirebaseAuth.instance.currentUser != null;
+    } catch (_) {
+      return false;
+    }
+  }
 
-  int get totalSteps => isSignedIn ? 5 : 4;
+  int get totalSteps => isSignedIn ? 4 : 3;
 
   List<String> get availableGoals =>
       isSignedIn ? goals : goals.where((g) => g != 'Sport preparation').toList();
@@ -206,6 +262,7 @@ class OnboardingController extends GetxController {
   }
 
   Future<void> complete(BuildContext context, {bool skipped = false}) async {
+    if (!disclaimerAccepted.value) return;
     isSaving.value = true;
     final profile = OnboardingProfile(
       goal: selectedGoal.value,
@@ -225,12 +282,18 @@ class OnboardingController extends GetxController {
     );
     await saveOnboardingProfile(profile);
     if (!skipped) {
-      await OnboardingPlanGenerator().generateAndSave(profile);
+      final dob = Get.isRegistered<ProfileController>()
+          ? ProfileController.to.dateOfBirth.value
+          : null;
+      await OnboardingPlanGenerator().generateAndSave(profile, birthdate: dob);
       if (Get.isRegistered<WorkoutsController>()) {
         WorkoutsController.to.refreshRoutines();
       }
     }
     isSaving.value = false;
+    if (Get.isRegistered<AppTourController>()) {
+      AppTourController.to.scheduleAfterOnboarding();
+    }
     if (!skipped && !isSignedIn) {
       guestPlanReady.value = true;
       return;
@@ -243,6 +306,9 @@ class OnboardingController extends GetxController {
 
   void finishGuestOnboarding(BuildContext context) {
     guestPlanReady.value = false;
+    if (Get.isRegistered<AppTourController>()) {
+      AppTourController.to.scheduleAfterOnboarding();
+    }
     context.go(Routes.homePage);
   }
 
