@@ -1,9 +1,11 @@
 import 'package:albert/features/profile/presentation/getx/profile_controller.dart';
 import 'package:albert/features/utils/colors/app_colors.dart';
 import 'package:albert/features/utils/fonts/app_fonts.dart';
+import 'package:albert/features/workouts/data/hive/exercise.dart';
 import 'package:albert/features/workouts/domain/services/exercise_catalog.dart';
 import 'package:albert/features/workouts/presentation/getx/session_controller.dart';
 import 'package:albert/features/workouts/presentation/widgets/dashed_border_painter.dart';
+import 'package:albert/features/workouts/presentation/widgets/exercise_media_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -171,11 +173,7 @@ class _SessionPageState extends State<SessionPage> {
                               padding: const EdgeInsets.only(bottom: 12),
                               child: _ExerciseCard(
                                 index: i,
-                                name: ExerciseCatalog.instance
-                                    .resolveExerciseName(exercises[i]),
-                                sets: exercises[i].sets,
-                                reps: exercises[i].reps,
-                                kg: exercises[i].kg,
+                                exercise: exercises[i],
                                 done: done,
                                 onTap: () => _handleToggle(i),
                               ),
@@ -243,12 +241,7 @@ class _SessionPageState extends State<SessionPage> {
                                         if (k > 0) const SizedBox(height: 8),
                                         _ExerciseCard(
                                           index: group[k],
-                                          name: ExerciseCatalog.instance
-                                              .resolveExerciseName(
-                                                  exercises[group[k]]),
-                                          sets: exercises[group[k]].sets,
-                                          reps: exercises[group[k]].reps,
-                                          kg: exercises[group[k]].kg,
+                                          exercise: exercises[group[k]],
                                           done: done,
                                           showCheck: false,
                                           isGrouped: true,
@@ -347,10 +340,7 @@ class _SessionPageState extends State<SessionPage> {
 class _ExerciseCard extends StatelessWidget {
   const _ExerciseCard({
     required this.index,
-    required this.name,
-    required this.sets,
-    required this.reps,
-    required this.kg,
+    required this.exercise,
     required this.done,
     required this.onTap,
     this.showCheck = true,
@@ -358,10 +348,7 @@ class _ExerciseCard extends StatelessWidget {
   });
 
   final int index;
-  final String name;
-  final int sets;
-  final int reps;
-  final double kg;
+  final Exercise exercise;
   final bool done;
   final VoidCallback onTap;
 
@@ -384,7 +371,7 @@ class _ExerciseCard extends StatelessWidget {
             ? Duration.zero
             : const Duration(milliseconds: 140),
         curve: _kSessionSnappyCurve,
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+        padding: const EdgeInsets.fromLTRB(18, 16, 12, 16),
         decoration: BoxDecoration(
           color: done
               ? AppColors.surfaceElevated(context)
@@ -402,16 +389,30 @@ class _ExerciseCard extends StatelessWidget {
             Expanded(
               child: _ExerciseInfo(
                 index: index,
-                name: name,
-                sets: sets,
-                reps: reps,
-                kg: kg,
+                exercise: exercise,
                 done: done,
               ),
             ),
+            const SizedBox(width: 4),
+            IconButton(
+              onPressed: () => showExerciseMediaSheet(context, exercise),
+              tooltip: 'workout_media_btn_tooltip'.tr,
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              padding: EdgeInsets.zero,
+              icon: Icon(
+                Icons.play_circle_outline_rounded,
+                size: 22,
+                color: exercise.isCustom
+                    ? AppColors.textMuted(context).withValues(alpha: 0.45)
+                    : AppColors.accentText(context),
+              ),
+            ),
             if (showCheck) ...[
-              const SizedBox(width: 16),
-              _CheckCircle(done: done),
+              const SizedBox(width: 4),
+              Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: _CheckCircle(done: done),
+              ),
             ],
           ],
         ),
@@ -457,18 +458,12 @@ class _CheckCircle extends StatelessWidget {
 class _ExerciseInfo extends StatelessWidget {
   const _ExerciseInfo({
     required this.index,
-    required this.name,
-    required this.sets,
-    required this.reps,
-    required this.kg,
+    required this.exercise,
     required this.done,
   });
 
   final int index;
-  final String name;
-  final int sets;
-  final int reps;
-  final double kg;
+  final Exercise exercise;
   final bool done;
 
   @override
@@ -476,9 +471,15 @@ class _ExerciseInfo extends StatelessWidget {
     final unit = Get.isRegistered<ProfileController>()
         ? ProfileController.to.weightUnitDisplay.toLowerCase()
         : 'kg';
-    final displayName = name.isEmpty
+    final resolvedName =
+        ExerciseCatalog.instance.resolveExerciseName(exercise).trim();
+    final displayName = resolvedName.isEmpty
         ? 'session_exercise_fallback'.trParams({'index': '${index + 1}'})
-        : name;
+        : resolvedName;
+    final catalogEntry = ExerciseCatalog.instance.byId(exercise.catalogId);
+    final equipmentKey = normalizeEquipmentKey(
+      exercise.equipment ?? catalogEntry?.equipment,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -518,21 +519,74 @@ class _ExerciseInfo extends StatelessWidget {
           runSpacing: 6,
           children: [
             _MetricChip(
-              value: '$sets',
+              value: '${exercise.sets}',
               unit: 'workouts_sets'.tr.toLowerCase(),
             ),
             _MetricChip(
-              value: '$reps',
+              value: '${exercise.reps}',
               unit: 'workouts_reps'.tr.toLowerCase(),
             ),
-            if (kg > 0)
+            if (exercise.kg > 0)
               _MetricChip(
-                value: '${kg % 1 == 0 ? kg.toInt() : kg}',
+                value:
+                    '${exercise.kg % 1 == 0 ? exercise.kg.toInt() : exercise.kg}',
                 unit: unit,
               ),
+            if (equipmentKey.isNotEmpty)
+              _EquipmentChip(equipmentKey: equipmentKey),
           ],
         ),
       ],
+    );
+  }
+}
+
+// ─── Equipment badge chip ────────────────────────────────────────────────────
+
+class _EquipmentChip extends StatelessWidget {
+  const _EquipmentChip({required this.equipmentKey});
+
+  final String equipmentKey;
+
+  IconData _iconFor(String key) {
+    switch (key) {
+      case 'bodyweight':
+        return Icons.accessibility_new_rounded;
+      case 'cable':
+        return Icons.linear_scale_rounded;
+      case 'machine':
+        return Icons.precision_manufacturing_outlined;
+      case 'barbell':
+      case 'dumbbell':
+        return Icons.fitness_center_rounded;
+      default:
+        return Icons.sports_gymnastics_rounded;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceElevated(context),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColors.hairline(context)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            _iconFor(equipmentKey),
+            size: 13,
+            color: AppColors.textMuted(context),
+          ),
+          const SizedBox(width: 5),
+          Text('equipment_$equipmentKey'.tr).caption(
+            color: AppColors.textMuted(context),
+          ),
+        ],
+      ),
     );
   }
 }
