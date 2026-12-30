@@ -1,0 +1,5 @@
+• Improved onboarding: welcome screen first, basic profile with date mask, and choice to build your plan with Albert.
+• Guided app tour after onboarding (with replay in Profile).
+• Bilingual exercise catalog with muscle group and equipment filters.
+• Built-in anatomical illustrations (57 offline exercises) in routine editing and live sessions.
+• Refreshed exercise cards, equipment badges, and dashed add buttons.
