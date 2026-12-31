@@ -38,6 +38,7 @@ const Map<String, String> _en = {
   // ── Home ──────────────────────────────────────────────────────────────────
   'home_welcome_back': 'WELCOME BACK',
   'home_subtitle': "Let's lift, athlete.",
+  'home_subtitle_named': "Let's train, @name.",
   'home_body': 'Albert is ready to coach your next set.',
   'home_your_routines': 'Your routines',
   'home_see_all': 'See all',
@@ -549,6 +550,7 @@ const Map<String, String> _pt = {
   // ── Home ──────────────────────────────────────────────────────────────────
   'home_welcome_back': 'BEM-VINDO DE VOLTA',
   'home_subtitle': 'Vamos treinar, atleta.',
+  'home_subtitle_named': 'Vamos treinar, @name.',
   'home_body': 'Albert está pronto para orientar sua próxima série.',
   'home_your_routines': 'Suas rotinas',
   'home_see_all': 'Ver todas',
