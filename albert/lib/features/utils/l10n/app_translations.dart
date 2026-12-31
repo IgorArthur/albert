@@ -227,6 +227,8 @@ const Map<String, String> _en = {
   // ── Coach Suggest Sheet ──────────────────────────────────────────────────
   'coach_header_overline': 'PERSONAL COACH',
   'coach_usage_tooltip': 'Usage limit',
+  'coach_back_a11y': 'Back',
+  'coach_send_a11y': 'Send message',
   'coach_usage_title': 'Coach usage',
   'coach_usage_unlimited': 'Unlimited (dev)',
   'coach_usage_remaining': '@remaining of @total questions remaining',
@@ -747,6 +749,8 @@ const Map<String, String> _pt = {
   // ── Coach Suggest Sheet ──────────────────────────────────────────────────
   'coach_header_overline': 'PERSONAL COACH',
   'coach_usage_tooltip': 'Limite de uso',
+  'coach_back_a11y': 'Voltar',
+  'coach_send_a11y': 'Enviar mensagem',
   'coach_usage_title': 'Uso do Coach',
   'coach_usage_unlimited': 'Ilimitado (dev)',
   'coach_usage_remaining': '@remaining de @total perguntas restantes',

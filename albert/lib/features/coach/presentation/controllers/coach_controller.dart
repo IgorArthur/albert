@@ -24,6 +24,7 @@ import '../../data/datasources/coach_kb_datasource.dart';
 import '../../data/datasources/coach_remote_datasource.dart';
 import '../../data/datasources/coach_usage_datasource.dart';
 import '../../domain/entities/coach_message.dart';
+import '../../domain/services/coach_safety_guard.dart';
 import '../../domain/services/coach_suggest_service.dart';
 import '../../domain/services/intent_matcher.dart';
 import '../../domain/services/knowledge_retriever.dart';
@@ -368,7 +369,7 @@ class CoachController extends GetxController {
   }
 
   Future<void> sendQuestion(String question) async {
-    if (!_isUserSignedIn) return;
+    if (!_isUserSignedIn || isLoading.value) return;
     if (question.trim().isEmpty) return;
 
     isLoading.value = true;
@@ -383,6 +384,22 @@ class CoachController extends GetxController {
     );
     messages.add(userMsg);
     _saveHistory();
+
+    // Critical red-flag emergency interceptor (0 tokens, 0 quota, immediate).
+    final emergencyReply = CoachSafetyGuard.checkEmergency(
+      question,
+      lang: currentAppLanguage,
+    );
+    if (emergencyReply != null) {
+      messages.add(CoachMessage(
+        text: emergencyReply,
+        sender: MessageSender.coach,
+        timestamp: DateTime.now(),
+      ));
+      _saveHistory();
+      isLoading.value = false;
+      return;
+    }
 
     if (_faqGateway != null) {
       final faqResult = await _faqGateway!.tryAnswer(question);
@@ -454,6 +471,7 @@ class CoachController extends GetxController {
     final result = await askCoachQuestion(
       AskCoachQuestionParams(question: prompt, history: priorHistory),
     );
+    var shouldRecordUsage = false;
     result.fold(
       (failure) {
         debugPrint('CoachController error: ${failure.message}');
@@ -469,9 +487,12 @@ class CoachController extends GetxController {
           suggestedRoutine: parsed.routine,
         ));
         _saveHistory();
-        usageDataSource?.recordQuestion();
+        shouldRecordUsage = true;
       },
     );
+    if (shouldRecordUsage && usageDataSource != null) {
+      await usageDataSource!.recordQuestion();
+    }
 
     isLoading.value = false;
   }
@@ -751,6 +772,7 @@ class CoachController extends GetxController {
     final result = await askCoachQuestion(
       AskCoachQuestionParams(question: prompt, history: priorHistory),
     );
+    var shouldRecordUsage = false;
     result.fold(
       (failure) {
         debugPrint('CoachController suggest option error: ${failure.message}');
@@ -767,9 +789,12 @@ class CoachController extends GetxController {
           suggestedRoutine: parsed.routine,
         ));
         _saveHistory();
-        usageDataSource?.recordQuestion();
+        shouldRecordUsage = true;
       },
     );
+    if (shouldRecordUsage && usageDataSource != null) {
+      await usageDataSource!.recordQuestion();
+    }
 
     isLoading.value = false;
   }

@@ -229,8 +229,11 @@ class _CoachPageState extends State<CoachPage> {
   @override
   Widget build(BuildContext context) {
     final controller = Get.find<CoachController>();
-    final topPadding = MediaQuery.of(context).viewPadding.top;
-    final bottomPadding = MediaQuery.of(context).viewPadding.bottom;
+    final media = MediaQuery.of(context);
+    final topPadding = media.viewPadding.top;
+    final bottomPadding = media.viewPadding.bottom;
+    final isCompact = media.orientation == Orientation.landscape ||
+        media.size.height < 520;
     final isDark = AppColors.isDark(context);
 
     return Scaffold(
@@ -247,35 +250,40 @@ class _CoachPageState extends State<CoachPage> {
               Padding(
                 padding: EdgeInsets.fromLTRB(
                   20.0,
-                  topPadding + 20.0,
+                  topPadding + (isCompact ? 6.0 : 20.0),
                   20.0,
-                  14.0,
+                  isCompact ? 6.0 : 14.0,
                 ),
                 child: Row(
                   children: [
-                    TactilePress(
-                      minHitSize: 48,
-                      onTap: () {
-                        if (Navigator.of(context).canPop()) {
-                          Navigator.of(context).pop();
-                        } else {
-                          context.go(Routes.homePage);
-                        }
-                      },
-                      child: Container(
-                        width: 48,
-                        height: 48,
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceElevated(context),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: AppColors.hairline(context),
+                    Semantics(
+                      button: true,
+                      label: 'coach_back_a11y'.tr,
+                      excludeSemantics: true,
+                      child: TactilePress(
+                        minHitSize: 48,
+                        onTap: () {
+                          if (Navigator.of(context).canPop()) {
+                            Navigator.of(context).pop();
+                          } else {
+                            context.go(Routes.homePage);
+                          }
+                        },
+                        child: Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            color: AppColors.surfaceElevated(context),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: AppColors.hairline(context),
+                            ),
                           ),
-                        ),
-                        child: Icon(
-                          Icons.arrow_back_rounded,
-                          color: AppColors.textPrimary(context),
-                          size: 20,
+                          child: Icon(
+                            Icons.arrow_back_rounded,
+                            color: AppColors.textPrimary(context),
+                            size: 20,
+                          ),
                         ),
                       ),
                     ),
@@ -284,10 +292,12 @@ class _CoachPageState extends State<CoachPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('coach_header_overline'.tr).overline(
-                            color: AppColors.textMuted(context),
-                          ),
-                          const SizedBox(height: 2),
+                          if (!isCompact) ...[
+                            Text('coach_header_overline'.tr).overline(
+                              color: AppColors.textMuted(context),
+                            ),
+                            const SizedBox(height: 2),
+                          ],
                           Text('home_coach_albert'.tr).headline(
                             color: AppColors.textPrimary(context),
                           ),
@@ -528,9 +538,9 @@ class _CoachPageState extends State<CoachPage> {
                             list.length + (_showTypingBubble ? 1 : 0);
                         return ListView.builder(
                           controller: _scrollController,
-                          padding: const EdgeInsets.symmetric(
+                          padding: EdgeInsets.symmetric(
                             horizontal: 20,
-                            vertical: 16,
+                            vertical: isCompact ? 8 : 16,
                           ),
                           physics: const BouncingScrollPhysics(),
                           itemCount: itemCount,
@@ -605,23 +615,23 @@ class _CoachPageState extends State<CoachPage> {
                   onTap: () => showHealthDisclaimerDialog(context),
                   child: ConstrainedBox(
                     constraints: BoxConstraints(
-                      minHeight: 48,
+                      minHeight: isCompact ? 32 : 48,
                     ),
                     child: Padding(
                       padding: EdgeInsets.fromLTRB(
                         20,
-                        6,
+                        isCompact ? 4 : 6,
                         20,
                         !isSignedIn && bottomPadding > 0
-                            ? bottomPadding + 6
-                            : 6,
+                            ? bottomPadding + (isCompact ? 4 : 6)
+                            : (isCompact ? 4 : 6),
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Icon(
                             Icons.info_outline_rounded,
-                            size: 15,
+                            size: isCompact ? 13 : 15,
                             color: AppColors.textMuted(context),
                           ),
                           const SizedBox(width: 6),
@@ -629,6 +639,9 @@ class _CoachPageState extends State<CoachPage> {
                             child: Text(
                               'disclaimer_coach_footer'.tr,
                               textAlign: TextAlign.center,
+                              maxLines: isCompact ? 1 : null,
+                              overflow:
+                                  isCompact ? TextOverflow.ellipsis : null,
                             ).caption(
                               color: AppColors.textMuted(context),
                             ),
@@ -646,8 +659,10 @@ class _CoachPageState extends State<CoachPage> {
                   padding: EdgeInsets.only(
                     left: 20,
                     right: 20,
-                    top: 10,
-                    bottom: bottomPadding > 0 ? bottomPadding + 10 : 14,
+                    top: isCompact ? 6 : 10,
+                    bottom: bottomPadding > 0
+                        ? bottomPadding + (isCompact ? 6 : 10)
+                        : (isCompact ? 8 : 14),
                   ),
                   decoration: BoxDecoration(
                     color: Theme.of(context).cardColor,
@@ -670,24 +685,34 @@ class _CoachPageState extends State<CoachPage> {
                             ),
                           ),
                           padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: TextField(
-                            controller: _textController,
-                            style: TextStyle(
-                              fontFamily: 'Montserrat',
-                              color: AppColors.textPrimary(context),
-                              fontSize: 15 * TextSizeManager.currentSize.scale,
-                            ),
-                            decoration: InputDecoration(
-                              hintText: 'coach_input_hint'.tr,
-                              hintStyle: TextStyle(
+                          child: Semantics(
+                            textField: true,
+                            label: 'coach_input_hint'.tr,
+                            child: TextField(
+                              controller: _textController,
+                              style: TextStyle(
                                 fontFamily: 'Montserrat',
-                                color: AppColors.textMuted(context),
+                                color: AppColors.textPrimary(context),
                                 fontSize:
                                     15 * TextSizeManager.currentSize.scale,
                               ),
-                              border: InputBorder.none,
+                              decoration: InputDecoration(
+                                hintText: 'coach_input_hint'.tr,
+                                hintStyle: TextStyle(
+                                  fontFamily: 'Montserrat',
+                                  color: AppColors.textMuted(context),
+                                  fontSize:
+                                      15 * TextSizeManager.currentSize.scale,
+                                ),
+                                border: InputBorder.none,
+                                isDense: isCompact,
+                                contentPadding: isCompact
+                                    ? const EdgeInsets.symmetric(vertical: 10)
+                                    : null,
+                              ),
+                              onSubmitted: (_) =>
+                                  _submitCurrentText(controller),
                             ),
-                            onSubmitted: (_) => _submitCurrentText(controller),
                           ),
                         ),
                       ),
@@ -699,7 +724,12 @@ class _CoachPageState extends State<CoachPage> {
                           return Obx(() {
                             final isBusy = controller.isLoading.value;
                             final canSend = hasText && !isBusy;
-                            return TactilePress(
+                            return Semantics(
+                              button: true,
+                              enabled: canSend,
+                              label: 'coach_send_a11y'.tr,
+                              excludeSemantics: true,
+                              child: TactilePress(
                               minHitSize: 48,
                               enabled: canSend,
                               onTap: canSend
@@ -731,6 +761,7 @@ class _CoachPageState extends State<CoachPage> {
                                   size: 20,
                                 ),
                               ),
+                            ),
                             );
                           });
                         },
