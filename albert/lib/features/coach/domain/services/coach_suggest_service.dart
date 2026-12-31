@@ -82,15 +82,15 @@ class CoachSuggestService {
     if (nextRoutine == null || nextRoutine.exercises.isEmpty) {
       final reply = isPt
           ? '🔥 Sugestão do Coach:\n'
-              '**Aquecimento Geral (5–7 min)**\n'
-              '1. **Fluxo sanguíneo (3 min):** Caminhada inclinada ou bike leve sem gerar cansaço.\n'
-              '2. **Mobilidade dinâmica:** 10 rotações torácicas, 10 círculos de ombro/escápula e 10 agachamentos com peso corporal controlando tornozelo e quadril.\n'
-              '3. **Séries de aproximação:** No primeiro exercício multiarticular do dia, faça 1×12 com ~40% da carga e 1×8 com ~60% da carga de trabalho, longe da falha.'
+              'Faça 3 min leves de caminhada inclinada ou bike só para aquecer, '
+              'depois 10 rotações torácicas, 10 círculos de ombro e 10 agachamentos '
+              'livres controlados. No primeiro exercício multiarticular, faça 1×12 com '
+              '~40% da carga e 1×8 com ~60% antes de começar as séries valendo.'
           : '🔥 Coach suggestion:\n'
-              '**General Gym Warm-Up (5–7 min)**\n'
-              '1. **Raise core temp (3 min):** Easy bike or brisk incline walk (conversational pace).\n'
-              '2. **Dynamic joint mobility:** 10 thoracic rotations, 10 scapular/shoulder circles, and 10 controlled bodyweight squats opening ankles and hips.\n'
-              '3. **Feeder sets:** On your first compound lift, perform 1×12 at ~40% working load and 1×8 at ~60% working load, stopping far from fatigue.';
+              'Start with 3 easy minutes on the bike or incline walk to warm up, '
+              'then do 10 thoracic rotations, 10 shoulder circles, and 10 controlled '
+              'bodyweight squats. On your first compound lift, run 1×12 at ~40% and '
+              '1×8 at ~60% of your working weight without fatiguing yourself.';
       return (userMessage: userMsg, coachReply: reply);
     }
 
@@ -106,26 +106,26 @@ class CoachSuggestService {
       r'row|remada|pull|puxada|barra|lat|chin|curl|rosca|bicep|face pull|rear',
     ).hasMatch(names);
 
-    final mobilityBullets = <String>[];
+    final mobilityParts = <String>[];
     if (hasLower) {
-      mobilityBullets.add(isPt
-          ? '• **Tornozelo e quadril:** 10 avanços dinâmicos de tornozelo na parede + 10 balanços de quadril/90-90 por lado.'
-          : '• **Ankles & hips:** 10 dynamic wall ankle rocks + 10 leg swings / hip openers per side.');
+      mobilityParts.add(isPt
+          ? 'Tornozelo e quadril pedem 10 avanços dinâmicos na parede e 10 balanços de quadril por lado'
+          : 'Do 10 dynamic wall ankle rocks and 10 hip swings per side');
     }
     if (hasPush) {
-      mobilityBullets.add(isPt
-          ? '• **Ombro, escápula e torácica:** 12 rotações externas leves/elástico + 10 aberturas torácicas.'
-          : '• **Shoulders, scapula & thoracic:** 12 light band/cable external rotations + 10 thoracic open-books.');
+      mobilityParts.add(isPt
+          ? 'Faça 12 rotações externas leves para ombro e escápula mais 10 aberturas torácicas'
+          : 'Do 12 light band external rotations for your shoulders and 10 thoracic open-books');
     }
     if (hasPull) {
-      mobilityBullets.add(isPt
-          ? '• **Escápula e coluna torácica:** 12 retrações escapulares na polia/barra + 10 rotações de tronco.'
-          : '• **Scapula & upper back:** 12 scapular pulls/retractions + 10 dynamic torso rotations.');
+      mobilityParts.add(isPt
+          ? 'Faça 12 retrações escapulares leves e 10 rotações de tronco'
+          : 'Do 12 light scapular retractions and 10 torso rotations');
     }
-    if (mobilityBullets.isEmpty) {
-      mobilityBullets.add(isPt
-          ? '• **Mobilidade global:** 10 rotações torácicas, 10 círculos de ombro e 10 agachamentos livres controlados.'
-          : '• **Dynamic mobility:** 10 thoracic rotations, 10 shoulder circles, and 10 controlled bodyweight squats.');
+    if (mobilityParts.isEmpty) {
+      mobilityParts.add(isPt
+          ? 'Faça 10 rotações torácicas, 10 círculos de ombro e 10 agachamentos livres controlados'
+          : 'Do 10 thoracic rotations, 10 shoulder circles, and 10 controlled bodyweight squats');
     }
 
     final first = nextRoutine.exercises.first;
@@ -134,29 +134,20 @@ class CoachSuggestService {
       final set1Kg = _roundLoad(first.kg * 0.45);
       final set2Kg = _roundLoad(first.kg * 0.65);
       feederLine = isPt
-          ? '• **1ª série:** 12 reps com **${_fmtKg(set1Kg)} kg** (~45%)\n'
-              '• **2ª série:** 6–8 reps com **${_fmtKg(set2Kg)} kg** (~65%)\n'
-              'Descanse 60–90s sem gerar fadiga antes das ${first.sets}×${first.reps} com ${_fmtKg(first.kg)} kg.'
-          : '• **Feeder set 1:** 12 reps @ **${_fmtKg(set1Kg)} kg** (~45%)\n'
-              '• **Feeder set 2:** 6–8 reps @ **${_fmtKg(set2Kg)} kg** (~65%)\n'
-              'Rest 60–90s with zero fatigue before starting your ${first.sets}×${first.reps} @ ${_fmtKg(first.kg)} kg.';
+          ? 'Depois, no ${first.name}, faça 12 reps com ${_fmtKg(set1Kg)} kg e 6–8 reps com ${_fmtKg(set2Kg)} kg, descansando 60–90s antes das ${first.sets}×${first.reps} com ${_fmtKg(first.kg)} kg.'
+          : 'Then on ${first.name}, hit 12 reps at ${_fmtKg(set1Kg)} kg and 6–8 reps at ${_fmtKg(set2Kg)} kg, resting 60–90s before your ${first.sets}×${first.reps} at ${_fmtKg(first.kg)} kg.';
     } else {
       feederLine = isPt
-          ? '• Faça **1–2 séries leves de 8–12 reps** com barra vazia, carga mínima (~40–50%) ou cadência controlada para calibrar a amplitude sem fadiga.'
-          : '• Perform **1–2 light sets of 8–12 reps** with an empty bar / very light load (~40–50%) or slow tempo to groove pain-free range of motion.';
+          ? 'Depois, no ${first.name}, faça 1–2 séries leves de 8–12 reps com barra vazia ou carga mínima (~40–50%) só para calibrar a amplitude sem fadiga.'
+          : 'Then on ${first.name}, do 1–2 light sets of 8–12 reps with an empty bar or ~40–50% load just to groove your range without fatigue.';
     }
 
+    final intro = isPt
+        ? 'Faça 2–3 min leves de caminhada ou bike para elevar a temperatura (pule se já veio andando).'
+        : 'Take 2–3 easy minutes on the bike or walk to raise your body temp (skip if you walked in).';
     final reply = isPt
-        ? '🔥 Sugestão do Coach:\n'
-            '**Aquecimento para ${nextRoutine.name} (5–7 min)**\n'
-            '1. **Ativação geral (2–3 min):** Caminhada leve ou bike apenas para elevar a temperatura (opcional se você já veio caminhando).\n'
-            '2. **Mobilidade específica do dia:**\n${mobilityBullets.join('\n')}\n'
-            '3. **Séries de aquecimento em ${first.name}:**\n$feederLine'
-        : '🔥 Coach suggestion:\n'
-            '**Warm-Up for ${nextRoutine.name} (5–7 min)**\n'
-            '1. **Light blood flow (2–3 min):** Easy bike or brisk walk to raise temperature (optional if you walked to the gym).\n'
-            '2. **Joint-specific mobility:**\n${mobilityBullets.join('\n')}\n'
-            '3. **Feeder sets on ${first.name}:**\n$feederLine';
+        ? '🔥 Sugestão do Coach:\n$intro ${mobilityParts.join('. ')}. $feederLine'
+        : '🔥 Coach suggestion:\n$intro ${mobilityParts.join('. ')}. $feederLine';
 
     return (userMessage: userMsg, coachReply: reply);
   }
@@ -196,7 +187,7 @@ class CoachSuggestService {
           llmPrompt: '$userMsg\n'
               '[Next due routine in rotation: $dueDetail]\n'
               '[Recent sessions: ${_formatRecentSessions(finishedSessions, limit: 4)}]\n'
-              '[Directive: $langRule Recommend which routine to train today, highlight 2-3 key execution or load/rep progression targets, and only include ```routine_json if an adjustment or new routine is genuinely needed.]',
+              '[Directive: $langRule Write a short, direct plain-text reply with no topics, headers, bold text, or bullets. Tell them which routine to train today and 1-2 quick load/execution cues, and only include ```routine_json if an adjustment or new routine is genuinely needed.]',
         );
 
       case CoachSuggestOption.reviewLibrary:
@@ -209,7 +200,7 @@ class CoachSuggestService {
           userMessage: userMsg,
           llmPrompt: '$userMsg\n'
               '[Full Workout Library: $allDetails]\n'
-              '[Directive: $langRule Audit split balance (push/pull/legs/core), weekly volume, compound-first ordering, and joint safety against the athlete profile. Give 2-4 concise, conversational takeaways in plain text ONLY. Do NOT output any JSON, routine_json, or code blocks in this overview; instead, at the end, ask which specific workout they want you to update first.]',
+              '[Directive: $langRule Briefly assess split balance, volume, compound-first ordering, and joint safety against the athlete profile. Write one short, objective plain-text paragraph—no topics, headers, bold text, or bullets. Do NOT output any JSON, routine_json, or code blocks in this overview; instead, end by asking which specific workout they want to update first.]',
         );
 
       case CoachSuggestOption.adaptPainOrEquipment:
@@ -230,7 +221,7 @@ class CoachSuggestService {
           userMessage: userMsg,
           llmPrompt: '$userMsg\n'
               '$detail'
-              '[Directive: $langRule Provide safe biomechanical exercise swaps (respecting knee/lower-back/shoulder rules) and practical busy-gym alternatives. If the user has a target routine, include an updated ```routine_json block ("action":"update", "targetName":"${targetRoutine?.name ?? ''}") with the safer swaps applied.]',
+              '[Directive: $langRule Write a short, objective plain-text reply (no topics, headers, bold text, or bullets) explaining the safest biomechanical swap(s) and busy-gym alternative. If the user has a target routine, include an updated ```routine_json block ("action":"update", "targetName":"${targetRoutine?.name ?? ''}") with the safer swaps applied.]',
         );
 
       case CoachSuggestOption.warmUp:

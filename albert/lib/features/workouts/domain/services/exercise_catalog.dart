@@ -227,4 +227,87 @@ class ExerciseCatalog {
     }
     return fallbackName;
   }
+
+  /// Resolves a raw exercise payload (from onboarding or Coach Albert) into an
+  /// [Exercise] hydrated from the canonical catalog whenever matched.
+  ///
+  /// When neither [catalogId] nor [name] matches a catalog entry, preserves the
+  /// exercise cleanly with `catalogId: null` and `isCustom: true` (e.g., valid
+  /// rehab/injury swaps, sport-specific drills, or band/travel constraints).
+  Exercise resolveToExercise({
+    required String name,
+    required int sets,
+    required int reps,
+    double kg = 0.0,
+    String? catalogId,
+    String? muscleGroup,
+    String? equipment,
+    String? imageUrl,
+    String? videoUrl,
+    bool? isCustom,
+    Locale? locale,
+  }) {
+    final matched = (catalogId != null && catalogId.isNotEmpty
+            ? byId(catalogId)
+            : null) ??
+        byExactName(name);
+
+    if (matched != null) {
+      final eq = normalizeEquipmentKey(equipment ?? matched.equipment);
+      return Exercise(
+        name: matched.localizedName(locale),
+        sets: sets,
+        reps: reps,
+        kg: kg,
+        catalogId: matched.id,
+        muscleGroup: muscleGroup ?? matched.muscleGroup,
+        equipment: eq.isEmpty ? null : eq,
+        imageUrl: imageUrl ?? matched.imageUrl,
+        videoUrl: videoUrl ?? matched.videoUrl,
+        isCustom: false,
+      );
+    }
+
+    final trimmedEq = normalizeEquipmentKey(equipment);
+    return Exercise(
+      name: name.trim(),
+      sets: sets,
+      reps: reps,
+      kg: kg,
+      catalogId: null,
+      muscleGroup: muscleGroup,
+      equipment: trimmedEq.isEmpty ? null : trimmedEq,
+      imageUrl: imageUrl,
+      videoUrl: videoUrl,
+      isCustom: isCustom ?? true,
+    );
+  }
+
+  /// Formats a compact canonical exercise catalog block for LLM prompts
+  /// (onboarding & Coach Albert) so suggestions reuse valid `catalogId`s.
+  String formatPromptBlock() {
+    if (_entries.isEmpty) return '';
+    final grouped = <String, List<String>>{};
+    for (final group in kCanonicalMuscleGroups) {
+      grouped[group] = <String>[];
+    }
+    for (final e in _entries) {
+      final eq = normalizeEquipmentKey(e.equipment);
+      final eqPart = eq.isNotEmpty ? '/$eq' : '';
+      grouped.putIfAbsent(e.muscleGroup, () => <String>[]).add(
+            '${e.id} (${e.nameEn}$eqPart)',
+          );
+    }
+    final lines = <String>[
+      '[Canonical Exercise Catalog — PREFER these exercises and return their exact "catalogId". '
+          'Only omit "catalogId" (set "isCustom": true) when a genuine clinical/injury swap, '
+          'sport-specific drill, equipment constraint (bands/kettlebell/travel), or mobility drill '
+          'is not in the catalog:]',
+    ];
+    for (final entry in grouped.entries) {
+      if (entry.value.isEmpty) continue;
+      lines.add('${entry.key}: ${entry.value.join(', ')}');
+    }
+    return lines.join('\n');
+  }
 }

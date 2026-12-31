@@ -10,7 +10,7 @@ String buildCanonicalPrompt(CoachIntent intent, IntentMatch match) {
       ? 'IMPORTANT: Write your entire answer in Brazilian Portuguese (pt-BR).'
       : 'IMPORTANT: Write your entire answer in English (en-US).';
   final medicalNote = intent.medicalSensitive
-      ? '\nIf relevant, end with one short line suggesting a qualified professional for individual cases.'
+      ? ' If relevant, mention a qualified professional briefly in the closing phrase.'
       : '';
-  return '$p$medicalNote\n$langRule';
+  return '$p$medicalNote Reply in short plain-text prose—no topics, headers, or bullets.\n$langRule';
 }

@@ -89,21 +89,16 @@ class OnboardingPlanGenerator {
     double kg = 0,
     String? catalogId,
     String? muscleGroup,
+    String? equipment,
   }) {
-    final matched = (catalogId != null
-            ? ExerciseCatalog.instance.byId(catalogId)
-            : null) ??
-        ExerciseCatalog.instance.byExactName(name);
-    return Exercise(
+    return ExerciseCatalog.instance.resolveToExercise(
       name: name,
       sets: sets,
       reps: reps,
       kg: kg,
-      catalogId: matched?.id ?? catalogId,
-      muscleGroup: muscleGroup ?? matched?.muscleGroup,
-      imageUrl: matched?.imageUrl,
-      videoUrl: matched?.videoUrl,
-      isCustom: false,
+      catalogId: catalogId,
+      muscleGroup: muscleGroup,
+      equipment: equipment,
     );
   }
 
@@ -293,7 +288,10 @@ class OnboardingPlanGenerator {
       kbBlock = retriever.formatPromptBlock(cards);
     } catch (_) {}
 
+    final catalogBlock = ExerciseCatalog.instance.formatPromptBlock();
+
     return '${kbBlock.isNotEmpty ? '$kbBlock\n\n' : ''}'
+        '${catalogBlock.isNotEmpty ? '$catalogBlock\n\n' : ''}'
         'Create a ${profile.daysPerWeek}-day/week workout plan (${profile.sessionMinutes} min/session) '
         'for a ${profile.experienceLevel} athlete.$agePart Goal: ${profile.goal}.$sportPart '
         'Equipment: ${profile.place}.$limPart '
@@ -302,7 +300,7 @@ class OnboardingPlanGenerator {
         'Sets x reps: Hypertrophy 3-4x8-12, Strength 3-5x4-6, Lose weight/General 3x12-15. '
         '$ageRule $beginnerRule '
         'Return ONLY a JSON array of routines (max ${profile.daysPerWeek.clamp(1, 4)} routines), '
-        'each with: {"name":"Routine Name","exercises":[{"name":"Exercise","sets":3,"reps":10,"weight":0}]}.';
+        'each with: {"name":"Routine Name","exercises":[{"catalogId":"exact_id_or_null","name":"Exercise","sets":3,"reps":10,"weight":0,"isCustom":false}]}.';
   }
 
   /// Zero-token deterministic builder calibrated to coach guidelines & user age:
@@ -379,31 +377,32 @@ class OnboardingPlanGenerator {
     final avoidHeavyAxial =
         bracket == AgeBracket.youth || bracket == AgeBracket.olderAdult;
 
-    // Safe-swap-aware movement library
+    // Safe-swap-aware movement library (prefers canonical catalog exercises;
+    // falls back to custom only for injury/rehab or band/bodyweight gaps)
     final squatPrimary = isBodyweight
         ? (hasKnee ? 'Box Bodyweight Squat' : 'Bodyweight Squats')
         : isHome
-            ? (hasKnee ? 'Goblet Box Squat' : 'Goblet Squat')
+            ? (hasKnee ? 'Goblet Box Squat' : 'Goblet squat')
             : (hasKnee
                 ? 'Box Squat (Pain-Free ROM)'
                 : (hasBack || avoidHeavyAxial
-                    ? 'Leg Press 45°'
-                    : 'Barbell Squat'));
+                    ? 'Leg press 45°'
+                    : 'Barbell squat'));
 
     final legSecondary = isBodyweight
         ? (hasKnee ? 'Glute bridge' : 'Reverse lunge')
         : isHome
-            ? (hasKnee ? 'Dumbbell Hip Thrust' : 'Bulgarian split squat')
+            ? (hasKnee ? 'Glute bridge' : 'Bulgarian split squat')
             : (hasKnee
                 ? 'Leg Press (Controlled ROM)'
-                : 'Leg Press 45°');
+                : 'Leg press 45°');
 
     final hingePrimary = isBodyweight
         ? 'Single-leg glute bridge'
         : isHome
             ? (hasBack || avoidHeavyAxial
                 ? 'Glute bridge'
-                : 'Dumbbell Romanian Deadlift')
+                : 'Romanian deadlift')
             : (hasBack
                 ? 'Horizontal Leg Press 90°'
                 : (avoidHeavyAxial
@@ -423,12 +422,8 @@ class OnboardingPlanGenerator {
                     : 'Barbell bench press'));
 
     final chestSecondary = isBodyweight
-        ? 'Incline Push-Ups'
-        : isHome
-            ? 'Incline dumbbell press'
-            : (hasShoulder
-                ? 'Neutral-Grip Incline Dumbbell Press'
-                : 'Incline dumbbell press');
+        ? 'Push-up'
+        : 'Incline dumbbell press';
 
     final shoulderCompound = isBodyweight
         ? (hasShoulder ? 'Incline Pike Push-Ups' : 'Pike push-up')
@@ -446,7 +441,7 @@ class OnboardingPlanGenerator {
         ? 'Inverted row'
         : isHome
             ? (hasBack || avoidHeavyAxial
-                ? 'Chest-Supported Dumbbell Row'
+                ? 'Chest-Supported Machine Row'
                 : 'Single-arm dumbbell row')
             : (hasBack || avoidHeavyAxial
                 ? 'Chest-Supported Machine Row'
