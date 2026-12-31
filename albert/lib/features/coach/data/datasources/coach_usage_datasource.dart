@@ -9,6 +9,53 @@ class CoachUsageDataSource {
   static const _devEmails = {'igorart1210@gmail.com'};
   static const _boxName = 'coachUsageBox';
   static const _key = 'usage';
+  static const _planCacheKey = 'plan_cache';
+
+  /// Pure helper evaluating whether a user profile's `plan` + optional
+  /// `planExpiresAt` grants unlimited Coach chat access at [now].
+  static bool isUnlimitedPlanActive({
+    required Object? plan,
+    required Object? planExpiresAt,
+    required DateTime now,
+  }) {
+    if (plan != 'dev') return false;
+    final expiry = _parseDate(planExpiresAt);
+    if (expiry == null) return planExpiresAt == null;
+    return now.isBefore(expiry);
+  }
+
+  static DateTime? _parseDate(Object? raw) {
+    if (raw == null) return null;
+    if (raw is Timestamp) return raw.toDate();
+    if (raw is DateTime) return raw;
+    if (raw is String && raw.isNotEmpty) return DateTime.tryParse(raw);
+    return null;
+  }
+
+  Future<void> _cachePlan({
+    required String uid,
+    required Object? plan,
+    required Object? planExpiresAt,
+  }) async {
+    final box = await _openBox();
+    final expiry = _parseDate(planExpiresAt);
+    await box.put(_planCacheKey, <String, dynamic>{
+      'uid': uid,
+      'plan': plan is String ? plan : null,
+      'planExpiresAt': expiry?.toUtc().toIso8601String(),
+    });
+  }
+
+  Future<bool> _readCachedUnlimited(String uid) async {
+    final box = await _openBox();
+    final raw = box.get(_planCacheKey);
+    if (raw is! Map || raw['uid'] != uid) return false;
+    return isUnlimitedPlanActive(
+      plan: raw['plan'],
+      planExpiresAt: raw['planExpiresAt'],
+      now: _now(),
+    );
+  }
 
   CoachUsageDataSource({
     DateTime Function()? now,
@@ -77,9 +124,17 @@ class CoachUsageDataSource {
           .collection('users')
           .doc(user.uid)
           .get();
-      return snap.data()?['plan'] == 'dev';
+      final data = snap.data();
+      final plan = data?['plan'];
+      final expiresAt = data?['planExpiresAt'];
+      await _cachePlan(uid: user.uid, plan: plan, planExpiresAt: expiresAt);
+      return isUnlimitedPlanActive(
+        plan: plan,
+        planExpiresAt: expiresAt,
+        now: _now(),
+      );
     } catch (_) {
-      return false;
+      return _readCachedUnlimited(user.uid);
     }
   }
 
