@@ -96,6 +96,10 @@ void main() {
       // 60kg * 0.45 = 27kg, 60kg * 0.65 = 39kg
       expect(wu.coachReply, contains('27 kg'));
       expect(wu.coachReply, contains('39 kg'));
+      // Real-life coach prose: no markdown bold, bullets, or numbered lists
+      expect(wu.coachReply, isNot(contains('**')));
+      expect(wu.coachReply, isNot(contains('•')));
+      expect(wu.coachReply, isNot(contains('1. ')));
     });
 
     test('formats Portuguese warm-up when isPt is true', () {
@@ -105,6 +109,9 @@ void main() {
       );
       expect(wu.coachReply, startsWith('🔥 Sugestão do Coach:'));
       expect(wu.coachReply, contains('Tornozelo e quadril'));
+      expect(wu.coachReply, isNot(contains('**')));
+      expect(wu.coachReply, isNot(contains('•')));
+      expect(wu.coachReply, isNot(contains('1. ')));
     });
   });
 

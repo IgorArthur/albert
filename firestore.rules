@@ -8,11 +8,11 @@ service cloud.firestore {
     }
 
     // Prevents clients from granting themselves `plan: "dev"` (unlimited AI quota)
-    // or modifying an existing server-assigned `plan` field.
+    // or modifying server-assigned `plan` / `planExpiresAt` fields.
     function planFieldUnchanged() {
       return resource == null
-        ? !('plan' in request.resource.data)
-        : !request.resource.data.diff(resource.data).affectedKeys().hasAny(['plan']);
+        ? !request.resource.data.keys().hasAny(['plan', 'planExpiresAt'])
+        : !request.resource.data.diff(resource.data).affectedKeys().hasAny(['plan', 'planExpiresAt']);
     }
 
     // Root user profile document

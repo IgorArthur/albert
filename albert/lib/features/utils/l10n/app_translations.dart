@@ -38,6 +38,7 @@ const Map<String, String> _en = {
   // ── Home ──────────────────────────────────────────────────────────────────
   'home_welcome_back': 'WELCOME BACK',
   'home_subtitle': "Let's lift, athlete.",
+  'home_subtitle_named': "Let's train, @name.",
   'home_body': 'Albert is ready to coach your next set.',
   'home_your_routines': 'Your routines',
   'home_see_all': 'See all',
@@ -226,6 +227,8 @@ const Map<String, String> _en = {
   // ── Coach Suggest Sheet ──────────────────────────────────────────────────
   'coach_header_overline': 'PERSONAL COACH',
   'coach_usage_tooltip': 'Usage limit',
+  'coach_back_a11y': 'Back',
+  'coach_send_a11y': 'Send message',
   'coach_usage_title': 'Coach usage',
   'coach_usage_unlimited': 'Unlimited (dev)',
   'coach_usage_remaining': '@remaining of @total questions remaining',
@@ -382,6 +385,9 @@ const Map<String, String> _en = {
   'ob_btn_get_started': 'Get started',
   'ob_btn_continue': 'Continue',
   'ob_btn_finish': 'Finish setup',
+  'ob_lang_title': 'Choose your language',
+  'ob_lang_sub': 'You can change this anytime in your profile.',
+  'ob_lang_continue': 'Continue',
   'ob_welcome_title': 'Welcome to Albert',
   'ob_welcome_sub':
       'Let\'s set up your training profile in under a minute so Coach Albert can tailor workouts to your goals and needs.',
@@ -549,6 +555,7 @@ const Map<String, String> _pt = {
   // ── Home ──────────────────────────────────────────────────────────────────
   'home_welcome_back': 'BEM-VINDO DE VOLTA',
   'home_subtitle': 'Vamos treinar, atleta.',
+  'home_subtitle_named': 'Vamos treinar, @name.',
   'home_body': 'Albert está pronto para orientar sua próxima série.',
   'home_your_routines': 'Suas rotinas',
   'home_see_all': 'Ver todas',
@@ -742,6 +749,8 @@ const Map<String, String> _pt = {
   // ── Coach Suggest Sheet ──────────────────────────────────────────────────
   'coach_header_overline': 'PERSONAL COACH',
   'coach_usage_tooltip': 'Limite de uso',
+  'coach_back_a11y': 'Voltar',
+  'coach_send_a11y': 'Enviar mensagem',
   'coach_usage_title': 'Uso do Coach',
   'coach_usage_unlimited': 'Ilimitado (dev)',
   'coach_usage_remaining': '@remaining de @total perguntas restantes',
@@ -899,6 +908,9 @@ const Map<String, String> _pt = {
   'ob_btn_get_started': 'Começar',
   'ob_btn_continue': 'Continuar',
   'ob_btn_finish': 'Concluir configuração',
+  'ob_lang_title': 'Escolha seu idioma',
+  'ob_lang_sub': 'Você pode mudar depois no seu perfil.',
+  'ob_lang_continue': 'Continuar',
   'ob_welcome_title': 'Boas-vindas ao Albert',
   'ob_welcome_sub':
       'Vamos configurar seu perfil de treino em menos de um minuto para que o Coach Albert adapte seus treinos.',

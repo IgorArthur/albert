@@ -9,6 +9,53 @@ class CoachUsageDataSource {
   static const _devEmails = {'igorart1210@gmail.com'};
   static const _boxName = 'coachUsageBox';
   static const _key = 'usage';
+  static const _planCacheKey = 'plan_cache';
+
+  /// Pure helper evaluating whether a user profile's `plan` + optional
+  /// `planExpiresAt` grants unlimited Coach chat access at [now].
+  static bool isUnlimitedPlanActive({
+    required Object? plan,
+    required Object? planExpiresAt,
+    required DateTime now,
+  }) {
+    if (plan != 'dev') return false;
+    final expiry = _parseDate(planExpiresAt);
+    if (expiry == null) return planExpiresAt == null;
+    return now.isBefore(expiry);
+  }
+
+  static DateTime? _parseDate(Object? raw) {
+    if (raw == null) return null;
+    if (raw is Timestamp) return raw.toDate();
+    if (raw is DateTime) return raw;
+    if (raw is String && raw.isNotEmpty) return DateTime.tryParse(raw);
+    return null;
+  }
+
+  Future<void> _cachePlan({
+    required String uid,
+    required Object? plan,
+    required Object? planExpiresAt,
+  }) async {
+    final box = await _openBox();
+    final expiry = _parseDate(planExpiresAt);
+    await box.put(_planCacheKey, <String, dynamic>{
+      'uid': uid,
+      'plan': plan is String ? plan : null,
+      'planExpiresAt': expiry?.toUtc().toIso8601String(),
+    });
+  }
+
+  Future<bool> _readCachedUnlimited(String uid) async {
+    final box = await _openBox();
+    final raw = box.get(_planCacheKey);
+    if (raw is! Map || raw['uid'] != uid) return false;
+    return isUnlimitedPlanActive(
+      plan: raw['plan'],
+      planExpiresAt: raw['planExpiresAt'],
+      now: _now(),
+    );
+  }
 
   CoachUsageDataSource({
     DateTime Function()? now,
@@ -39,30 +86,72 @@ class CoachUsageDataSource {
         .doc('usage');
   }
 
+  /// Merges local and remote usage maps within the active [resetDuration]
+  /// window, taking the higher count so a stale remote snapshot never
+  /// downgrades a more recent local write.
+  static ({int count, DateTime? windowStart}) mergeUsageStates({
+    required Object? localRaw,
+    required Object? remoteRaw,
+    required DateTime now,
+  }) {
+    final local = _parseUsageMap(localRaw, now);
+    final remote = _parseUsageMap(remoteRaw, now);
+
+    if (local.count == 0 && remote.count == 0) {
+      return (count: 0, windowStart: null);
+    }
+    if (remote.count > local.count) return remote;
+    if (local.count > remote.count) return local;
+    final earliest = (local.windowStart != null && remote.windowStart != null)
+        ? (local.windowStart!.isBefore(remote.windowStart!)
+            ? local.windowStart
+            : remote.windowStart)
+        : (local.windowStart ?? remote.windowStart);
+    return (count: local.count, windowStart: earliest);
+  }
+
+  static ({int count, DateTime? windowStart}) _parseUsageMap(
+    Object? raw,
+    DateTime now,
+  ) {
+    if (raw is! Map) return (count: 0, windowStart: null);
+    final count = (raw['weeklyCount'] as num?)?.toInt() ?? 0;
+    final start = DateTime.tryParse(raw['windowStartAt'] as String? ?? '');
+    if (start == null || now.difference(start) >= resetDuration || count <= 0) {
+      return (count: 0, windowStart: null);
+    }
+    return (count: count, windowStart: start);
+  }
+
   Future<({int count, DateTime? windowStart})> _readState() async {
     final box = await _openBox();
-    var raw = box.get(_key);
+    final localRaw = box.get(_key);
+    Object? remoteRaw;
 
     final doc = _usageDoc;
     if (doc != null) {
       try {
         final snap = await doc.get();
         if (snap.exists && snap.data() != null) {
-          raw = snap.data()!;
-          await box.put(_key, raw);
+          remoteRaw = snap.data()!;
         }
       } catch (e) {
         debugPrint('CoachUsageDataSource read remote error: $e');
       }
     }
 
-    if (raw is! Map) return (count: 0, windowStart: null);
-    final count = (raw['weeklyCount'] as num?)?.toInt() ?? 0;
-    final start = DateTime.tryParse(raw['windowStartAt'] as String? ?? '');
-    if (start == null || _now().difference(start) >= resetDuration) {
-      return (count: 0, windowStart: null);
+    final merged = mergeUsageStates(
+      localRaw: localRaw,
+      remoteRaw: remoteRaw,
+      now: _now(),
+    );
+    if (merged.windowStart != null) {
+      await box.put(_key, <String, dynamic>{
+        'weeklyCount': merged.count,
+        'windowStartAt': merged.windowStart!.toIso8601String(),
+      });
     }
-    return (count: count, windowStart: start);
+    return merged;
   }
 
   Future<bool> _isDevUser() async {
@@ -77,9 +166,17 @@ class CoachUsageDataSource {
           .collection('users')
           .doc(user.uid)
           .get();
-      return snap.data()?['plan'] == 'dev';
+      final data = snap.data();
+      final plan = data?['plan'];
+      final expiresAt = data?['planExpiresAt'];
+      await _cachePlan(uid: user.uid, plan: plan, planExpiresAt: expiresAt);
+      return isUnlimitedPlanActive(
+        plan: plan,
+        planExpiresAt: expiresAt,
+        now: _now(),
+      );
     } catch (_) {
-      return false;
+      return _readCachedUnlimited(user.uid);
     }
   }
 

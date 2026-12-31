@@ -147,6 +147,37 @@ void main() {
 
       await box.deleteFromDisk();
     });
+
+    test('resolveToExercise hydrates catalog matches and keeps valid non-catalog drills custom', () {
+      final matched = ExerciseCatalog.instance.resolveToExercise(
+        name: 'Supino reto com barra',
+        sets: 4,
+        reps: 8,
+        kg: 80,
+      );
+      expect(matched.catalogId, 'chest_barbell_bench_press');
+      expect(matched.muscleGroup, 'chest');
+      expect(matched.equipment, 'barbell');
+      expect(matched.isCustom, isFalse);
+
+      final rehabSwap = ExerciseCatalog.instance.resolveToExercise(
+        name: 'Box Squat (Pain-Free ROM)',
+        sets: 3,
+        reps: 10,
+      );
+      expect(rehabSwap.catalogId, isNull);
+      expect(rehabSwap.isCustom, isTrue);
+      expect(rehabSwap.name, 'Box Squat (Pain-Free ROM)');
+    });
+
+    test('formatPromptBlock includes all 8 canonical muscle groups and catalog rules', () {
+      final block = ExerciseCatalog.instance.formatPromptBlock();
+      for (final group in kCanonicalMuscleGroups) {
+        expect(block, contains('$group: '));
+      }
+      expect(block, contains('chest_barbell_bench_press'));
+      expect(block, contains('isCustom'));
+    });
   });
 }
 

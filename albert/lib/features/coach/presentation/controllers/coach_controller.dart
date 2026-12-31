@@ -24,6 +24,7 @@ import '../../data/datasources/coach_kb_datasource.dart';
 import '../../data/datasources/coach_remote_datasource.dart';
 import '../../data/datasources/coach_usage_datasource.dart';
 import '../../domain/entities/coach_message.dart';
+import '../../domain/services/coach_safety_guard.dart';
 import '../../domain/services/coach_suggest_service.dart';
 import '../../domain/services/intent_matcher.dart';
 import '../../domain/services/knowledge_retriever.dart';
@@ -340,9 +341,9 @@ class CoachController extends GetxController {
   @visibleForTesting
   static String buildLanguageDirective(String langCode) {
     if (langCode == 'pt') {
-      return '[IMPORTANT — App Language: Brazilian Portuguese (pt-BR). You MUST write your entire response in Portuguese (pt-BR), regardless of the language of prior messages, context headers, or the user\'s question. When creating a new routine in routine_json, write routine and exercise names in Portuguese.]';
+      return '[IMPORTANT — App Language: Brazilian Portuguese (pt-BR). Reply in short, objective plain-text prose like a real personal trainer—no topics, headers, bold labels, or bullet lists. You MUST write your entire response in Portuguese (pt-BR), regardless of prior messages, context headers, or the user\'s question. When creating a new routine in routine_json, write routine and exercise names in Portuguese.]';
     }
-    return '[IMPORTANT — App Language: English (en-US). You MUST write your entire response in English (en-US), regardless of the language of prior messages or the user\'s question. When creating a new routine in routine_json, write routine and exercise names in English.]';
+    return '[IMPORTANT — App Language: English (en-US). Reply in short, objective plain-text prose like a real personal trainer—no topics, headers, bold labels, or bullet lists. You MUST write your entire response in English (en-US), regardless of prior messages or the user\'s question. When creating a new routine in routine_json, write routine and exercise names in English.]';
   }
 
   bool _isLimitReachedMessage(String msg) =>
@@ -368,7 +369,7 @@ class CoachController extends GetxController {
   }
 
   Future<void> sendQuestion(String question) async {
-    if (!_isUserSignedIn) return;
+    if (!_isUserSignedIn || isLoading.value) return;
     if (question.trim().isEmpty) return;
 
     isLoading.value = true;
@@ -383,6 +384,22 @@ class CoachController extends GetxController {
     );
     messages.add(userMsg);
     _saveHistory();
+
+    // Critical red-flag emergency interceptor (0 tokens, 0 quota, immediate).
+    final emergencyReply = CoachSafetyGuard.checkEmergency(
+      question,
+      lang: currentAppLanguage,
+    );
+    if (emergencyReply != null) {
+      messages.add(CoachMessage(
+        text: emergencyReply,
+        sender: MessageSender.coach,
+        timestamp: DateTime.now(),
+      ));
+      _saveHistory();
+      isLoading.value = false;
+      return;
+    }
 
     if (_faqGateway != null) {
       final faqResult = await _faqGateway!.tryAnswer(question);
@@ -442,16 +459,19 @@ class CoachController extends GetxController {
     final priorHistory = messages.sublist(windowStart, totalPrior);
     final contextSummary = _buildUserContext();
     final kbBlock = _retrieveKnowledgeBlock(question);
+    final catalogBlock = ExerciseCatalog.instance.formatPromptBlock();
     final langHeader = buildLanguageDirective(currentAppLanguage);
     final promptHeaders = <String>[
       langHeader,
       if (contextSummary.isNotEmpty) '[Context: $contextSummary]',
       if (kbBlock.isNotEmpty) kbBlock,
+      if (catalogBlock.isNotEmpty) catalogBlock,
     ];
     final prompt = '${promptHeaders.join('\n')}\n\n$question';
     final result = await askCoachQuestion(
       AskCoachQuestionParams(question: prompt, history: priorHistory),
     );
+    var shouldRecordUsage = false;
     result.fold(
       (failure) {
         debugPrint('CoachController error: ${failure.message}');
@@ -467,9 +487,12 @@ class CoachController extends GetxController {
           suggestedRoutine: parsed.routine,
         ));
         _saveHistory();
-        usageDataSource?.recordQuestion();
+        shouldRecordUsage = true;
       },
     );
+    if (shouldRecordUsage && usageDataSource != null) {
+      await usageDataSource!.recordQuestion();
+    }
 
     isLoading.value = false;
   }
@@ -579,20 +602,17 @@ class CoachController extends GetxController {
     final rawExercises = routineData['exercises'] as List? ?? const [];
     final exercises = rawExercises.whereType<Map>().map((e) {
       final rawName = (e['name'] as String? ?? 'Exercise').trim();
-      final catalogId = e['catalogId'] as String?;
-      final entry = catalogId != null
-          ? ExerciseCatalog.instance.byId(catalogId)
-          : ExerciseCatalog.instance.byExactName(rawName);
-      return Exercise(
+      return ExerciseCatalog.instance.resolveToExercise(
         name: rawName,
         sets: (e['sets'] as num?)?.toInt() ?? 3,
         reps: (e['reps'] as num?)?.toInt() ?? 10,
         kg: (e['weight'] as num?)?.toDouble() ?? 0.0,
-        catalogId: entry?.id ?? catalogId,
-        muscleGroup: (e['muscleGroup'] as String?) ?? entry?.muscleGroup,
-        imageUrl: (e['imageUrl'] as String?) ?? entry?.imageUrl,
-        videoUrl: (e['videoUrl'] as String?) ?? entry?.videoUrl,
-        isCustom: e['isCustom'] as bool? ?? false,
+        catalogId: e['catalogId'] as String?,
+        muscleGroup: e['muscleGroup'] as String?,
+        equipment: e['equipment'] as String?,
+        imageUrl: e['imageUrl'] as String?,
+        videoUrl: e['videoUrl'] as String?,
+        isCustom: e['isCustom'] as bool?,
       );
     }).toList();
 
@@ -740,16 +760,19 @@ class CoachController extends GetxController {
     final priorHistory = messages.sublist(windowStart, totalPrior);
     final contextSummary = _buildUserContext();
     final kbBlock = _retrieveKnowledgeBlock(built.userMessage);
+    final catalogBlock = ExerciseCatalog.instance.formatPromptBlock();
     final headers = <String>[
       buildLanguageDirective(appLang),
       if (contextSummary.isNotEmpty) '[Context: $contextSummary]',
       if (kbBlock.isNotEmpty) kbBlock,
+      if (catalogBlock.isNotEmpty) catalogBlock,
     ];
     final prompt = '${headers.join('\n')}\n\n${built.llmPrompt}';
 
     final result = await askCoachQuestion(
       AskCoachQuestionParams(question: prompt, history: priorHistory),
     );
+    var shouldRecordUsage = false;
     result.fold(
       (failure) {
         debugPrint('CoachController suggest option error: ${failure.message}');
@@ -766,9 +789,12 @@ class CoachController extends GetxController {
           suggestedRoutine: parsed.routine,
         ));
         _saveHistory();
-        usageDataSource?.recordQuestion();
+        shouldRecordUsage = true;
       },
     );
+    if (shouldRecordUsage && usageDataSource != null) {
+      await usageDataSource!.recordQuestion();
+    }
 
     isLoading.value = false;
   }

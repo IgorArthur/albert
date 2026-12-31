@@ -59,7 +59,7 @@
         }
       },
       "minSlots": 1,
-      "prompt": "Suggest 5 to 6 well-chosen exercises. Level: {level}. Muscle group: {muscle}. Place: {place}. For each: name, one cue, and a typical set/rep range. Treat any slot that says 'any' as unspecified."
+      "prompt": "Suggest 4 to 5 well-chosen exercises naturally in a short paragraph (no lists). Level: {level}. Muscle group: {muscle}. Place: {place}. Mention each name with a brief set/rep cue. Treat 'any' as unspecified."
     },
     {
       "id": "routine_recommendation",
@@ -157,7 +157,7 @@
       "triggers": [
         ["progressive overload", "sobrecarga progressiva"]
       ],
-      "prompt": "Explain progressive overload in simple terms and list 3 practical ways to apply it."
+      "prompt": "Explain progressive overload simply and weave 2-3 practical ways to apply it into one short paragraph."
     },
     {
       "id": "deload",
@@ -218,7 +218,7 @@
         }
       },
       "requiredSlots": ["exercise"],
-      "prompt": "Explain how to perform the {exercise} with good technique: setup, execution, breathing, and the 3 most important cues. Keep it beginner-friendly."
+      "prompt": "Explain how to perform the {exercise} safely in 2-3 direct sentences covering setup, key movement cue, and breathing."
     },
     {
       "id": "exercise_muscles_worked",
@@ -243,7 +243,7 @@
         }
       },
       "requiredSlots": ["exercise"],
-      "prompt": "List the primary and secondary muscles worked by {exercise}."
+      "prompt": "Name the primary and secondary muscles worked by {exercise} in 1-2 direct sentences."
     },
     {
       "id": "exercise_common_mistakes",
@@ -263,7 +263,7 @@
         }
       },
       "requiredSlots": ["exercise"],
-      "prompt": "List the top 3-4 common mistakes people make on {exercise} and how to fix each."
+      "prompt": "Briefly name 2-3 common mistakes on {exercise} and how to fix them in one short paragraph."
     },
     {
       "id": "exercise_alternatives",
@@ -283,7 +283,7 @@
         }
       },
       "requiredSlots": ["exercise"],
-      "prompt": "Suggest 3 effective alternatives to {exercise} and note when each is useful."
+      "prompt": "Suggest 2-3 effective alternatives to {exercise} and when each fits best, in one short paragraph."
     },
     {
       "id": "glossary",
@@ -386,7 +386,7 @@
         }
       },
       "requiredSlots": ["myth"],
-      "prompt": "Address this common fitness myth: {myth}. State whether it is true, explain the science briefly, and give the practical takeaway."
+      "prompt": "Directly address the fitness myth '{myth}' in 2-3 plain sentences: true or false, why, and what to do instead."
     },
     {
       "id": "protein_intake",
@@ -397,7 +397,7 @@
         ["protein", "proteina"],
         ["much", "need", "daily", "day", "dia", "quanto", "preciso", "per kg", "por kg", "gram", "grama", "recommended", "ideal", "intake"]
       ],
-      "prompt": "Explain how much protein a healthy adult who lifts weights typically needs per day, in grams per kg of body weight, for maintenance, muscle gain and fat loss. Include 3 food examples. General guidance only."
+      "prompt": "Briefly explain daily protein needs (g/kg) for lifting, maintenance, and fat loss, weaving in 2-3 whole-food examples in one short paragraph."
     },
     {
       "id": "calorie_surplus_deficit",
@@ -429,7 +429,7 @@
         }
       },
       "requiredSlots": ["timing"],
-      "prompt": "Explain what to eat {timing}-workout for energy and recovery, with 3 simple meal ideas."
+      "prompt": "Explain what to eat {timing}-workout with 2-3 quick meal ideas in one short paragraph."
     },
     {
       "id": "creatine",

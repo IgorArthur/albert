@@ -1,0 +1,5 @@
+• O Coach Albert agora responde como um personal real: mensagens curtas, objetivas e sem listas.
+• Nova proteção de emergência orienta buscar atendimento imediato diante de sintomas críticos.
+• Correção no limite semanal de mensagens e foco exclusivo em saúde e fitness.
+• Seletor de idioma como primeira tela do onboarding e saudação personalizada na Início.
+• Layout compacto do Coach na horizontal, acessibilidade, catálogo aprimorado e ilustração da esteira.

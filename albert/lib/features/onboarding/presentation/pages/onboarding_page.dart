@@ -5,6 +5,7 @@ import '../../../utils/disclaimer/health_disclaimer_dialog.dart';
 import '../../../utils/fonts/app_fonts.dart';
 import '../controllers/onboarding_controller.dart';
 import '../widgets/basic_profile_gate_view.dart';
+import '../widgets/language_gate_view.dart';
 import '../widgets/manual_disclaimer_view.dart';
 import '../widgets/plan_choice_gate_view.dart';
 
@@ -222,6 +223,9 @@ class OnboardingPage extends StatelessWidget {
                 ),
               ),
             );
+          }
+          if (c.phase.value == OnboardingPhase.language) {
+            return LanguageGateView(controller: c);
           }
           if (c.phase.value == OnboardingPhase.welcome) {
             return Column(

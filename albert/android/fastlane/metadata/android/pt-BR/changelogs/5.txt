@@ -1,0 +1,5 @@
+• Novo onboarding: boas-vindas primeiro, perfil básico com máscara de data e opção de montar o treino com o Albert.
+• Tour guiado após o onboarding (com botão para rever no Perfil).
+• Catálogo bilíngue de exercícios com filtro por grupo muscular e equipamento.
+• Ilustrações anatômicas integradas (57 exercícios offline) na edição e durante a sessão.
+• Novo visual dos cards de exercício, indicador de equipamento e botões tracejados para adicionar.

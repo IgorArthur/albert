@@ -3,6 +3,7 @@ import 'package:albert/features/home/presentation/widgets/coach_albert_card.dart
 import 'package:albert/features/home/presentation/widgets/level_card.dart';
 import 'package:albert/features/home/presentation/widgets/routine_card.dart';
 import 'package:albert/features/home/presentation/widgets/start_workout_card.dart';
+import 'package:albert/features/profile/presentation/getx/profile_controller.dart';
 import 'package:albert/features/tour/presentation/controllers/app_tour_controller.dart';
 import 'package:albert/features/utils/colors/app_colors.dart';
 import 'package:albert/features/utils/fonts/app_fonts.dart';
@@ -50,8 +51,25 @@ class HomePage extends StatelessWidget {
               Text('home_welcome_back'.tr)
                   .overline(color: AppColors.textMuted(context)),
               const SizedBox(height: 6),
-              Text('home_subtitle'.tr)
-                  .display(color: AppColors.textPrimary(context)),
+              Builder(builder: (context) {
+                final profile = Get.isRegistered<ProfileController>()
+                    ? ProfileController.to
+                    : null;
+                if (profile == null) {
+                  return Text('home_subtitle'.tr)
+                      .display(color: AppColors.textPrimary(context));
+                }
+                return Obx(() {
+                  final rawName = profile.displayName.value.trim();
+                  final greeting = profile.hasValidName
+                      ? 'home_subtitle_named'.trParams({
+                          'name': rawName.split(RegExp(r'\s+')).first,
+                        })
+                      : 'home_subtitle'.tr;
+                  return Text(greeting)
+                      .display(color: AppColors.textPrimary(context));
+                });
+              }),
               const SizedBox(height: 6),
               Text('home_body'.tr).body1(color: AppColors.textMuted(context)),
 
