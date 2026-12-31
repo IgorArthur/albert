@@ -1,5 +1,5 @@
-• Coach Albert now replies like a real-life trainer: short, objective, and natural plain-text prose without topics or bullet lists.
-• Cleaner 0-token warm-up suggestions with exact feeder-set weights.
-• Improved canonical exercise catalog matching for onboarding and AI-generated plans.
-• Added treadmill walk anatomical illustration.
-• Added automated response quality checks and bilingual evaluation suite.
+• Coach Albert now replies like a real trainer: short, direct, plain-text answers with no lists or filler.
+• New emergency safety guard directs users to immediate urgent care on critical symptoms.
+• Fixed weekly quota enforcement and added fitness-only topic guardrails.
+• Language selector is now the first onboarding step, plus personalized home greeting.
+• Compact Coach layout in landscape, accessibility labels, improved exercise catalog matching, and treadmill walk illustration.
