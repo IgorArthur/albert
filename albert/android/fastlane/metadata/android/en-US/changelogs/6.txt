@@ -1,0 +1,5 @@
+• Coach Albert now replies like a real-life trainer: short, objective, and natural plain-text prose without topics or bullet lists.
+• Cleaner 0-token warm-up suggestions with exact feeder-set weights.
+• Improved canonical exercise catalog matching for onboarding and AI-generated plans.
+• Added treadmill walk anatomical illustration.
+• Added automated response quality checks and bilingual evaluation suite.
