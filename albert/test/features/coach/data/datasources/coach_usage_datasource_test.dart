@@ -126,4 +126,39 @@ void main() {
       );
     });
   });
+
+  group('CoachUsageDataSource.mergeUsageStates', () {
+    test('keeps higher local count when remote snapshot is stale', () {
+      final start = fakeNow.subtract(const Duration(days: 1)).toIso8601String();
+      final merged = CoachUsageDataSource.mergeUsageStates(
+        localRaw: {'weeklyCount': 3, 'windowStartAt': start},
+        remoteRaw: {'weeklyCount': 2, 'windowStartAt': start},
+        now: fakeNow,
+      );
+      expect(merged.count, 3);
+      expect(merged.windowStart, DateTime.parse(start));
+    });
+
+    test('adopts higher remote count (e.g. used on another device or reinstalled)', () {
+      final start = fakeNow.subtract(const Duration(days: 2)).toIso8601String();
+      final merged = CoachUsageDataSource.mergeUsageStates(
+        localRaw: {'weeklyCount': 1, 'windowStartAt': start},
+        remoteRaw: {'weeklyCount': 3, 'windowStartAt': start},
+        now: fakeNow,
+      );
+      expect(merged.count, 3);
+    });
+
+    test('ignores expired windows from either side', () {
+      final expired = fakeNow.subtract(const Duration(days: 8)).toIso8601String();
+      final active = fakeNow.subtract(const Duration(days: 1)).toIso8601String();
+      final merged = CoachUsageDataSource.mergeUsageStates(
+        localRaw: {'weeklyCount': 3, 'windowStartAt': expired},
+        remoteRaw: {'weeklyCount': 1, 'windowStartAt': active},
+        now: fakeNow,
+      );
+      expect(merged.count, 1);
+      expect(merged.windowStart, DateTime.parse(active));
+    });
+  });
 }

@@ -86,30 +86,72 @@ class CoachUsageDataSource {
         .doc('usage');
   }
 
+  /// Merges local and remote usage maps within the active [resetDuration]
+  /// window, taking the higher count so a stale remote snapshot never
+  /// downgrades a more recent local write.
+  static ({int count, DateTime? windowStart}) mergeUsageStates({
+    required Object? localRaw,
+    required Object? remoteRaw,
+    required DateTime now,
+  }) {
+    final local = _parseUsageMap(localRaw, now);
+    final remote = _parseUsageMap(remoteRaw, now);
+
+    if (local.count == 0 && remote.count == 0) {
+      return (count: 0, windowStart: null);
+    }
+    if (remote.count > local.count) return remote;
+    if (local.count > remote.count) return local;
+    final earliest = (local.windowStart != null && remote.windowStart != null)
+        ? (local.windowStart!.isBefore(remote.windowStart!)
+            ? local.windowStart
+            : remote.windowStart)
+        : (local.windowStart ?? remote.windowStart);
+    return (count: local.count, windowStart: earliest);
+  }
+
+  static ({int count, DateTime? windowStart}) _parseUsageMap(
+    Object? raw,
+    DateTime now,
+  ) {
+    if (raw is! Map) return (count: 0, windowStart: null);
+    final count = (raw['weeklyCount'] as num?)?.toInt() ?? 0;
+    final start = DateTime.tryParse(raw['windowStartAt'] as String? ?? '');
+    if (start == null || now.difference(start) >= resetDuration || count <= 0) {
+      return (count: 0, windowStart: null);
+    }
+    return (count: count, windowStart: start);
+  }
+
   Future<({int count, DateTime? windowStart})> _readState() async {
     final box = await _openBox();
-    var raw = box.get(_key);
+    final localRaw = box.get(_key);
+    Object? remoteRaw;
 
     final doc = _usageDoc;
     if (doc != null) {
       try {
         final snap = await doc.get();
         if (snap.exists && snap.data() != null) {
-          raw = snap.data()!;
-          await box.put(_key, raw);
+          remoteRaw = snap.data()!;
         }
       } catch (e) {
         debugPrint('CoachUsageDataSource read remote error: $e');
       }
     }
 
-    if (raw is! Map) return (count: 0, windowStart: null);
-    final count = (raw['weeklyCount'] as num?)?.toInt() ?? 0;
-    final start = DateTime.tryParse(raw['windowStartAt'] as String? ?? '');
-    if (start == null || _now().difference(start) >= resetDuration) {
-      return (count: 0, windowStart: null);
+    final merged = mergeUsageStates(
+      localRaw: localRaw,
+      remoteRaw: remoteRaw,
+      now: _now(),
+    );
+    if (merged.windowStart != null) {
+      await box.put(_key, <String, dynamic>{
+        'weeklyCount': merged.count,
+        'windowStartAt': merged.windowStart!.toIso8601String(),
+      });
     }
-    return (count: count, windowStart: start);
+    return merged;
   }
 
   Future<bool> _isDevUser() async {
