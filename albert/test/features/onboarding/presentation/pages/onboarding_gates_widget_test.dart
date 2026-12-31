@@ -6,6 +6,7 @@ import 'package:albert/features/onboarding/domain/repositories/onboarding_reposi
 import 'package:albert/features/onboarding/domain/usecases/save_onboarding_profile.dart';
 import 'package:albert/features/onboarding/presentation/controllers/onboarding_controller.dart';
 import 'package:albert/features/onboarding/presentation/widgets/basic_profile_gate_view.dart';
+import 'package:albert/features/onboarding/presentation/widgets/language_gate_view.dart';
 import 'package:albert/features/onboarding/presentation/widgets/manual_disclaimer_view.dart';
 import 'package:albert/features/onboarding/presentation/widgets/plan_choice_gate_view.dart';
 import 'package:albert/features/profile/domain/models/user_profile.dart';
@@ -100,6 +101,53 @@ void main() {
     );
   }
 
+  testWidgets('Language Gate renders EN options and advances to welcome', (tester) async {
+    final obCtrl = Get.put(
+      OnboardingController(
+        saveOnboardingProfile: SaveOnboardingProfile(_FakeOnboardingRepo()),
+      ),
+    );
+    expect(obCtrl.phase.value, OnboardingPhase.language);
+
+    await tester.pumpWidget(wrap(LanguageGateView(controller: obCtrl)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Português (Brasil)'), findsOneWidget);
+    expect(find.text('English (US)'), findsOneWidget);
+    expect(find.text('Choose your language'), findsOneWidget);
+    expect(find.text('Continue'), findsOneWidget);
+
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    expect(obCtrl.phase.value, OnboardingPhase.welcome);
+  });
+
+  testWidgets('Language Gate renders PT-BR strings and advances to welcome', (tester) async {
+    Get.find<ProfileController>().language.value = 'pt';
+    final obCtrl = Get.put(
+      OnboardingController(
+        saveOnboardingProfile: SaveOnboardingProfile(_FakeOnboardingRepo()),
+      ),
+    );
+    await tester.pumpWidget(
+      wrap(
+        LanguageGateView(controller: obCtrl),
+        locale: const Locale('pt', 'BR'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Escolha seu idioma'), findsOneWidget);
+    expect(find.text('Continuar'), findsOneWidget);
+
+    await tester.tap(find.text('Continuar'));
+    await tester.pumpAndSettle();
+
+    expect(obCtrl.phase.value, OnboardingPhase.welcome);
+    expect(Get.find<ProfileController>().language.value, 'pt');
+  });
+
   testWidgets('Guest Basic Profile Gate shows all 4 fields and cm/kg <-> in/lb toggle', (tester) async {
     final obCtrl = Get.put(
       OnboardingController(
@@ -167,6 +215,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(obCtrl.phase.value, OnboardingPhase.language);
+    obCtrl.proceedFromLanguage();
     expect(obCtrl.phase.value, OnboardingPhase.welcome);
     obCtrl.proceedFromWelcome();
     expect(obCtrl.phase.value, OnboardingPhase.planChoice);

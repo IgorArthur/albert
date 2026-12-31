@@ -383,6 +383,9 @@ const Map<String, String> _en = {
   'ob_btn_get_started': 'Get started',
   'ob_btn_continue': 'Continue',
   'ob_btn_finish': 'Finish setup',
+  'ob_lang_title': 'Choose your language',
+  'ob_lang_sub': 'You can change this anytime in your profile.',
+  'ob_lang_continue': 'Continue',
   'ob_welcome_title': 'Welcome to Albert',
   'ob_welcome_sub':
       'Let\'s set up your training profile in under a minute so Coach Albert can tailor workouts to your goals and needs.',
@@ -901,6 +904,9 @@ const Map<String, String> _pt = {
   'ob_btn_get_started': 'Começar',
   'ob_btn_continue': 'Continuar',
   'ob_btn_finish': 'Concluir configuração',
+  'ob_lang_title': 'Escolha seu idioma',
+  'ob_lang_sub': 'Você pode mudar depois no seu perfil.',
+  'ob_lang_continue': 'Continuar',
   'ob_welcome_title': 'Boas-vindas ao Albert',
   'ob_welcome_sub':
       'Vamos configurar seu perfil de treino em menos de um minuto para que o Coach Albert adapte seus treinos.',

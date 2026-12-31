@@ -13,6 +13,7 @@ import '../../domain/entities/onboarding_profile.dart';
 import '../../domain/usecases/save_onboarding_profile.dart';
 
 enum OnboardingPhase {
+  language,
   welcome,
   basicProfile,
   planChoice,
@@ -60,11 +61,12 @@ class OnboardingController extends GetxController {
   ];
 
   final pageController = PageController();
-  final phase = OnboardingPhase.welcome.obs;
+  final phase = OnboardingPhase.language.obs;
   final currentPage = 0.obs;
   final isSaving = false.obs;
   final guestPlanReady = false.obs;
   final disclaimerAccepted = false.obs;
+  final selectedLanguage = 'pt'.obs;
 
   final selectedGoal = 'Gain muscle mass'.obs;
   final selectedSport = RxnString();
@@ -78,6 +80,12 @@ class OnboardingController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    if (Get.isRegistered<ProfileController>()) {
+      selectedLanguage.value = ProfileController.to.language.value;
+    } else {
+      final code = Get.locale?.languageCode ?? 'pt';
+      selectedLanguage.value = code.startsWith('en') ? 'en' : 'pt';
+    }
     _restoreState();
   }
 
@@ -85,7 +93,7 @@ class OnboardingController extends GetxController {
     guestPlanReady.value = false;
     final profileComplete = Get.isRegistered<ProfileController>() &&
         ProfileController.to.isBasicProfileComplete;
-    phase.value = OnboardingPhase.welcome;
+    phase.value = OnboardingPhase.language;
 
     try {
       final local = OnboardingLocalDataSourceImpl();
@@ -130,6 +138,28 @@ class OnboardingController extends GetxController {
         });
       }
     } catch (_) {}
+  }
+
+  void selectLanguage(String lang) {
+    final normalized = lang == 'en' ? 'en' : 'pt';
+    selectedLanguage.value = normalized;
+    if (Get.isRegistered<ProfileController>()) {
+      ProfileController.to.setLanguage(normalized);
+    } else {
+      Get.updateLocale(
+        normalized == 'en'
+            ? const Locale('en', 'US')
+            : const Locale('pt', 'BR'),
+      );
+    }
+  }
+
+  void proceedFromLanguage() {
+    if (Get.isRegistered<ProfileController>() &&
+        ProfileController.to.language.value != selectedLanguage.value) {
+      selectLanguage(selectedLanguage.value);
+    }
+    phase.value = OnboardingPhase.welcome;
   }
 
   void proceedFromWelcome() {
