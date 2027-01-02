@@ -52,32 +52,55 @@ class PlanChoiceGateView extends StatelessWidget {
         Expanded(
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('onboarding_choice_title'.tr)
-                    .headline(color: AppColors.textPrimary(context)),
-                const SizedBox(height: 8),
-                Text('onboarding_choice_subtitle'.tr)
-                    .body2(color: AppColors.textMuted(context)),
-                const SizedBox(height: 28),
-                _ChoiceCard(
-                  title: 'onboarding_choice_build_title'.tr,
-                  description: 'onboarding_choice_build_desc'.tr,
-                  badge: 'onboarding_choice_recommended'.tr,
-                  icon: Icons.fitness_center_rounded,
-                  isPrimary: true,
-                  onTap: controller.chooseBuildCustomPlan,
+            child: Obx(() {
+              final selected = controller.selectedPlanChoice.value;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('onboarding_choice_title'.tr)
+                      .headline(color: AppColors.textPrimary(context)),
+                  const SizedBox(height: 8),
+                  Text('onboarding_choice_subtitle'.tr)
+                      .body2(color: AppColors.textMuted(context)),
+                  const SizedBox(height: 28),
+                  _ChoiceCard(
+                    title: 'onboarding_choice_build_title'.tr,
+                    description: 'onboarding_choice_build_desc'.tr,
+                    badge: 'onboarding_choice_recommended'.tr,
+                    icon: Icons.fitness_center_rounded,
+                    isSelected: selected == 'build',
+                    onTap: () => controller.selectPlanChoice('build'),
+                  ),
+                  const SizedBox(height: 12),
+                  _ChoiceCard(
+                    title: 'onboarding_choice_manual_title'.tr,
+                    description: 'onboarding_choice_manual_desc'.tr,
+                    icon: Icons.edit_note_rounded,
+                    isSelected: selected == 'manual',
+                    onTap: () => controller.selectPlanChoice('manual'),
+                  ),
+                ],
+              );
+            }),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          child: SizedBox(
+            width: double.infinity,
+            height: 52,
+            child: ElevatedButton(
+              onPressed: controller.proceedFromPlanChoice,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary100,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
                 ),
-                const SizedBox(height: 12),
-                _ChoiceCard(
-                  title: 'onboarding_choice_manual_title'.tr,
-                  description: 'onboarding_choice_manual_desc'.tr,
-                  icon: Icons.edit_note_rounded,
-                  isPrimary: false,
-                  onTap: controller.chooseCreateOwnPlan,
-                ),
-              ],
+              ),
+              child: Text('onboarding_choice_continue'.tr)
+                  .body1Bold(color: Colors.white),
             ),
           ),
         ),
@@ -91,7 +114,7 @@ class _ChoiceCard extends StatelessWidget {
     required this.title,
     required this.description,
     required this.icon,
-    required this.isPrimary,
+    required this.isSelected,
     required this.onTap,
     this.badge,
   });
@@ -100,13 +123,13 @@ class _ChoiceCard extends StatelessWidget {
   final String description;
   final String? badge;
   final IconData icon;
-  final bool isPrimary;
+  final bool isSelected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final isDark = AppColors.isDark(context);
-    final bgColor = isPrimary
+    final bgColor = isSelected
         ? AppColors.primary100.withValues(alpha: isDark ? 0.12 : 0.08)
         : Theme.of(context).cardColor;
 
@@ -123,10 +146,10 @@ class _ChoiceCard extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color: isPrimary
-                  ? AppColors.primary100.withValues(alpha: 0.75)
+              color: isSelected
+                  ? AppColors.primary100.withValues(alpha: 0.9)
                   : AppColors.hairline(context),
-              width: isPrimary ? 1.5 : 1,
+              width: isSelected ? 1.5 : 1,
             ),
           ),
           child: Row(
@@ -136,18 +159,18 @@ class _ChoiceCard extends StatelessWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: isPrimary
+                  color: isSelected
                       ? AppColors.primary100
                       : AppColors.surfaceElevated(context),
                   borderRadius: BorderRadius.circular(10),
-                  border: isPrimary
+                  border: isSelected
                       ? null
                       : Border.all(color: AppColors.hairline(context)),
                 ),
                 child: Icon(
                   icon,
                   size: 22,
-                  color: isPrimary
+                  color: isSelected
                       ? Colors.white
                       : AppColors.textMuted(context),
                 ),
@@ -192,9 +215,11 @@ class _ChoiceCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Icon(
-                Icons.chevron_right_rounded,
-                color: isPrimary
-                    ? AppColors.accentText(context)
+                isSelected
+                    ? Icons.check_circle_rounded
+                    : Icons.radio_button_unchecked_rounded,
+                color: isSelected
+                    ? AppColors.primary100
                     : AppColors.textMuted(context),
               ),
             ],

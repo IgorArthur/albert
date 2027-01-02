@@ -244,6 +244,7 @@ void main() {
         saveOnboardingProfile: SaveOnboardingProfile(_FakeOnboardingRepo()),
       ),
     );
+    obCtrl.phase.value = OnboardingPhase.planChoice;
 
     await tester.pumpWidget(wrap(PlanChoiceGateView(controller: obCtrl)));
     await tester.pumpAndSettle();
@@ -253,7 +254,14 @@ void main() {
     expect(find.text('Yes, build my plan'), findsOneWidget);
     expect(find.text("No, I'll create my own"), findsOneWidget);
 
+    // Tapping a card selects it without immediately navigating away
     await tester.tap(find.text("No, I'll create my own"));
+    await tester.pumpAndSettle();
+    expect(obCtrl.selectedPlanChoice.value, 'manual');
+    expect(obCtrl.phase.value, OnboardingPhase.planChoice);
+
+    // Tapping the bottom Continue button proceeds to the selected flow
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Continue'));
     await tester.pumpAndSettle();
     expect(obCtrl.phase.value, OnboardingPhase.manualDisclaimer);
 

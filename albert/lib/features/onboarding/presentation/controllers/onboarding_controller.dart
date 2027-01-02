@@ -67,6 +67,7 @@ class OnboardingController extends GetxController {
   final guestPlanReady = false.obs;
   final disclaimerAccepted = false.obs;
   final selectedLanguage = 'pt'.obs;
+  final selectedPlanChoice = 'build'.obs;
 
   final selectedGoal = 'Gain muscle mass'.obs;
   final selectedSport = RxnString();
@@ -176,6 +177,18 @@ class OnboardingController extends GetxController {
 
   void proceedFromBasicProfile() {
     phase.value = OnboardingPhase.planChoice;
+  }
+
+  void selectPlanChoice(String choice) {
+    selectedPlanChoice.value = choice == 'manual' ? 'manual' : 'build';
+  }
+
+  void proceedFromPlanChoice() {
+    if (selectedPlanChoice.value == 'manual') {
+      chooseCreateOwnPlan();
+    } else {
+      chooseBuildCustomPlan();
+    }
   }
 
   void chooseBuildCustomPlan() {
@@ -293,6 +306,9 @@ class OnboardingController extends GetxController {
 
   Future<void> complete(BuildContext context, {bool skipped = false}) async {
     if (!disclaimerAccepted.value) return;
+    // Capture GoRouter before awaiting: toggling `isSaving = true` swaps out
+    // child views like ManualDisclaimerView, unmounting their local context.
+    final router = GoRouter.maybeOf(context);
     isSaving.value = true;
     final profile = OnboardingProfile(
       goal: selectedGoal.value,
@@ -310,17 +326,20 @@ class OnboardingController extends GetxController {
       completed: true,
       disclaimerAcceptedAt: DateTime.now(),
     );
-    await saveOnboardingProfile(profile);
-    if (!skipped) {
-      final dob = Get.isRegistered<ProfileController>()
-          ? ProfileController.to.dateOfBirth.value
-          : null;
-      await OnboardingPlanGenerator().generateAndSave(profile, birthdate: dob);
-      if (Get.isRegistered<WorkoutsController>()) {
-        WorkoutsController.to.refreshRoutines();
+    try {
+      await saveOnboardingProfile(profile);
+      if (!skipped) {
+        final dob = Get.isRegistered<ProfileController>()
+            ? ProfileController.to.dateOfBirth.value
+            : null;
+        await OnboardingPlanGenerator().generateAndSave(profile, birthdate: dob);
+        if (Get.isRegistered<WorkoutsController>()) {
+          WorkoutsController.to.refreshRoutines();
+        }
       }
+    } finally {
+      isSaving.value = false;
     }
-    isSaving.value = false;
     if (Get.isRegistered<AppTourController>()) {
       AppTourController.to.scheduleAfterOnboarding();
     }
@@ -329,7 +348,9 @@ class OnboardingController extends GetxController {
       return;
     }
     guestPlanReady.value = false;
-    if (context.mounted) {
+    if (router != null) {
+      router.go(Routes.homePage);
+    } else if (context.mounted) {
       context.go(Routes.homePage);
     }
   }
