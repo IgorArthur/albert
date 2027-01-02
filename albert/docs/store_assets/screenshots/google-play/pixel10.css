@@ -1,0 +1,129 @@
+/* Authentic matte-black Pixel 10 device frame (exact 1080:2424 Actua ratio).
+   Slim Obsidian bezel, concentric corners, centered punch-hole camera,
+   and right-side power + volume rocker. */
+.phone.pixel10 {
+  --w: 202px;
+  --u: calc(var(--w) / 402);
+  --bez: calc(var(--u) * 11.5);
+  --band: calc(var(--u) * 5.2);
+  --rs: calc(var(--u) * 44);
+  --ro: calc(var(--rs) + var(--bez) + var(--band));
+  --h: calc(var(--w) * 2424 / 1080);
+  position: absolute;
+  width: calc(var(--w) + 2 * (var(--bez) + var(--band)));
+  height: calc(var(--h) + 2 * (var(--bez) + var(--band)));
+  border-radius: var(--ro);
+  background:
+    radial-gradient(60% calc(var(--u) * 12) at 50% 0, rgba(255,255,255,.16), rgba(255,255,255,0) 100%),
+    linear-gradient(180deg, #252629 0%, #141517 14%, #0b0c0d 55%, #111214 88%, #1e1f22 100%);
+  box-shadow:
+    0 0 0 calc(var(--u) * 1.1) rgba(255,255,255,.10) inset,
+    0 0 0 calc(var(--u) * 1.2) rgba(0,0,0,.9),
+    0 calc(var(--u) * 24) calc(var(--u) * 56) calc(var(--u) * -8) rgba(0,0,0,.78);
+}
+.phone.pixel10::before { display: none; }
+.phone.pixel10 > .glass {
+  position: absolute;
+  inset: var(--band);
+  border-radius: calc(var(--rs) + var(--bez));
+  background: #030304;
+  overflow: hidden;
+  box-shadow:
+    0 0 0 calc(var(--u) * 1) rgba(0,0,0,.98),
+    inset 0 calc(var(--u) * 1) 0 rgba(255,255,255,.08);
+}
+.phone.pixel10 .screen {
+  position: absolute;
+  left: var(--bez);
+  top: var(--bez);
+  width: var(--w);
+  height: var(--h);
+  border-radius: var(--rs);
+  overflow: hidden;
+  display: block;
+  object-fit: cover;
+  object-position: top;
+}
+/* Centered Pixel 10 punch-hole selfie camera */
+.phone.pixel10 .punch {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--bez) + var(--u) * 14);
+  width: calc(var(--u) * 20);
+  height: calc(var(--u) * 20);
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 35%, #23262e 0%, #090a0c 52%, #000 100%);
+  box-shadow: 0 0 0 calc(var(--u) * 1.2) rgba(0,0,0,.9);
+  z-index: 4;
+}
+/* Right-side Obsidian power button + volume rocker */
+.phone.pixel10 > .key {
+  position: absolute;
+  right: calc(var(--u) * -3.6);
+  width: calc(var(--u) * 3.8);
+  border-radius: 0 calc(var(--u) * 2) calc(var(--u) * 2) 0;
+  background: linear-gradient(180deg, #323438, #191a1c 40%, #101113);
+  box-shadow: 1px 0 0 rgba(255,255,255,.08);
+}
+.phone.pixel10 > .key.pwr { top: calc(var(--u) * 218); height: calc(var(--u) * 58); }
+.phone.pixel10 > .key.vol { top: calc(var(--u) * 308); height: calc(var(--u) * 110); }
+
+/* Shared Albert store visual system */
+body { font-family: 'Montserrat', sans-serif; color: #FFFFFF; }
+.bg-base {
+  background:
+    radial-gradient(620px 420px at 14% 8%, rgba(255,94,58,.18), rgba(255,94,58,0) 68%),
+    radial-gradient(560px 380px at 88% 92%, rgba(255,138,80,.13), rgba(255,138,80,0) 65%),
+    linear-gradient(180deg, #141212 0%, #0F0E0E 54%, #0B0A0A 100%);
+}
+.horizon-arc {
+  position: absolute;
+  left: -90px;
+  top: 418px;
+  width: calc(4 * var(--fw) + 180px);
+  height: 520px;
+  border-radius: 50%;
+  border-top: 2.5px solid rgba(255,94,58,.48);
+  background: radial-gradient(55% 40% at 50% 0%, rgba(255,94,58,.16), rgba(255,94,58,0) 75%);
+  pointer-events: none;
+}
+.eyebrow {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #FF8A50;
+  margin: 0 0 8px 0;
+}
+.hd-albert {
+  font-size: 29px;
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  color: #FFFFFF;
+}
+.copy-box {
+  position: relative;
+  padding: 36px 26px 0 26px;
+  text-align: center;
+}
+.pill-row {
+  position: absolute;
+  left: 50%;
+  top: 14px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.10);
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  color: rgba(255,255,255,.78);
+  white-space: nowrap;
+}
+.dot { width: 5px; height: 5px; border-radius: 50%; background: #FF5E3A; }
