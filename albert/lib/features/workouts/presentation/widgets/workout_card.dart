@@ -8,9 +8,18 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 class WorkoutCard extends StatelessWidget {
-  const WorkoutCard({super.key, required this.routine});
+  const WorkoutCard({
+    super.key,
+    required this.routine,
+    this.editKey,
+    this.startKey,
+    this.deleteKey,
+  });
 
   final Routine routine;
+  final Key? editKey;
+  final Key? startKey;
+  final Key? deleteKey;
 
   @override
   Widget build(BuildContext context) {
@@ -37,6 +46,7 @@ class WorkoutCard extends StatelessWidget {
                 child: Material(
                   color: Colors.transparent,
                   child: InkWell(
+                    key: editKey,
                     onTap: () => controller.showEditSheet(context, routine),
                     borderRadius: const BorderRadius.only(
                       topLeft: Radius.circular(20),
@@ -104,6 +114,7 @@ class WorkoutCard extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(top: 6, right: 6),
                 child: IconButton(
+                  key: deleteKey,
                   onPressed: () => controller.confirmDelete(context, routine),
                   tooltip: 'workouts_delete'.tr,
                   constraints: const BoxConstraints(
@@ -129,6 +140,7 @@ class WorkoutCard extends StatelessWidget {
           Material(
             color: Colors.transparent,
             child: InkWell(
+              key: startKey,
               onTap: () => SessionController.to
                   .showStartConfirmation(context, routine),
               borderRadius: const BorderRadius.only(

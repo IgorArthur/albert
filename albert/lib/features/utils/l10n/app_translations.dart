@@ -463,6 +463,7 @@ const Map<String, String> _en = {
   'onboarding_choice_manual_title': "No, I'll create my own",
   'onboarding_choice_manual_desc':
       'Go straight to the app and build routines manually.',
+  'onboarding_choice_continue': 'Continue',
   'onboarding_disclaimer_checkbox':
       'I confirm I am fit for physical exercise and accept the health terms.',
   'onboarding_disclaimer_cta': 'Confirm and continue',
@@ -523,6 +524,25 @@ const Map<String, String> _en = {
   'tour_btn_next': 'Next',
   'tour_btn_done': 'Got it',
   'tour_replay_btn': 'Replay app tour',
+  // ── Workouts Page Tour ────────────────────────────────────────────────────
+  'workouts_tour_empty_header_title': 'Your workout library',
+  'workouts_tour_empty_header_body':
+      'All your training splits live here, ready to start or adjust anytime.',
+  'workouts_tour_empty_add_title': 'Create your first routine',
+  'workouts_tour_empty_add_body':
+      'Tap here to pick exercises by muscle group, set loads, and pair bisets.',
+  'workouts_tour_edit_title': 'Tap to edit',
+  'workouts_tour_edit_body':
+      'Open any routine card to change exercises, sets, reps, weights, or bisets.',
+  'workouts_tour_start_title': 'Start your session',
+  'workouts_tour_start_body':
+      'Tap here to launch the workout timer and check off your sets as you train.',
+  'workouts_tour_delete_title': 'Delete safely',
+  'workouts_tour_delete_body':
+      'Made a mistake? You get 5 seconds to undo right after deleting a routine.',
+  'workouts_tour_add_title': 'Build a new routine',
+  'workouts_tour_add_body':
+      'Add as many routines as your weekly split needs right from the end of the list.',
 };
 
 // ── Portuguese (Brazil) ───────────────────────────────────────────────────
@@ -987,6 +1007,7 @@ const Map<String, String> _pt = {
   'onboarding_choice_manual_title': 'Não, vou criar o meu',
   'onboarding_choice_manual_desc':
       'Ir direto para o app e montar suas fichas manualmente.',
+  'onboarding_choice_continue': 'Continuar',
   'onboarding_disclaimer_checkbox':
       'Confirmo que estou apto para exercícios físicos e aceito os termos de saúde.',
   'onboarding_disclaimer_cta': 'Confirmar e continuar',
@@ -1047,4 +1068,23 @@ const Map<String, String> _pt = {
   'tour_btn_next': 'Próximo',
   'tour_btn_done': 'Entendi',
   'tour_replay_btn': 'Rever tour do app',
+  // ── Tour da página de Treinos ─────────────────────────────────────────────
+  'workouts_tour_empty_header_title': 'Sua biblioteca de treinos',
+  'workouts_tour_empty_header_body':
+      'Todas as suas fichas ficam aqui, prontas para iniciar ou ajustar quando quiser.',
+  'workouts_tour_empty_add_title': 'Crie sua primeira rotina',
+  'workouts_tour_empty_add_body':
+      'Toque aqui para escolher exercícios por grupo muscular, definir cargas e combinar bisets.',
+  'workouts_tour_edit_title': 'Toque para editar',
+  'workouts_tour_edit_body':
+      'Abra qualquer ficha para ajustar exercícios, séries, repetições, cargas ou bisets.',
+  'workouts_tour_start_title': 'Inicie sua sessão',
+  'workouts_tour_start_body':
+      'Toque aqui para iniciar o cronômetro e marcar suas séries durante o treino.',
+  'workouts_tour_delete_title': 'Exclua com segurança',
+  'workouts_tour_delete_body':
+      'Apagou sem querer? Você tem 5 segundos para desfazer logo após excluir uma ficha.',
+  'workouts_tour_add_title': 'Crie uma nova rotina',
+  'workouts_tour_add_body':
+      'Adicione quantas fichas sua divisão semanal precisar direto no fim da lista.',
 };

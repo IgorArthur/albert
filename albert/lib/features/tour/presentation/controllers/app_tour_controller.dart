@@ -22,7 +22,16 @@ class AppTourStep {
   final double borderRadius;
 }
 
-class AppTourController extends GetxController {
+abstract interface class TourOverlayController {
+  List<AppTourStep> get steps;
+  RxInt get currentStepIndex;
+  void skip();
+  void previous();
+  void next();
+}
+
+class AppTourController extends GetxController
+    implements TourOverlayController {
   static AppTourController get to => Get.find();
 
   static const _completedKey = 'appTourCompleted';
@@ -34,6 +43,7 @@ class AppTourController extends GetxController {
   final navProgressKey = GlobalKey(debugLabel: 'tour_nav_progress');
   final navProfileKey = GlobalKey(debugLabel: 'tour_nav_profile');
 
+  @override
   late final List<AppTourStep> steps = [
     AppTourStep(
       key: startWorkoutKey,
@@ -73,6 +83,7 @@ class AppTourController extends GetxController {
   ];
 
   final isActive = false.obs;
+  @override
   final currentStepIndex = 0.obs;
 
   OverlayEntry? _entry;
@@ -119,6 +130,7 @@ class AppTourController extends GetxController {
     } catch (_) {}
   }
 
+  @override
   void next() {
     if (currentStepIndex.value < steps.length - 1) {
       currentStepIndex.value++;
@@ -128,6 +140,7 @@ class AppTourController extends GetxController {
     }
   }
 
+  @override
   void previous() {
     if (currentStepIndex.value > 0) {
       currentStepIndex.value--;
@@ -135,6 +148,7 @@ class AppTourController extends GetxController {
     }
   }
 
+  @override
   void skip() => _dismissAndPersist();
 
   void complete() => _dismissAndPersist();

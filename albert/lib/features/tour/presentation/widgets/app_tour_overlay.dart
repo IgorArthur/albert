@@ -10,7 +10,7 @@ import '../controllers/app_tour_controller.dart';
 class AppTourOverlay extends StatelessWidget {
   const AppTourOverlay({super.key, required this.controller});
 
-  final AppTourController controller;
+  final TourOverlayController controller;
 
   Rect? _measureTarget(AppTourStep step) {
     final ctx = step.key.currentContext;
@@ -52,7 +52,7 @@ class AppTourOverlay extends StatelessWidget {
             : (showBelow
                 ? math.min(
                     targetRect.bottom + 16.0,
-                    screen.height - safeBottom - 220.0,
+                    math.max(safeTop, screen.height - safeBottom - 260.0),
                   )
                 : null);
         final double? bottomPos = targetRect == null
@@ -60,7 +60,7 @@ class AppTourOverlay extends StatelessWidget {
             : (!showBelow
                 ? math.min(
                     screen.height - targetRect.top + 16.0,
-                    screen.height - safeTop - 220.0,
+                    math.max(safeBottom, screen.height - safeTop - 260.0),
                   )
                 : null);
 
@@ -108,7 +108,16 @@ class AppTourOverlay extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(
                     horizontal: horizontalMargin,
                   ),
-                  child: SizedBox(width: tooltipWidth, child: tooltipCard),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: tooltipWidth,
+                      maxHeight: math.max(
+                        120.0,
+                        screen.height - safeTop - safeBottom - 16.0,
+                      ),
+                    ),
+                    child: SingleChildScrollView(child: tooltipCard),
+                  ),
                 ),
               )
             else
@@ -119,8 +128,14 @@ class AppTourOverlay extends StatelessWidget {
                 bottom: bottomPos,
                 child: Center(
                   child: ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: tooltipWidth),
-                    child: tooltipCard,
+                    constraints: BoxConstraints(
+                      maxWidth: tooltipWidth,
+                      maxHeight: math.max(
+                        120.0,
+                        screen.height - safeTop - safeBottom - 16.0,
+                      ),
+                    ),
+                    child: SingleChildScrollView(child: tooltipCard),
                   ),
                 ),
               ),
@@ -164,13 +179,26 @@ class _TourTooltipCard extends StatelessWidget {
         color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.hairline(context)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.45 : 0.16),
-            blurRadius: 24,
-            offset: const Offset(0, 10),
-          ),
-        ],
+        boxShadow: isDark
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.45),
+                  blurRadius: 24,
+                  offset: const Offset(0, 10),
+                ),
+              ]
+            : [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.06),
+                  blurRadius: 4,
+                  offset: const Offset(0, 2),
+                ),
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.14),
+                  blurRadius: 24,
+                  offset: const Offset(0, 10),
+                ),
+              ],
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -197,7 +225,7 @@ class _TourTooltipCard extends StatelessWidget {
                 TextButton(
                   onPressed: onSkip,
                   style: TextButton.styleFrom(
-                    minimumSize: const Size(48, 44),
+                    minimumSize: const Size(48, 48),
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     foregroundColor: AppColors.textMuted(context),
                   ),
@@ -243,8 +271,8 @@ class _TourTooltipCard extends StatelessWidget {
                     foregroundColor: Colors.white,
                     minimumSize: const Size(88, 48),
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 12,
+                      horizontal: 20,
+                      vertical: 10,
                     ),
                     elevation: 0,
                     shape: RoundedRectangleBorder(

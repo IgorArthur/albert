@@ -1,6 +1,7 @@
 import 'package:albert/features/home/presentation/getx/home_controller.dart';
 import 'package:albert/features/navigation_bar/presentation/widgets/getx/navigation_bar_controller.dart';
 import 'package:albert/features/tour/presentation/controllers/app_tour_controller.dart';
+import 'package:albert/features/tour/presentation/controllers/workouts_tour_controller.dart';
 import 'package:albert/features/profile/presentation/getx/profile_controller.dart';
 import 'package:albert/features/progress/presentation/getx/progress_controller.dart';
 import 'package:albert/features/workouts/workouts.dart';
@@ -104,6 +105,7 @@ void registerGetxControllers() {
 
   Get.put(NavigationBarController());
   Get.put(AppTourController(), permanent: true);
+  Get.put(WorkoutsTourController(), permanent: true);
   Get.put(WorkoutsController());
   Get.put(SessionController());
   Get.put(LoginController());

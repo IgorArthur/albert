@@ -64,6 +64,8 @@ class WorkoutsController extends GetxController {
 
   bool get isEditingMode => editingRoutineId != null;
 
+  bool get hasPendingEditRoutine => _pendingEditRoutine != null;
+
   String get sheetTitle =>
       isEditingMode ? 'workouts_edit_routine'.tr : 'workouts_new_routine'.tr;
 
